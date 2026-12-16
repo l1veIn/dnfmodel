@@ -168,8 +168,8 @@ def _file_url(project, ident, kind, stamp, **extra):
 def _video_root():
     # Share the game browser's configured root, but keep registration counts
     # cheap and independent of game-resource imports.
-    from render import GAME
-    return (GAME.parent / "Video" / "Character").resolve()
+    from dnf_paths import require_game
+    return (require_game().parent / "Video" / "Character").resolve()
 
 
 def _installation(folder, manifest, bink, encoded):

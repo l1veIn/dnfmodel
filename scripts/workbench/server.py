@@ -12,6 +12,8 @@ from __future__ import annotations
 import io
 import json
 import mimetypes
+import os
+import re
 import socket
 import subprocess
 import sys
@@ -31,6 +33,7 @@ import buff  # noqa: E402
 import issues  # noqa: E402
 import progress  # noqa: E402
 import studio  # noqa: E402
+import dnf_paths  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
 DESIGN = ROOT / "design"
@@ -74,7 +77,9 @@ def worker(ident):
         port = free_port()
         log = DESIGN / ident / "workbench"
         log.mkdir(parents=True, exist_ok=True)
+        game = dnf_paths.GAME or ROOT / ".local" / "no-client"
         process = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "worker.py"), ident, str(port)], cwd=ROOT,
+                                   env={**os.environ, dnf_paths.ENV: str(game)},
                                    stdout=open(log / "worker.log", "w", encoding="utf-8"), stderr=subprocess.STDOUT)
         workers[ident] = dict(process=process, port=port)
         units_cache.pop(ident, None)
@@ -89,15 +94,21 @@ def worker(ident):
     raise RuntimeError(f"worker for {ident} did not start")
 
 
-def ask(ident, path, **query):
+def ask(ident, path, *, payload=None, **query):
     port = worker(ident)
     url = f"http://127.0.0.1:{port}{path}" + (f"?{urlencode(query)}" if query else "")
-    with urllib.request.urlopen(url, timeout=600) as r:
+    request = url if payload is None else urllib.request.Request(
+        url, data=json.dumps(payload, separators=(",", ":")).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+    )
+    with urllib.request.urlopen(request, timeout=600) as r:
         return r.read(), r.headers.get("Content-Type")
 
 
 def units(ident, refresh=False):
-    if refresh or ident not in units_cache:
+    # Always ask the worker: its units notice changed frames by themselves and are cheap to list. A copy held here went stale
+    # after every final, so the page kept old versions and the browser kept showing old atlases.
+    if True:
         body, _ = ask(ident, "/units", **({"refresh": 1} if refresh else {}))
         units_cache[ident] = json.loads(body)
     return units_cache[ident]
@@ -131,12 +142,16 @@ def post_event(ident, payload):
 
 
 def dashboard():
-    projects = [progress.summary(p) for p in progress.registry()]
-    known = {v["name"] for p in progress.registry() for v in progress.versions(p)}
-    known.update(a["name"] for p in projects for a in p.get("addons", []))
-    stems = [s.lower() for p in progress.registry() for s in p["npk"]]
-    others = [n for n in progress.game_patches() if n not in known and not any(n.lower().startswith(s) for s in stems)]
-    return dict(projects=projects, game=progress.game_patches(), others=others)
+    visible, examples = progress.dashboard_projects()
+    projects = [progress.summary(p) for p in visible]
+    known = {a["name"] for p in projects for a in p.get("addons", [])}
+    stems = [s.lower() for p in visible for s in p["npk"]]
+    installed = progress.game_patches()
+    others = [n for n in installed if n not in known and not any(n.lower().startswith(s) for s in stems)]
+    # This is the server's startup snapshot. A client change gets a new instance.
+    client = dict(ready=dnf_paths.GAME is not None, message=str(dnf_paths.GAME_ERROR or ""),
+                  candidates=list(map(str, getattr(dnf_paths.GAME_ERROR, "candidates", ()))))
+    return dict(projects=projects, examples=examples, game=installed, others=others, client=client)
 
 
 def version_file(pid, name, kind):
@@ -228,6 +243,23 @@ class Handler(BaseHTTPRequestHandler):
             while chunk := stream.read(1 << 20):
                 self.wfile.write(chunk)
 
+    def _frame_edit(self, ident, *, slot=None, payload=None):
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", ident):
+            return self._json(dict(error="找不到这个方案"), 404)
+        try:
+            if payload is None:
+                body, _ = ask(ident, "/frame-edit", slot=slot)
+            else:
+                body, _ = ask(ident, "/frame-edit", payload=payload)
+            return self._send(body)
+        except urllib.error.HTTPError as error:
+            with error:
+                return self._send(error.read(), code=error.code)
+        except KeyError:
+            return self._json(dict(error="找不到这个方案"), 404)
+        except (RuntimeError, urllib.error.URLError) as error:
+            return self._json(dict(error=str(error)), 502)
+
     def do_GET(self):
         url = urlparse(self.path)
         q = {k: v[0] for k, v in parse_qs(url.query).items()}
@@ -237,12 +269,45 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send((STATIC / "index.html").read_bytes(), TYPES[".html"])
             if parts == ["review"]:
                 return self._send((STATIC / "review.html").read_bytes(), TYPES[".html"])
+            if parts == ["ani"]:
+                return self._send((STATIC / "ani.html").read_bytes(), TYPES[".html"])
             if parts[0] == "static" and len(parts) == 2 and (STATIC / parts[1]).suffix in TYPES and (STATIC / parts[1]).exists():
                 return self._send((STATIC / parts[1]).read_bytes(), TYPES[(STATIC / parts[1]).suffix])
             if parts[0] == "output":
                 return self._file(static_output("/".join(parts[1:])))
+            if parts == ["api", "health"]:
+                from open_workbench import instance_id
+                return self._json(dict(app="dnf-workbench", instance=instance_id()))
             if parts == ["api", "dashboard"]:
                 return self._json(dashboard())
+            if parts[:2] == ["api", "ani"] and len(parts) == 3:
+                import ani
+                what = parts[2]
+                if what == "catalog":
+                    return self._json(ani.catalog(role=q.get("role", "gunner_at"), q=q.get("q", ""),
+                                                  category=q.get("category", ""), offset=int(q.get("offset", 0)),
+                                                  limit=int(q.get("limit", 60)), include_metadata=q.get("meta", "1") != "0"))
+                if what == "animation":
+                    return self._json(ani.animation(q["id"]))
+                if what == "presentation":
+                    return self._json(ani.presentation(q["skill"], role=q.get("role", "gunner_at")))
+                if what == "trace":
+                    return self._json(ani.trace(q["skill"], role=q.get("role", "gunner_at"),
+                                                presentation=q.get("presentation", "")))
+                if what == "revision":
+                    return self._json(ani.revision(role=q.get("role", "gunner_at"), source=q.get("source", "patched")))
+                if what == "icon":
+                    return self._send(ani.icon(q["skill"], role=q.get("role", "gunner_at")),
+                                      "image/png", cache="private, max-age=3600")
+                if what == "geometry":
+                    return self._json(ani.geometry(path=q["path"], source=q.get("source", "official"),
+                                                   role=q.get("role", "gunner_at"), weapon=q.get("weapon", "default")))
+                if what in ("frame", "image"):
+                    args = dict(path=q["path"], index=int(q["index"]), source=q.get("source", "official"),
+                                role=q.get("role", "gunner_at"), weapon=q.get("weapon", "default"))
+                    if what == "frame":
+                        return self._json(ani.frame(**args))
+                    return self._send(ani.image(**args), "image/png", cache="private, max-age=60")
             if parts[:2] == ["api", "projects"] and len(parts) >= 3:
                 pid = parts[2]
                 if len(parts) == 3:
@@ -319,11 +384,17 @@ class Handler(BaseHTTPRequestHandler):
                 ident, what = parts[2], parts[3]
                 if what == "state":
                     return self._json(design_state(ident, refresh=q.get("refresh") == "1"))
+                if what == "frame-edit" and len(parts) == 4:
+                    try:
+                        slot = int(q.get("slot", ""))
+                    except ValueError:
+                        return self._json(dict(error="需要整数帧号"), 400)
+                    return self._frame_edit(ident, slot=slot)
                 if what == "frame":
-                    body, kind = ask(ident, "/frame", asset=q["asset"], unit=q["unit"], side=q["side"], k=q["k"], weapon=q.get("weapon", "0"))
+                    body, kind = ask(ident, "/frame", asset=q["asset"], unit=q["unit"], side=q["side"], k=q["k"], weapon=q.get("weapon", "0"), box=q.get("box", ""), v=q.get("v", ""))
                     return self._send(body, kind or "image/webp", cache="max-age=86400")  # the page puts the unit version in the URL
                 if what == "atlas":
-                    body, kind = ask(ident, "/atlas", asset=q["asset"], unit=q["unit"], side=q["side"], weapon=q.get("weapon", "0"))
+                    body, kind = ask(ident, "/atlas", asset=q["asset"], unit=q["unit"], side=q["side"], weapon=q.get("weapon", "0"), box=q.get("box", ""), v=q.get("v", ""))
                     return self._send(body, kind or "image/webp", cache="max-age=86400")
                 if what == "version":
                     body, _ = ask(ident, "/version", asset=q["asset"], unit=q["unit"])
@@ -333,6 +404,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(dict(error=f"unknown {error}"), 404)
         except (ValueError, TypeError) as error:
             return self._json(dict(error=str(error)), 400)
+        except urllib.error.HTTPError as error:
+            if error.code == 409:
+                with error:
+                    return self._send(error.read(), code=409)
+            return self._json(dict(error=str(error)), 502)
         except (RuntimeError, urllib.error.URLError) as error:
             return self._json(dict(error=str(error)), 502)
         except (ConnectionError, BrokenPipeError):
@@ -356,6 +432,8 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length) or b"{}")
             if not isinstance(payload, dict):
                 raise ValueError("expected an object")
+            if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "frame-edit":
+                return self._frame_edit(parts[2], payload=payload)
             if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "event":
                 event = post_event(parts[2], payload)
                 return self._json(dict(event=event, state=design_state(parts[2])))
@@ -403,8 +481,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def warm():
-    """Start every live project's current design worker and list its units now, so the first visit to the review board is quick."""
-    for p in progress.registry():
+    """Only warm local projects. Examples without source files cannot render a review."""
+    visible, _ = progress.dashboard_projects()
+    for p in visible:
         if p.get("current") and not p.get("archived"):
             try:
                 units(p["current"])

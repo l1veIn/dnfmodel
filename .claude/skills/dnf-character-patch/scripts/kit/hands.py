@@ -96,6 +96,8 @@ def sprite_hands(i):
     given = _overrides().get("grip", {}).get(str(i))
     if given:
         return [(float(given[0]), float(given[1]), np.zeros((P.canvas, P.canvas), bool), "contact")]
+    if P.hand_detect == "weapon_center":
+        return _fist_weapons(i)
     long_weapon = P.hand_detect == "arm_end"
     skin = _arms(i) if long_weapon else _visible_skin(i)
     found = []
@@ -129,6 +131,34 @@ def sprite_hands(i):
         merged = _hilt_contact(i)
     ignored = _overrides().get("ignore", {}).get(str(i), [])
     return [tuple(m) for n, m in enumerate(merged) if n not in ignored]
+
+
+def _fist_weapons(i):
+    """Knuckles, gloves and claws are drawn over the fist, so what shows of the hand is the wrist, and a skin contact lands 3-5px
+    above the fist (Gemini fighter walk). The weapon piece's own center is the fist: 3.5px from hand-marked fist centers against 4.6px
+    for the skin contact, 1.8 against 10.3 on frame 74. A piece must touch the body, and the b and c halves of one fist merge."""
+    skin = np.asarray(layer_world(P.body, i))[..., 3] > 0
+    pieces = []
+    for layer in weapon_layers():
+        solid = np.asarray(weapon_world(i, layer))[..., 3] > 0
+        labels, count = ndimage.label(solid, structure=np.ones((3, 3)))
+        for part in range(1, count + 1):
+            piece = labels == part
+            if piece.sum() < 20 or not (ndimage.binary_dilation(piece, iterations=2) & skin).any():
+                continue
+            ys, xs = np.nonzero(piece)
+            pieces.append([float(xs.mean()), float(ys.mean()), float(piece.sum()), piece])
+    merged = []
+    for x, y, n, piece in pieces:
+        for m in merged:
+            if (x - m[0]) ** 2 + (y - m[1]) ** 2 < SAME_HAND ** 2:
+                m[0], m[1], m[2], m[3] = (m[0] * m[2] + x * n) / (m[2] + n), (m[1] * m[2] + y * n) / (m[2] + n), m[2] + n, m[3] | piece
+                break
+        else:
+            merged.append([x, y, n, piece])
+    ignored = _overrides().get("ignore", {}).get(str(i), [])
+    hands = [(m[0], m[1], ndimage.binary_dilation(m[3], iterations=3) & skin) for m in merged]
+    return [h for n, h in enumerate(hands) if n not in ignored]
 
 
 def _hilt_gap(solid):

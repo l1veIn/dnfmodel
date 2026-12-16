@@ -42,11 +42,43 @@ function issueBadges(i) {
 
 // ---------------------------------------------------------------- overview
 
+function firstSteps(client, empty) {
+  const ready = client.ready;
+  const pathBox = el("input", {type: "text", ariaLabel: "DNF 安装目录", placeholder: "粘贴你的 DNF 安装目录或 ImagePacks2 路径", autocomplete: "off"});
+  const draft = el("p", {className: "message"});
+  function update() {
+    const path = pathBox.value.trim();
+    const location = ready ? "" : path ? "我的游戏装在「" + path + "」。请帮我验证并记住这个目录，重新打开正确的工作台。" : "请检查这台电脑的 DNF 目录，找不到时告诉我怎么找。";
+    draft.textContent = location + (empty || ready ? "新开一个项目，保留之前的角色。把这张图里的角色做成女鬼剑。先做待机和跑步，在工作台里左边放原版、右边放新版，两边都显示同一把武器。我看过再做其余动作。" : "");
+  }
+  pathBox.oninput = update;
+  update();
+  const copy = el("button", {className: "primary", type: "button", textContent: "复制给 Codex"});
+  copy.onclick = async () => {
+    try { await navigator.clipboard.writeText(draft.textContent); toast("已复制。回到 Codex 粘贴，做新角色时记得附图。"); }
+    catch { const range = document.createRange(); range.selectNodeContents(draft); const s = getSelection(); s.removeAllRanges(); s.addRange(range); toast("已选中文字，按 Ctrl+C 复制"); }
+  };
+  const box = el("section", {className: "starter"},
+    el("h2", {textContent: ready ? "从一张角色图开始" : client.candidates?.length > 1 ? "选一下你在玩的客户端" : "还没连上 DNF 素材"}),
+    el("p", {textContent: ready ? "在 Codex 打开本工作台所在的文件夹。把下方这段话和人物图一起发给它，职业可以换。"
+      : "在 WeGame 找到 DNF 的安装位置，打开含有 ImagePacks2 的文件夹。复制地址栏里的路径，连同下方说明发给 Codex。"}));
+  if (!ready) {
+    if (client.message) box.append(el("p", {className:"muted", textContent:client.message}));
+    for (const path of client.candidates || []) {
+      box.append(el("button", {type:"button", textContent:path, onclick:()=>{pathBox.value=path;update();}}));
+    }
+    box.append(pathBox);
+  }
+  box.append(draft, el("div", {className:"row"}, copy, el("span", {className:"muted", textContent:
+    ready ? "小样出来后，可以在审核台标记问题，也可以直接在聊天里说。" : "没有客户端也能先整理角色设定。原版动作对照和打包需要本机游戏资源。"})));
+  return box;
+}
+
 async function overview(generation = dashboardRoute) {
   $("crumb").textContent = "";
   const data = await api("/api/dashboard");
   if (generation !== dashboardRoute) return;
-  $("gameLine").textContent = data.game.length ? `游戏目录里的补丁：${data.game.join("、")}` : "游戏目录里没有补丁";
+  $("gameLine").textContent = data.client?.ready === false ? "游戏目录待确认" : data.game.length ? `游戏目录里的补丁：${data.game.join("、")}` : data.client ? "已找到 DNF 资源" : "游戏目录里没有补丁";
   const card = p => {
     const done = p.stages.filter(s => s.status === "done").length;
     const a = el("a", {className: `pcard${p.archived ? " archived" : ""}`, href: `#/p/${enc(p.id)}`},
@@ -60,12 +92,26 @@ async function overview(generation = dashboardRoute) {
     return a;
   };
   const live = data.projects.filter(p => !p.archived), old = data.projects.filter(p => p.archived);
-  const page = [el("h1", {textContent: "补丁项目"}), el("p", {className: "lead", textContent: `${live.length} 个进行中的项目。进度、版本和安装状态都是从文件里读出来的，点进项目可以导出 NPK、用统一的对照台看原版和新版。`})];
+  const page = [el("h1", {textContent: "补丁项目"})];
+  const empty = !data.projects.length;
+  const examples = data.examples?.length ? el("details", {},
+    el("summary", {textContent: `查看随工作台附带的示例配置（${data.examples.length}）`}),
+    el("p", {className: "muted", textContent: "示例只保留制作记录，未附原图和成品。新建自己的项目即可开始。"}),
+    el("ul", {}, ...data.examples.map(p => el("li", {}, el("a", {href: `#/p/${enc(p.id)}`, textContent: p.name}))))) : null;
+  if (data.client && (empty || !data.client.ready)) page.push(firstSteps(data.client, empty));
+  if (empty) {
+    page.push(el("p", {className:"muted", textContent:"还没有自己的项目。Codex 准备好小样后，点右上角刷新即可。"}));
+    if (examples) page.push(examples);
+    $("page").replaceChildren(...page);
+    return;
+  }
+  page.push(el("p", {className:"lead", textContent:`${live.length} 个进行中的项目。点进项目可以查看版本、审核动作和导出已生成的 NPK。`}));
   if (data.others.length) page.push(el("div", {className: "warnline", textContent: `游戏目录里还有不属于任何项目的补丁：${data.others.join("、")}`}));
   page.push(el("div", {className: "cards"}, ...live.map(card)));
-  page.push(el("h2", {textContent: "替换范围（各项目最新版和游戏官方对比）"}), coverageMatrix(live));
+  if (live.some(p => p.coverage)) page.push(el("h2", {textContent: "替换范围（各项目最新版和游戏官方对比）"}), coverageMatrix(live));
   if (old.length) page.push(el("h2", {textContent: "已归档"}), el("div", {className: "cards"}, ...old.map(card)));
-  page.push(el("p", {className: "small muted", textContent: "新建项目：在对话里告诉 Claude 要把哪个职业换成哪个角色，它会按 skill 建配置并登记到 design/projects.json。"}));
+  if (data.client?.ready) page.push(el("details", {}, el("summary", {textContent:"用 Codex 做新角色"}), firstSteps(data.client, true)));
+  if (examples) page.push(examples);
   $("page").replaceChildren(...page);
 }
 
@@ -141,6 +187,8 @@ async function projectPage(pid, generation = dashboardRoute) {
   const current = p.designs.find(d => d.id === p.current);
   const actions = el("div", {className: "actions"});
   if (current) actions.append(el("a", {className: "button primary", href: `/review#${new URLSearchParams({p: current.id})}`, textContent: "对照和审核"}));
+  const aniRole = {claude: "gunner_at", dragon: "swordman_at", whale: "mage"}[pid];
+  if (aniRole) actions.append(el("a", {className: "button", href: `/ani?${new URLSearchParams({role: aniRole})}`, textContent: "ANI 技能台"}));
   if (newest) {
     actions.append(el("a", {className: "button", href: download(p.id, newest.name, "npk"), textContent: `导出最新 NPK（${newest.label}，${mb(newest.size)}）`}));
     if (newest.zip) actions.append(el("a", {className: "button", href: download(p.id, newest.name, "zip"), textContent: "下载发布包"}));

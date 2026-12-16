@@ -8,8 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(ROOT / "scripts"))
+from dnf_paths import GAME  # noqa: E402, F401 - also used by existing project scripts
 
-GAME = Path("C:/WeGameApps/地下城与勇士：创新世纪/ImagePacks2")
 PARTS = ("belt", "cap", "coat", "face", "hair", "neck", "pants", "shoes", "skin")
 
 
@@ -31,6 +31,7 @@ class Patch:
         self.figure = tuple(d["figure_layers"])
         self.cover = tuple(d["cover_layers"])
         self.weapon = d.get("weapon")
+        self.pose_ref = d.get("pose_ref")
         self.out = ROOT / "output" / d.get("out", f"{ident}_v{self.version}")
         self.materials = ROOT / "materials" / d["materials"]
         self.composites = self.materials / "reference_composite/frames"
@@ -58,6 +59,10 @@ class Patch:
         data = json.loads((self.run / "clips.json").read_text("utf-8"))["clips"]
         for clip in data:
             clip["id"] = f"clip_{clip['start']:03d}_{clip['end']:03d}"
+            if not isinstance(clip.get("free_pose", False), bool):
+                raise ValueError(f"{clip['id']}: free_pose 需要布尔值")
+            if clip.get("free_pose") and clip.get("anchor") == "head":
+                raise ValueError(f"{clip['id']}: free_pose 与 anchor=head 不能同时使用")
         return data
 
 

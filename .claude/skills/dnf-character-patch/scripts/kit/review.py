@@ -294,3 +294,43 @@ def check():
     if weapon_layers():
         print("weapon", P.weapon["kind"], weapon_layers())
     return not (missing or doubled or pending or stale)
+
+
+def proportion(name):
+    """The master against the source body: the standing gray mannequin scaled to her height (skull to sole), side by side and as a
+    cyan outline over her, with lines every 0.05 of the mannequin's height. A master drawn with a bigger head and shorter limbs than
+    the sprite cannot reach its fists or fill its poses (Gemini fighter v01-v04: head 0.14 against 0.11, shoulders 0.80 against 0.85).
+    Read her chin, shoulders, fists, crotch and knees against the lines."""
+    from .art import matte
+    from .source import pose_world
+    from scipy import ndimage
+    raw = P.parts / f"raw/{name}.png"
+    raw = raw if raw.exists() else P.parts / f"raw/{name}_0.png"
+    her = matte(Image.open(raw).convert("RGB"))
+    her = her.crop(her.getbbox())
+    body = pose_world(P.standing[0])
+    body = body.crop(body.getbbox())
+    tall = 900
+    her = her.resize((round(her.width * tall / her.height), tall), Image.Resampling.LANCZOS)
+    man_h = round(tall / P.height_ratio)
+    man = body.resize((round(body.width * man_h / body.height), man_h), Image.Resampling.NEAREST)
+    board = Image.new("RGB", (her.width * 2 + man.width + 60, tall + 40), (128, 128, 128))
+    board.paste(her, (10, 20), her)
+    board.paste(man, (her.width + 30, 20 + tall - man_h), man)
+    x0 = her.width + man.width + 50
+    board.paste(her, (x0, 20), her)
+    solid = np.asarray(man)[..., 3] > 0
+    edge = solid & ~ndimage.binary_erosion(solid, iterations=2)
+    outline = np.zeros(solid.shape + (4,), np.uint8)
+    outline[edge] = (0, 255, 255, 255)
+    outline = Image.fromarray(outline)
+    board.paste(outline, (x0 + (her.width - man.width) // 2, 20 + tall - man_h), outline)
+    pen = ImageDraw.Draw(board)
+    for k in range(21):
+        y = 20 + tall - k * 0.05 * man_h
+        pen.line((0, y, board.width, y), fill=(100, 100, 100) if k % 2 else (70, 70, 70))
+        pen.text((2, y - 12), f"{1 - k * 0.05:.2f}", fill=(255, 255, 0))
+    path = P.out / f"dev/proportion_{name}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    board.save(path)
+    print(path, "lines: fraction of the mannequin height from its skull (0) to its soles (1)")

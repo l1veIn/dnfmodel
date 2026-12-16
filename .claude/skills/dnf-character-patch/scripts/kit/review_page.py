@@ -39,7 +39,7 @@ def _version():
     """Changes whenever final or a repair rewrites a frame. Scanning the folder for every frame request would be slow, so it is held for a second."""
     now = time.monotonic()
     if now - version_seen[0] > 1:
-        version_seen[:] = [now, int(max((p.stat().st_mtime for p in FRAMES.glob("*.png")), default=0))]
+        version_seen[:] = [now, max((p.stat().st_mtime_ns for p in FRAMES.glob("*.png")), default=0)]
     return version_seen[1]
 
 
@@ -84,15 +84,26 @@ def _actions():
         groups.setdefault(clip.get("action", clip["name"]), []).extend(range(clip["start"], clip["end"] + 1))
     actions = []
     for name, frames in groups.items():
+        # A pilot has the real, complete motion plan but only finished actions on disk.
+        # Never manufacture missing frames, and retain the strict default for older projects.
+        if P.data.get("partial_review") and any(not (FRAMES / f"{i:04d}.png").is_file() for i in frames):
+            continue
         box = None
         rows = []
         for i in frames:
             native, new = native_world(i), _new(i)
             old_box, new_box = native.getbbox(), new.getbbox()
+            if not old_box or not new_box:
+                if P.data.get("partial_review"):
+                    print(f"跳过未完成的 {name}，第 {i+1} 帧为空。", flush=True)
+                    break
+                raise ValueError(f"{name} 第 {i+1} 帧为空")
             for image in (armed(native, i), armed(new, i)):
                 b = image.getbbox()
                 box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
             rows.append(dict(i=i, ratio=round((new_box[3] - new_box[1]) / (old_box[3] - old_box[1]), 2), **notes.get(i, {})))
+        if len(rows) != len(frames):
+            continue
         box = (max(0, box[0] - PAD), max(0, box[1] - PAD), min(P.canvas, box[2] + PAD), min(P.canvas, box[3] + PAD))
         actions.append(dict(name=name, frames=rows, box=box))
     data_cache.update(version=version, actions=actions)

@@ -15,9 +15,9 @@ from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image
+from dnf_paths import GAME
 
 ROOT = Path(__file__).resolve().parents[2]
-GAME = Path("C:/WeGameApps/地下城与勇士：创新世纪/ImagePacks2")
 KB = ROOT / "kb" / "kb.sqlite"
 CACHE = ROOT / "kb" / "cache"
 PAD = 6
@@ -50,7 +50,7 @@ def reset():
 
 @lru_cache(maxsize=4096)
 def official_npk(img_path):
-    if not KB.exists():
+    if GAME is None or not KB.exists():
         return None
     db = sqlite3.connect(f"file:{KB}?mode=ro", uri=True)
     row = db.execute("select n.name from img i join npk n on n.id=i.npk where i.path=? and lower(n.name) like 'sprite%' limit 1", (img_path,)).fetchone()

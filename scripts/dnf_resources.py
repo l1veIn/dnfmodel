@@ -1,7 +1,8 @@
 """Local DNF NPK/IMG preparation utilities. Never writes into the game directory.
 
 Format references: d-mod/ExtractorSharp (MIT), commit
-433a8fddd85dea669623a1de905c2dec536b9ec5. See tools/vendor/ExtractorSharp/LICENSE.
+433a8fddd85dea669623a1de905c2dec536b9ec5. See licenses/ExtractorSharp-LICENSE.txt
+(starter ZIP: tools/vendor/ExtractorSharp/LICENSE).
 """
 from __future__ import annotations
 
@@ -12,8 +13,10 @@ import io
 import json
 import re
 import struct
+import sys
 import zlib
 from collections import Counter
+from functools import lru_cache
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -58,8 +61,57 @@ def save_json(path: Path, data) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+# This exact Windows x64 runtime was verified with a valid Neople Inc.
+# Authenticode signature. A client update needs independent verification
+# before adding another digest. Never ship or search PATH for this DLL.
+_OODLE_SHA256 = "7b0360ba0b639690034bae312746a99c9e0076172271ccae34b273c3054ff671"
+
+
+@lru_cache(maxsize=1)
+def _oodle_decoder():
+    import ctypes
+    if __package__:
+        from .dnf_paths import require_game
+    else:
+        from dnf_paths import require_game
+
+    if sys.platform != "win32" or struct.calcsize("P") != 8:
+        raise RuntimeError("此图层使用 Oodle 压缩，需要 Windows 版 DNF 和 64 位 Python。")
+    dll = require_game().parent / "oo2core_9_win64.dll"
+    try:
+        with dll.open("rb") as stream:
+            if hashlib.file_digest(stream, "sha256").hexdigest() != _OODLE_SHA256:
+                raise RuntimeError(f"客户端 Oodle 组件版本未经核实，未加载。请更新工作台或核对客户端版本。文件为 {dll}")
+            # LOAD_LIBRARY_SEARCH_SYSTEM32 restricts dependency resolution.
+            decoder = ctypes.WinDLL(str(dll), winmode=0x800).OodleLZ_Decompress
+    except (OSError, AttributeError) as exc:
+        raise RuntimeError(f"无法加载 DNF 随附的 Oodle 组件。请核对完整客户端和运行环境。文件为 {dll}") from exc
+    pointer, size, integer = ctypes.c_void_p, ctypes.c_ssize_t, ctypes.c_int
+    decoder.restype = size
+    decoder.argtypes = [pointer, size, pointer, size, integer, integer, integer,
+                        pointer, size, pointer, pointer, pointer, size, integer]
+    return decoder
+
+
+def _inflate_img(payload: bytes, expected: int) -> bytes:
+    """Compression 6 includes both zlib and newer Oodle Kraken frames."""
+    if payload.startswith(b"\xcc\x0c") and len(payload) == expected + 2:
+        # A single verbatim block, often used for tiny accessories.
+        return payload[2:]
+    if not payload.startswith((b"\x8c\x0c", b"\xcc\x0c")):
+        return zlib.decompress(payload)
+    import ctypes
+    decoder = _oodle_decoder()
+    target = ctypes.create_string_buffer(expected)
+    # Fuzz-safe decoding, no external dictionary or callbacks, both phases.
+    written = decoder(payload, len(payload), target, expected, 1, 0, 0, None, 0, None, None, None, 0, 3)
+    if written != expected:
+        raise ValueError(f"Oodle IMG 解压长度错误，预期 {expected} 字节，得到 {written} 字节。")
+    return target.raw
+
+
 class ImgArchive:
-    """Read the V2/V4/V6 formats used by the selected female-mage templates."""
+    """Read V2/V4/V6 archives, resolving linked frames and palette indices."""
 
     def __init__(self, data: bytes):
         self.data = data
@@ -79,7 +131,7 @@ class ImgArchive:
                 raise ValueError("Invalid palette count")
             for _ in range(table_count):
                 count = self._int(stream)
-                if not 0 < count <= 256:
+                if not 0 <= count <= 256 or (not count and self.version != 4):
                     raise ValueError("Invalid palette size")
                 self.palettes.append([list(stream.read(4)) for _ in range(count)])
         index_start = stream.tell()
@@ -100,6 +152,9 @@ class ImgArchive:
                 self.frames.append(frame)
         if stream.tell() - index_start != self.index_length:
             raise ValueError("IMG frame index length does not match header")
+        # Some V4 archives contain only 1x1 placeholders and no palette.
+        if self.palettes == [[]] and any("link" not in f and max(f["width"], f["height"]) > 1 for f in self.frames):
+            raise ValueError("Invalid palette size")
         for frame in self.frames:
             if "link" in frame:
                 continue
@@ -134,11 +189,13 @@ class ImgArchive:
             # Empty frames are 1x1 placeholders; some (female slayer's coat 0000c/x) store 4 bytes that are not valid zlib.
             return Image.new("RGBA", (max(1, width), max(1, height)))
         raw = self.data[f["data_offset"]:f["data_offset"] + f["data_length"]]
+        indexed = self.version in (4, 6) and f["color"] == 14 and f["compression"] == 6
         if f["compression"] == 6:
-            raw = zlib.decompress(raw)
+            bytes_per_pixel = 1 if indexed else 4 if f["color"] == 16 else 2
+            raw = _inflate_img(raw, width * height * bytes_per_pixel)
         elif f["compression"] != 5:
             raise NotImplementedError(f"Compression mode {f['compression']}")
-        if self.version in (4, 6) and f["color"] == 14 and f["compression"] == 6:
+        if indexed:
             table = self.palettes[palette]
             if len(raw) != width * height or max(raw, default=0) >= len(table):
                 raise ValueError("Palette-index payload is invalid")

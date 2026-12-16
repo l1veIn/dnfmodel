@@ -14,10 +14,10 @@ import sys
 import threading
 
 import categories
+from dnf_paths import GAME
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "design" / "workbench_addons.json"
-GAME = Path("C:/WeGameApps/地下城与勇士：创新世纪/ImagePacks2")
 _cache = {}
 _lock = threading.RLock()
 
@@ -156,14 +156,16 @@ def for_project(project):
             if used.intersection(paths):
                 raise ValueError("Two enabled addons overlap the same project's portrait path")
             used.update(paths)
-            game_file = GAME / package.name
+            game_file = GAME / package.name if GAME else None
             installed = None
-            if game_file.exists():
+            if game_file is not None and game_file.exists():
                 key = ("installed", _token(game_file))
                 if key not in _cache:
                     _cache[key] = _sha(game_file)
                 installed = "same" if _cache[key] == manifest["sha256"] else "different"
             status = "本地候选 · 未安装" if installed is None else "已安装 · 待实机验证" if installed == "same" else "游戏同名文件与本地不同"
+            if GAME is None:
+                status = "未连接游戏目录 · 安装状态未知"
             result.append(dict(id=ident, label=manifest.get("label", "共享界面立绘"),
                                name=package.name, path=package.relative_to(ROOT).as_posix(), npk=str(package),
                                manifest=manifest_path.relative_to(ROOT).as_posix(), sha256=manifest["sha256"],

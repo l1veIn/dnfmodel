@@ -259,7 +259,7 @@ def frame(path, source, k):
 # ---------------------------------------------------------------- buff and rage videos (Video/Character, outside ImagePacks2)
 
 VIDEOS = ROOT / "kb" / "curated" / "buff_videos.json"
-VIDEO_ROOT = render.GAME.parent / "Video" / "Character"
+VIDEO_ROOT = render.GAME.parent / "Video" / "Character" if render.GAME else None
 # The two-digit prefix of buff and rage videos is the class and gender, as in the COLG list (03 is the male fighter's "figher").
 VIDEO_PROFESSION = {"01": "swordman", "02": "swordman_at", "03": "fighter_at", "04": "fighter", "05": "gunner", "06": "gunner_at", "07": "mage_at",
                     "08": "mage", "09": "priest", "10": "priest_at", "11": "thief", "12": "knight", "14": "demoniclancer", "15": "gunblader", "16": "archer"}
@@ -277,6 +277,8 @@ def _video_hash(path):
 def videos(cls=None):
     """Buff, costume-buff and rage videos, with their status against the official baseline. Each is Neople-encrypted Bink 2,
     so there is no preview; replacing one means overwriting the file in the game's Video folder (and again after updates)."""
+    if VIDEO_ROOT is None:
+        return dict(root="", rows=[])
     data = json.loads(VIDEOS.read_text("utf-8")) if VIDEOS.exists() else {"files": []}
     mine = set(professions(cls)) if cls else None
     rows = []
@@ -308,6 +310,8 @@ def video_preview(folder, file):
     import subprocess
     import tempfile
     if folder not in ("Cutscene_buf", "Cutscene_buf_add", "Cutscene_rage") or "/" in file or "\\" in file or not file.endswith(".bk2"):
+        raise KeyError(file)
+    if VIDEO_ROOT is None:
         raise KeyError(file)
     path = VIDEO_ROOT / folder / file
     if not path.exists():

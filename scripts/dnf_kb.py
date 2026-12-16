@@ -27,9 +27,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from dnf_paths import GamePathError, require_game  # noqa: E402
 from dnf_resources import read_npk  # noqa: E402
 
-GAME = Path("C:/WeGameApps/地下城与勇士：创新世纪/ImagePacks2")
 KB = ROOT / "kb"
 DB = KB / "kb.sqlite"
 SOURCES = KB / "sources"
@@ -100,9 +100,12 @@ def _parsed(path):
 
 def scan(workers=8):
     """Only NPKs whose size or time changed are read again, so a game update costs a few minutes at most."""
+    game = require_game()
+    files = sorted(game.glob("*.NPK"))
+    if not files:
+        raise GamePathError(f"未读到原版 NPK，请确认 {game} 可用后再扫描。")
     db = connect()
     known = {name: (size, mtime, i) for i, name, size, mtime in db.execute("select id, name, size, mtime from npk")}
-    files = sorted(GAME.glob("*.NPK"))
     present = {p.name for p in files}
     todo = []
     for p in files:
@@ -122,7 +125,7 @@ def scan(workers=8):
     start, done = time.time(), 0
     with ProcessPoolExecutor(workers) as pool:
         for name, rows, error in pool.map(_scan_one, [str(p) for p in todo], chunksize=16):
-            st = (GAME / name).stat()
+            st = (game / name).stat()
             cur = db.execute("insert into npk(name, size, mtime, entries, error) values (?,?,?,?,?)", (name, st.st_size, int(st.st_mtime), len(rows), error))
             i = cur.lastrowid
             db.executemany("insert into img values (?,?,?,?)", [(i, *r) for r in rows])
@@ -140,7 +143,7 @@ def scan(workers=8):
                 db.commit()
                 print(f"  {done}/{len(todo)} in {time.time() - start:.0f}s", flush=True)
     db.execute("insert or replace into meta values ('scanned', ?)", (time.strftime("%Y-%m-%d %H:%M:%S"),))
-    db.execute("insert or replace into meta values ('game', ?)", (str(GAME),))
+    db.execute("insert or replace into meta values ('game', ?)", (str(game),))
     db.commit()
     errors = db.execute("select count(*) from npk where error is not null").fetchone()[0]
     print(f"done in {time.time() - start:.0f}s; unreadable NPK: {errors}")
@@ -530,4 +533,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except GamePathError as exc:
+        print(exc)
+        raise SystemExit(2)

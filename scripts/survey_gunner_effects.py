@@ -21,9 +21,9 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from dnf_paths import GAME, require_game  # noqa: E402
 from dnf_resources import ImgArchive, read_npk  # noqa: E402
 
-GAME = Path("C:/WeGameApps/地下城与勇士：创新世纪/ImagePacks2")
 OUT = ROOT / "output" / "gunner_fx_survey"
 EXTRA = ("sprite_character_common_3rdrare_effect_gunner", "sprite_character_common_3th_awake_gunner")
 
@@ -203,6 +203,7 @@ def contact(stem, thumbs, cell=150, cols=4):
 
 
 def main():
+    require_game()
     packs = sorted(GAME.glob("sprite_character_gunner_effect*.NPK")) + [GAME / f"{name}.NPK" for name in EXTRA]
     OUT.mkdir(parents=True, exist_ok=True)
     start = time.time()

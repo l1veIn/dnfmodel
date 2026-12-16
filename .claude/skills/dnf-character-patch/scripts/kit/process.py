@@ -10,7 +10,8 @@ from PIL import Image
 from scipy import ndimage
 
 from .art import build_palette, downscale, finish, grade, looping, matte, monotonic, placed_mask, placement, sharpen
-from .config import P
+from .config import ROOT, P
+from . import holds
 from .hands import fit_clip, graft
 from .source import figure_mask, layer_world, native_world
 
@@ -127,6 +128,8 @@ def match_sizes(most=1.03, goal=0.99):
     """Video clips drawn taller than the sheets pop in size at the cut; bring upright ones to the sheets' height against the sprite. Needs rendered frames."""
     for clip in P.clips():
         ident = clip["id"]
+        if clip.get("free_pose"):
+            continue
         report = selection(ident)
         if "sheet" in report:
             continue
@@ -266,9 +269,75 @@ def head_shifts(slots, head_px=16, drawn_px=24):
     return shifts
 
 
+def source_micro(base, slot, bands=(0, 0.12, 0.3, 0.5, 0.7, 0.88)):
+    """The source's own sway from frame `base` to `slot`, as a micro spec: the mannequin's best shift in each height band, zero at
+    the soles. Lets an almost-still stance be one drawing that moves exactly as the source does (Gemini fighting stance, where
+    separately drawn heads split: "这下头直接裂开了")."""
+    from .source import pose_world
+    a, b = np.asarray(pose_world(base))[..., 3] > 0, np.asarray(pose_world(slot))[..., 3] > 0
+    rows = np.nonzero(a.any(1))[0]
+    top, height = rows.min(), rows.max() - rows.min()
+    shear, lift = [], []
+    for k, start in enumerate(bands):
+        end = bands[k + 1] if k + 1 < len(bands) else 1.0
+        y0, y1 = int(top + start * height), int(top + end * height) + 1
+        best, score = (0, 0), None
+        for dy in range(-4, 5):
+            for dx in range(-4, 5):
+                cost = (np.roll(np.roll(a, dy, 0), dx, 1)[y0:y1] ^ b[y0:y1]).sum() + 0.5 * (abs(dx) + abs(dy))
+                if score is None or cost < score:
+                    best, score = (dx, dy), cost
+        middle = (start + end) / 2
+        shear.append([round(middle, 3), best[0]])
+        lift.append([round(middle, 3), best[1]])
+    # The soles stay where they are. Rise and fall is one value for the whole upper body: band by band it jitters by a pixel and
+    # would squash her chest against her hips.
+    shear += [[0.97, 0], [1, 0]]
+    up = float(np.median([dy for t, dy in lift if t < 0.7]))
+    lift = [[0, up], [0.7, up], [0.94, 0], [1, 0]]
+    return dict(shear=shear, lift=lift)
+
+
+def derive():
+    """Clip entries {"slot": 0, "from_slot": 3} in pose_sheets.json: this frame is the finished drawing of another frame (after any
+    hand-fix sheet) with only the sheet's "micro" for this slot applied. For an almost-still idle where one drawing was right and
+    the others were drawn wrong: one approved picture, the source's measured motion (Gemini relaxed idle, as v02 that passed)."""
+    from .sheets import micro
+    sheets = json.loads((P.run / "pose_sheets.json").read_text("utf-8"))
+    for sheet in sheets.values():
+        for clip, entries in sheet.get("clips", {}).items():
+            derived = [e for e in entries if "from_slot" in e]
+            if not derived:
+                continue
+            report = selection(clip)
+            rows = {r["slot"]: r for r in report["frames"]}
+            for entry in derived:
+                source = CLIPS / clip / f"hd/{entry['from_slot']:04d}.png"
+                if entry.get("variant") and (CLIPS / clip / "variants" / entry["variant"] / f"{entry['slot']:04d}.png").exists():
+                    # The same drawing with only the tail changed (handfix "save_to"), swayed like the rest.
+                    source = CLIPS / clip / "variants" / entry["variant"] / f"{entry['slot']:04d}.png"
+                source = Image.open(source).convert("RGBA")
+                row = rows[entry["slot"]]
+                spec = sheet.get("micro", {}).get(str(entry["slot"]))
+                if entry.get("micro") == "source":
+                    spec = source_micro(entry["from_slot"], entry["slot"])
+                    print("micro from source", entry["slot"], spec, flush=True)
+                per = source.width / (report["window"][2] * row["scale"])
+                image = micro(source, spec, per) if spec else source
+                image.save(CLIPS / clip / f"hd/{entry['slot']:04d}.png")
+                row["scale"] = rows[entry["from_slot"]]["scale"]
+                row["offset"] = list(rows[entry["from_slot"]].get("offset_before_ground", rows[entry["from_slot"]]["offset"]))
+                row.pop("offset_before_ground", None)
+            store(clip, report)
+            print("derived", clip, [(e["slot"], e["from_slot"]) for e in derived], flush=True)
+
+
 def final(idents=None):
-    idents = idents or [c["id"] for c in P.clips() if (CLIPS / c["id"] / "selection.json").exists()]
-    anchored = {c["id"]: c for c in P.clips() if c.get("anchor") == "head"}
+    clips = P.clips()
+    idents = idents or [c["id"] for c in clips if (CLIPS / c["id"] / "selection.json").exists()]
+    derive()
+    anchored = {c["id"]: c for c in clips if c.get("anchor") == "head"}
+    free = {c["id"] for c in clips if c.get("free_pose")}
     for name in idents:
         report = selection(name)
         for row in report["frames"]:
@@ -281,11 +350,16 @@ def final(idents=None):
     for name in idents:
         render_clip(name, palette)
         report = selection(name)
-        raw = []
-        for row in report["frames"]:
-            alpha = np.asarray(Image.open(FRAMES_DIR / f"{row['slot']:04d}.png").getchannel("A")) > 128
-            raw.append(sole_shift(alpha, figure_mask(row["slot"])))
-        calm = ndimage.median_filter(np.array(raw), size=min(3, len(raw) | 1), mode="nearest")
+        # An inverted pose's lowest point may be the head, a hand or a sleeve.
+        # Keep its registered position while still running the hand fit below.
+        if name in free:
+            calm = [0] * len(report["frames"])
+        else:
+            raw = []
+            for row in report["frames"]:
+                alpha = np.asarray(Image.open(FRAMES_DIR / f"{row['slot']:04d}.png").getchannel("A")) > 128
+                raw.append(sole_shift(alpha, figure_mask(row["slot"])))
+            calm = ndimage.median_filter(np.array(raw), size=min(3, len(raw) | 1), mode="nearest")
         for row, dy in zip(report["frames"], calm):
             row["offset_before_ground"] = row.get("offset_before_ground", row["offset"])
             row["offset"] = [row["offset"][0], row["offset"][1] + int(dy)]
@@ -311,11 +385,21 @@ def final(idents=None):
                 elif hand.get("gap", 0) > 12:
                     stretched.append((slot, hand["gap"]))
         render_clip(name, palette, hands=True)
+    # design/<id>/holds.json: almost-still groups share one drawing except for the parts that move (kit/holds.py).
+    holds.apply()
     # design/<id>/reuse.json, {"26": 22}: a frame the source repeats is the same picture here too, so it cannot flicker or differ in size.
     reuse = P.run / "reuse.json"
     if reuse.exists():
         for target, origin in json.loads(reuse.read_text("utf-8")).items():
             shutil.copyfile(FRAMES_DIR / f"{origin:04d}.png", FRAMES_DIR / f"{int(target):04d}.png")
+    # "keep_frames" in patch.json, {"from": "output/<old>/native_frames", "frames": [0, 1, 32]}: frames the user already accepted in an
+    # earlier version stay byte for byte while everything else is redrawn. Their clips need no sheet.
+    keep = P.data.get("keep_frames")
+    if keep:
+        for i in keep["frames"]:
+            # copy2 keeps the mtime too: the workbench reads it as the frame version, so accepted actions stay accepted.
+            shutil.copy2(ROOT / keep["from"] / f"{i:04d}.png", FRAMES_DIR / f"{i:04d}.png")
+        print("kept accepted frames", keep["frames"])
     print("grounded", len(moved), "largest", max(moved.values(), key=abs, default=0))
     # A long stretch can drag the head or feet, and the log above is too long to notice it. Look at these frames.
     print("arm stretched over 12px, check by eye:", stretched)
@@ -325,3 +409,49 @@ def final(idents=None):
     weak = fits.get("nearest", 0) + fits.get("no hand near", 0)
     if weak > 0.3 * max(sum(fits.values()), 1):
         print(f"WARNING {weak} of {sum(fits.values())} hands were not recognized: measure her hand's RGB on the master and set skin_rule in patch.json, then run final again")
+
+
+def fit_scales(least=0.02):
+    """A sheet drawn a few percent too small (the box it was sized by includes ears, an ahoge or hair blown up) puts her head low
+    behind her raised fists and her hands short of the grips in proportion to their height above the soles (Gemini v05: head
+    "扁扁的", 3-6% small on most sheets). Fit, per sheet, found - target = (f - 1) * (target - sole) over every hand `final` measured,
+    excluding hand-fixed, kept and free poses from both sampling and writes. Run `final` first; then resize, final."""
+    sheets = json.loads((P.run / "pose_sheets.json").read_text("utf-8"))
+    fixes = P.run / "hand_fixes.json"
+    skip = {f for e in json.loads(fixes.read_text("utf-8")).values() for f in e["frames"]} if fixes.exists() else set()
+    skip.update((P.data.get("keep_frames") or {}).get("frames", []))
+    rows = {}
+    for clip in P.clips():
+        if clip.get("free_pose"):
+            skip.update(range(clip["start"], clip["end"] + 1))
+            continue
+        path = CLIPS / clip["id"] / "selection.json"
+        if path.exists():
+            for row in json.loads(path.read_text("utf-8"))["frames"]:
+                rows[row["slot"]] = row
+    path = P.run / "frame_scales.json"
+    scales = json.loads(path.read_text("utf-8")) if path.exists() else {}
+    for name, sheet in sheets.items():
+        pairs = []
+        for i in sheet["frames"]:
+            if i in skip or i not in rows:
+                continue
+            alpha = np.asarray(Image.open(FRAMES_DIR / f"{i:04d}.png").getchannel("A")) > 128
+            sole = int(np.nonzero(alpha.any(1))[0].max())
+            for hand in rows[i].get("hands", []):
+                if "found" in hand and sole - hand["target"][1] >= 20:
+                    pairs.append((hand["target"][1] - sole, hand["found"][1] - hand["target"][1]))
+        if len(pairs) < 5:
+            continue
+        v = np.array(pairs, float)
+        f = 1 + (v[:, 0] * v[:, 1]).sum() / (v[:, 0] ** 2).sum()
+        correction = 1 / f
+        if abs(correction - 1) < least:
+            print(f"{name:12s} {len(v):2d} hands, x{correction:.3f}: left alone")
+            continue
+        for i in sheet["frames"]:
+            if i in skip:
+                continue
+            scales[str(i)] = round(scales.get(str(i), 1.0) * correction, 3)
+        print(f"{name:12s} {len(v):2d} hands, x{correction:.3f} written")
+    path.write_text(json.dumps(dict(sorted(scales.items(), key=lambda kv: int(kv[0]))), indent=1), "utf-8")

@@ -6,7 +6,7 @@ const STATUS = {"": "未审", pass: "通过", open: "待修", fixed: "待复核"
 const ISSUE = {open: "待修", fixed: "已修，待你复核", verified: "已复核", withdrawn: "已撤回"};
 const OPS = {open: "提出", fixed: "已修", reopen: "退回", verify: "复核通过", withdraw: "撤回", note: "备注"};
 const S = {projects: [], pid: null, data: null, asset: null, unit: null, k: 0, playing: true, timer: null, images: new Map(), zoom: 1,
-           draft: {frames: [], marks: []}};
+           gripFocus: false, motionScope: "all", draft: {frames: [], marks: []}};
 
 async function api(path, options) {
   const r = await fetch(path, options);
@@ -24,15 +24,24 @@ const unitIssues = () => S.data.issues.filter(i => i.asset === S.asset && i.unit
 
 async function loadProjects() {
   S.projects = await api("/api/designs");
+  if (!S.projects.length) {
+    $("unitTitle").textContent = "还没有角色小样";
+    $("unitSub").textContent = "在 Codex 里打开工作台文件夹，发一张角色图，告诉它职业和想先看的动作。";
+    return;
+  }
   $("project").replaceChildren(...S.projects.map(p => el("option", {value: p.id, textContent: `${p.title}（${p.id}）`})));
   const hash = new URLSearchParams(location.hash.slice(1));
   const wanted = hash.get("p") || (S.projects.find(p => p.events) || S.projects[0]).id;
   $("project").value = wanted;
-  await openProject(wanted, hash.get("a"), hash.get("u"));
+  await openProject(wanted, hash.get("a"), hash.get("u"), true);
 }
 
 async function openProject(pid, assetId, unitId, refresh = false) {
+  if (S.pid !== pid) { S.gripFocus = false; S.motionScope = "all"; S.frontInitialized = false; $("frontTrial").checked = false; }
   S.pid = pid;
+  $("editFrame").hidden = true;
+  $("gripFocus").hidden = true;
+  $("motionScopes").hidden = $("motionGuide").hidden = true;
   const owner = S.projects.find(p => p.id === pid)?.project;
   $("back").href = owner ? `/#/p/${encodeURIComponent(owner)}` : "/";
   $("back").textContent = owner ? "← 回到项目" : "← 项目总览";
@@ -45,9 +54,10 @@ async function openProject(pid, assetId, unitId, refresh = false) {
     $("unitSub").textContent = error.message;
     return;
   }
+  S.data.assets = S.data.assets.filter(a => a.units.length);
   if (!S.data.assets.length) {
     $("unitTitle").textContent = "这个项目还没有可审核的内容";
-    $("unitSub").textContent = "人物要先跑 final；其他资产写在 design/<id>/workbench/assets.json";
+    $("unitSub").textContent = "先让 Codex 做完一组动作，再刷新。可以只看待机和跑步。";
     $("assets").replaceChildren(); $("list").replaceChildren();
     return;
   }
@@ -75,9 +85,37 @@ function renderTabs() {
   }));
 }
 
+const motionTiers = ["core", "standard", "fast"];
+const inScope = u => asset().kind !== "character" || S.motionScope === "all" || u.motion?.tier === S.motionScope;
+
+function renderScopes() {
+  const panel = $("motionScopes"), a = asset();
+  panel.hidden = a.kind !== "character" || !a.units.some(u => u.motion);
+  if (panel.hidden) return;
+  const buttons = [];
+  for (const tier of ["all", ...motionTiers]) {
+    const matches = a.units.filter(u => tier === "all" || u.motion?.tier === tier);
+    if (!matches.length) continue;
+    const title = tier === "all" ? "全部动作" : matches[0].motion.label;
+    const b = el("button", {type: "button"}, title, el("span", {textContent: matches.length}));
+    b.setAttribute("aria-pressed", String(S.motionScope === tier));
+    b.addEventListener("click", () => {
+      S.motionScope = tier;
+      const visible = visibleUnits();
+      // Filtering must not discard an unsubmitted issue or jump away from an in-scope pose.
+      if (visible.length && !visible.includes(unit()) && !S.draft.frames.length && !S.draft.marks.length && !$("draftNote").value.trim()) {
+        selectUnit((firstTodo(visible) || visible[0]).id);
+      } else renderList();
+    });
+    buttons.push(b);
+  }
+  panel.replaceChildren(...buttons);
+}
+
 function visibleUnits() {
   const f = $("filter").value, q = $("search").value.trim().toLowerCase();
   return asset().units.filter(u => {
+    if (!inScope(u)) return false;
     const st = u.review.status;
     if (f === "todo" && st) return false;
     if (f !== "all" && f !== "todo" && st !== f) return false;
@@ -85,12 +123,18 @@ function visibleUnits() {
   });
 }
 
-function firstTodo() {
-  return asset().units.find(u => !u.review.status) || asset().units.find(u => u.review.status === "fixed");
+function firstTodo(units = asset().units.filter(inScope)) {
+  if (asset().kind === "character") {
+    const core = units.filter(u => u.motion?.tier === "core");
+    const next = core.find(u => !u.review.status) || core.find(u => u.review.status === "fixed" || u.review.status === "recheck");
+    if (next) return next;
+  }
+  return units.find(u => !u.review.status) || units.find(u => u.review.status === "fixed") || units.find(u => u.review.status === "recheck");
 }
 
 function renderList() {
-  const units = asset().units, done = units.filter(u => u.review.status === "pass").length;
+  renderScopes();
+  const units = asset().units.filter(inScope), done = units.filter(u => u.review.status === "pass").length;
   $("progress").textContent = `通过 ${done} / ${units.length}`;
   $("bar").style.width = `${100 * done / Math.max(units.length, 1)}%`;
   const items = [];
@@ -99,7 +143,9 @@ function renderList() {
     if (u.group && u.group !== group) { group = u.group; items.push(el("li", {className: "group", textContent: group})); }
     const st = u.review.status;
     const tag = el("span", {className: `tag ${st}`, textContent: STATUS[st] + (u.review.open + u.review.fixed > 1 ? ` ${u.review.open + u.review.fixed}` : "")});
-    const b = el("button", {type: "button", title: u.id}, el("span", {className: "name", textContent: u.label}), tag);
+    const name = el("span", {className: "name"}, el("span", {textContent: u.label}));
+    if (u.motion) name.dataset.tier = u.motion.tier;
+    const b = el("button", {type: "button", title: u.motion ? u.id + " · " + u.motion.label : u.id}, name, tag);
     b.setAttribute("aria-current", String(u.id === S.unit));
     b.addEventListener("click", () => selectUnit(u.id));
     items.push(el("li", {}, b));
@@ -124,11 +170,19 @@ function load(url, onload) {
   return S.images.get(url);
 }
 
-function weaponFlag() { return asset().kind === "character" && $("weapon").checked ? 1 : 0; }
+function weaponFlag(side) {
+  if (asset().kind !== "character" || !$("weapon").checked) return 0;
+  if (!asset().weapon_options?.length) return 1;
+  const split = side === "new" && !$("frontField").hidden && $("frontTrial").checked;
+  return $("weaponSelect").value + (split ? ":split" : "");
+}
 
 function sheet(side) {
   const u = unit();
-  return load(`/api/p/${encodeURIComponent(S.pid)}/atlas?` + new URLSearchParams({asset: S.asset, unit: u.id, side, weapon: weaponFlag(), v: u.version}),
+  const version = side === "native" ? u.reference_version ?? u.version : u.version;
+  const query = new URLSearchParams({asset: S.asset, unit: u.id, side, weapon: weaponFlag(side), v: version, box: u.box.join(",")});
+  if (asset().preview_signature) query.set("pv", asset().preview_signature);
+  return load(`/api/p/${encodeURIComponent(S.pid)}/atlas?` + query,
     () => { if (unit() === u) { draw(); strip(); } });
 }
 
@@ -136,7 +190,7 @@ function cell(side, k, atlasOnly = false) {
   const u = unit(), g = u.atlas, img = sheet(side);
   const src = {img, sx: (k % g.cols) * g.cw, sy: Math.floor(k / g.cols) * g.ch, sw: g.cw, sh: g.ch};
   if (u.player === "screen" && !S.playing && !atlasOnly) {
-    const full = load(`/api/p/${encodeURIComponent(S.pid)}/frame?` + new URLSearchParams({asset: S.asset, unit: u.id, side, k, weapon: 0, v: u.version}), () => { if (unit() === u) draw(); });
+    const full = load(`/api/p/${encodeURIComponent(S.pid)}/frame?` + new URLSearchParams({asset: S.asset, unit: u.id, side, k, weapon: 0, v: u.version, box: u.box.join(",")}), () => { if (unit() === u) draw(); });
     if (full.complete && full.naturalWidth) return {img: full, sx: 0, sy: 0, sw: full.naturalWidth, sh: full.naturalHeight};
   }
   return src;
@@ -145,11 +199,30 @@ function cell(side, k, atlasOnly = false) {
 function selectUnit(id) {
   S.unit = id; S.k = 0; S.draft = {frames: [], marks: []};
   const u = unit(), a = asset();
+  if (!inScope(u)) S.motionScope = "all";
   history.replaceState(null, "", `#${new URLSearchParams({p: S.pid, a: S.asset, u: id})}`);
   $("unitTitle").textContent = (u.group ? `${u.group} · ` : "") + u.label;
   $("unitSub").textContent = `${u.frames.length} 帧` + (a.kind === "character" ? `，第 ${u.frames[0] + 1}–${u.frames[u.frames.length - 1] + 1} 帧` : `，${u.id}`) + (u.npk ? `，官方包 ${u.npk}` : a.kind === "img" ? "，没找到官方原图" : "");
+  $("editFrame").hidden = a.kind !== "character";
   $("weaponField").hidden = !(a.kind === "character" && a.weapon);
-  $("weaponLabel").textContent = a.weapon ? `带${a.weapon}（武器总画在最上面，遮挡顺序不对）` : "";
+  const choices = a.weapon_options || [], previousWeapon = $("weaponSelect").value;
+  $("weaponSelectField").hidden = !(a.kind === "character" && choices.length);
+  const trial = u.meta.find(m => m?.foreground_trial);
+  const front = trial?.foreground_trial;
+  if (trial && !S.frontInitialized) {
+    $("frontTrial").checked = !!trial.foreground_default;
+    S.frontInitialized = true;
+  }
+  $("frontField").hidden = !front;
+  $("frontLabel").textContent = front || "";
+  $("frontTrial").disabled = !$("weapon").checked;
+  $("weaponSelect").replaceChildren(...choices.map(choice => el("option", {value: choice.id, textContent: choice.label})));
+  if (choices.length) $("weaponSelect").value = choices.some(choice => choice.id === previousWeapon) ? previousWeapon : a.weapon_default || choices[0].id;
+  $("weaponLabel").textContent = a.weapon ? (choices.length ? "叠加原版武器" : `带${a.weapon}（武器总画在最上面，遮挡顺序不对）`) : "";
+  $("weaponField").title = a.weapon_note || "";
+  $("weaponSelectField").title = a.weapon_note || "";
+  $("weaponNote").textContent = a.weapon_note || "";
+  $("weaponNote").hidden = !a.weapon_note;
   $("fps").value = u.player === "screen" ? 8 : 10;
   $("fpsText").textContent = fpsText();
   sheet("native"); sheet("new");
@@ -158,15 +231,24 @@ function selectUnit(id) {
 
 function fpsText() {
   const fps = Number($("fps").value), screen = unit()?.player === "screen";
+  if (unit()?.meta.some(m => m?.delay_ms)) return `参考节奏 ×${fps / 10}`;
   return `${fps} 帧/秒（${Math.round(1000 / fps)}ms）${screen || asset()?.kind === "img" ? "，游戏节奏读不到，是估计值" : ""}`;
 }
 
+// Both sides share the same world coordinates. The atlas and thumbnails stay full size.
+function viewBox() {
+  const u = unit(), p = S.gripFocus && u.meta[S.k]?.grip;
+  return p ? [p[0] - 22, p[1] - 22, p[0] + 23, p[1] + 23] : u.box;
+}
+
 function layout() {
-  const u = unit(), [x0, y0, x1, y1] = u.box, w = x1 - x0, h = y1 - y0, view = $("view").value;
+  const u = unit(), [x0, y0, x1, y1] = viewBox(), w = x1 - x0, h = y1 - y0, view = $("view").value;
+  $("gripFocus").hidden = !u.meta[S.k]?.grip;
+  $("gripFocus").setAttribute("aria-pressed", String(S.gripFocus));
   const labels = view === "overlay" ? ["原版（实色）叠新版（半透明）"] : view === "new" ? ["新版"] : ["原版", "新版"];
   const room = Math.max(200, $("stage").clientWidth || 600), tall = Math.max(200, window.innerHeight - 330);
   const fit = Math.min((room - 12 * (labels.length - 1)) / labels.length / w, tall / h);
-  S.zoom = fit >= 1 ? Math.min(8, Math.floor(fit)) : fit;
+  S.zoom = fit >= 1 ? Math.min(S.gripFocus && !$("gripFocus").hidden ? 16 : 8, Math.floor(fit)) : fit;
   $("stage").replaceChildren(...labels.map((label, n) => {
     const c = el("canvas", {width: Math.round(w * S.zoom), height: Math.round(h * S.zoom)});
     if (n === labels.length - 1 || view === "overlay") { c.className = "new"; c.addEventListener("click", markAt); c.title = "点一下落标记"; }
@@ -180,14 +262,18 @@ function paint(canvas, layers) {
   g.globalAlpha = 1;
   g.fillStyle = $("backdrop").value;
   g.fillRect(0, 0, canvas.width, canvas.height);
+  const box = unit().box, focus = viewBox();
+  // Shift just this cell and let the canvas clip it. No adjacent cell can bleed in near an edge.
+  const dest = box === focus ? [0, 0, canvas.width, canvas.height] :
+    [(box[0] - focus[0]) * S.zoom, (box[1] - focus[1]) * S.zoom, (box[2] - box[0]) * S.zoom, (box[3] - box[1]) * S.zoom];
   for (const [c, alpha] of layers) {
-    if (c.img.complete && c.img.naturalWidth) { g.globalAlpha = alpha; g.drawImage(c.img, c.sx, c.sy, c.sw, c.sh, 0, 0, canvas.width, canvas.height); }
+    if (c.img.complete && c.img.naturalWidth) { g.globalAlpha = alpha; g.drawImage(c.img, c.sx, c.sy, c.sw, c.sh, ...dest); }
   }
   g.globalAlpha = 1;
 }
 
 function ring(canvas, m, color, dashed) {
-  const [x0, y0] = unit().box, g = canvas.getContext("2d");
+  const [x0, y0] = viewBox(), g = canvas.getContext("2d");
   g.save();
   g.strokeStyle = color; g.lineWidth = 2; g.setLineDash(dashed ? [5, 3] : []);
   g.beginPath(); g.arc((m.x - x0 + 0.5) * S.zoom, (m.y - y0 + 0.5) * S.zoom, Math.max(6, m.r * S.zoom), 0, Math.PI * 2); g.stroke();
@@ -209,9 +295,10 @@ function draw() {
 }
 
 function markAt(event) {
-  const c = event.currentTarget, rect = c.getBoundingClientRect(), [x0, y0] = unit().box;
-  const x = Math.round(x0 + (event.clientX - rect.left) / rect.width * c.width / S.zoom);
-  const y = Math.round(y0 + (event.clientY - rect.top) / rect.height * c.height / S.zoom);
+  const c = event.currentTarget, rect = c.getBoundingClientRect(), box = viewBox();
+  const pixel = unit().meta[S.k]?.grip ? Math.floor : Math.round;
+  const x = pixel(box[0] + (event.clientX - rect.left) / rect.width * c.width / S.zoom);
+  const y = pixel(box[1] + (event.clientY - rect.top) / rect.height * c.height / S.zoom);
   const value = unit().frames[S.k];
   setPlaying(false);
   const near = S.draft.marks.findIndex(m => m.frame === value && Math.hypot(m.x - x, m.y - y) <= Math.max(m.r, 6 / S.zoom));
@@ -228,7 +315,9 @@ function strip() {
   const tall = 64, wide = Math.max(8, Math.round((x1 - x0) * tall / (y1 - y0)));
   $("strip").replaceChildren(...u.frames.map((value, k) => {
     const c = el("canvas", {width: wide, height: tall});
-    const b = el("button", {type: "button", title: frameLabel(u, value)}, c, el("span", {textContent: asset().kind === "character" ? value + 1 : value}));
+    const hold = u.motion?.tier === "fast" && u.motion.holds.includes(k);
+    const title = frameLabel(u, value) + (hold ? " · 停留 " + u.meta[k].delay_ms + " ms" : "");
+    const b = el("button", {type: "button", title, className: hold ? "hold" : ""}, c, el("span", {textContent: asset().kind === "character" ? value + 1 : value}));
     b.addEventListener("click", () => { setPlaying(false); go(k); });
     const src = cell("new", k, true), g = c.getContext("2d");
     g.fillStyle = $("backdrop").value; g.fillRect(0, 0, wide, tall);
@@ -251,15 +340,18 @@ function markStrip() {
 function info() {
   const u = unit(), value = u.frames[S.k], meta = u.meta[S.k] || {}, parts = [frameLabel(u, value)];
   if (asset().kind === "character") parts.push(`工具编号 ${value}`);
-  if (meta.ratio != null) parts.push(`身高比 ${meta.ratio.toFixed(2)}`);
+  if (meta.delay_ms) parts.push(`参考时长 ${meta.delay_ms} ms`);
+  if (meta.grip) parts.push(`${meta.grip_estimated ? "候选握点" : "握点"} (${meta.grip.join(", ")})`);
+  if (meta.ratio != null && (u.motion?.tier !== "fast" || !S.playing)) parts.push(`轮廓高度比 ${meta.ratio.toFixed(2)}`);
   if (meta.hand) parts.push(`手：${meta.hand}${meta.gap != null ? `，移动 ${meta.gap}px` : ""}`);
   if (meta.source) parts.push(`来源 ${meta.source}`);
   $("info").textContent = parts.join(" · ");
 }
 
 function go(k) {
-  const n = unit().frames.length;
+  const n = unit().frames.length, hadGrip = !!unit().meta[S.k]?.grip;
   S.k = (k + n) % n;
+  if (hadGrip !== !!unit().meta[S.k]?.grip) layout();
   draw(); markStrip(); info();
 }
 
@@ -267,11 +359,40 @@ function setPlaying(on) {
   S.playing = on; clearTimeout(S.timer);
   $("play").textContent = on ? "暂停" : "播放";
   if (on) tick();
+  if (unit()?.motion?.tier === "fast") info();
   markStrip();
 }
 
 function tick() {
-  S.timer = setTimeout(() => { if (!S.playing) return; go(S.k + 1); tick(); }, 1000 / Number($("fps").value));
+  const ms = unit().meta[S.k]?.delay_ms ?? 100;
+  S.timer = setTimeout(() => { if (!S.playing) return; go(S.k + 1); tick(); }, ms * 10 / Number($("fps").value));
+}
+
+function editFrame() {
+  const selected = unit();
+  if (!selected || asset().kind !== "character") return;
+  const pid = S.pid, aid = S.asset, uid = selected.id;
+  const stillSelected = () => S.pid === pid && S.asset === aid && S.unit === uid;
+  setPlaying(false);
+  window.FrameEdit.open({
+    pid, slot: selected.frames[S.k], groupLabel: selected.label,
+    getAdjacent(slot, delta) {
+      if (!stillSelected()) return null;
+      const at = unit().frames.indexOf(slot);
+      const next = at + delta;
+      if (at < 0 || next < 0 || next >= unit().frames.length) return null;
+      go(next);
+      return unit().frames[next];
+    },
+    async onSaved() {
+      const data = await api(`/api/p/${encodeURIComponent(pid)}/state`);
+      if (!stillSelected()) return;
+      S.data = data;
+      S.images.clear();
+      renderTabs(); summary(); layout(); strip(); renderList(); renderReview(); draw(); info();
+      $("saved").textContent = "帧编辑已保存";
+    },
+  });
 }
 
 // ---------------------------------------------------------------- review
@@ -290,8 +411,30 @@ async function send(event) {
   }
 }
 
+function renderMotionGuide(u) {
+  const guide = $("motionGuide"), m = u.motion;
+  guide.hidden = !m || asset().kind !== "character";
+  if (guide.hidden) return;
+  guide.dataset.tier = m.tier;
+  $("motionTitle").textContent = m.label;
+  $("motionTitle").title = m.override ? "由项目指定" : "根据动作名称建议";
+  $("motionHint").textContent = m.hint;
+  $("compareMotion").textContent = asset().weapon ? "带武器并排复看" : "并排复看";
+  const holds = $("motionHolds");
+  holds.hidden = m.tier !== "fast" || !m.holds.length;
+  holds.replaceChildren();
+  if (holds.hidden) return;
+  holds.append("停留帧");
+  for (const k of m.holds) {
+    const b = el("button", {type: "button", textContent: frameLabel(u, u.frames[k]) + " · " + u.meta[k].delay_ms + " ms"});
+    b.addEventListener("click", () => { setPlaying(false); go(k); });
+    holds.append(b);
+  }
+}
+
 function renderReview() {
   const u = unit(), r = u.review;
+  renderMotionGuide(u);
   $("pass").setAttribute("aria-pressed", String(r.status === "pass" || r.status === "recheck"));
   const verdict = S.data.units[`${S.asset}/${u.id}`];
   $("verdictText").textContent = r.status === "recheck" ? `通过于 ${verdict.t}，之后帧又改过，需要再看一遍` : verdict?.verdict === "pass" ? `通过于 ${verdict.t}` : r.open ? `还有 ${r.open} 个待修的问题` : "";
@@ -337,7 +480,8 @@ function issueCard(i, withPlace) {
   }
   const li = el("li", {className: `issue ${i.status}`}, head, el("div", {className: "note", textContent: i.note || "（没有文字）"}));
   for (const h of i.history.slice(1)) {
-    li.append(el("div", {className: "hist"}, el("b", {textContent: `${h.by === "claude" ? "Claude" : "你"} ${OPS[h.op] || h.op}`}), ` ${h.t.slice(5, 16)}${h.note ? "：" + h.note : ""}`));
+    const author = h.by === "claude" ? "Claude" : h.by === "codex" ? "Codex" : "你";
+    li.append(el("div", {className: "hist"}, el("b", {textContent: `${author} ${OPS[h.op] || h.op}`}), ` ${h.t.slice(5, 16)}${h.note ? "：" + h.note : ""}`));
   }
   if (!withPlace) {
     const reply = el("textarea", {placeholder: "补充说明（退回时写原因）"});
@@ -386,18 +530,55 @@ function renderOverlay() {
 
 // ---------------------------------------------------------------- wiring
 
-$("project").addEventListener("change", () => openProject($("project").value));
+$("project").addEventListener("change", async () => {
+  const next = $("project").value;
+  const owner = id => S.projects.find(p => p.id === id)?.project;
+  // Keep the same physical slot when comparing two versions of this character.
+  if (!owner(next) || owner(next) !== owner(S.pid) || asset()?.kind !== "character" || !unit()?.meta[S.k]?.grip) {
+    return openProject(next);
+  }
+  const previous = {asset: S.asset, unit: S.unit, slot: unit().frames[S.k],
+                    playing: S.playing, focus: S.gripFocus, speed: $("fps").value};
+  setPlaying(false);
+  await openProject(next, previous.asset, previous.unit);
+  if (S.pid !== next || S.asset !== previous.asset || S.unit !== previous.unit || !unit()) return;
+  const k = unit().frames.indexOf(previous.slot);
+  if (k < 0) return;
+  S.gripFocus = previous.focus && !!unit().meta[k]?.grip;
+  $("fps").value = previous.speed;
+  $("fpsText").textContent = fpsText();
+  go(k); layout(); draw(); setPlaying(previous.playing);
+});
 $("reload").addEventListener("click", () => { S.images.clear(); openProject(S.pid, S.asset, S.unit, true); });
 $("filter").addEventListener("change", renderList);
 $("search").addEventListener("input", renderList);
 $("play").addEventListener("click", () => setPlaying(!S.playing));
 $("prev").addEventListener("click", () => { setPlaying(false); go(S.k - 1); });
 $("next").addEventListener("click", () => { setPlaying(false); go(S.k + 1); });
+$("compareMotion").addEventListener("click", () => {
+  if (!unit()?.motion || asset().kind !== "character") return;
+  S.gripFocus = false;
+  $("view").value = "side";
+  $("fps").value = 10;
+  $("fpsText").textContent = fpsText();
+  if (asset().weapon) {
+    $("weapon").checked = true;
+    $("frontTrial").disabled = false;
+    const trial = unit().meta.find(m => m.foreground_trial);
+    if (trial) $("frontTrial").checked = !!trial.foreground_default;
+  }
+  S.k = 0;
+  layout(); strip(); draw(); setPlaying(true); info();
+});
+$("gripFocus").addEventListener("click", () => { S.gripFocus = !S.gripFocus; layout(); draw(); });
+$("editFrame").addEventListener("click", editFrame);
 $("fps").addEventListener("input", () => { $("fpsText").textContent = fpsText(); setPlaying(S.playing); });
 $("view").addEventListener("change", () => { layout(); draw(); });
 $("backdrop").addEventListener("change", () => { strip(); draw(); });
-$("weapon").addEventListener("change", () => { sheet("native"); sheet("new"); strip(); draw(); });
-$("pass").addEventListener("click", () => send({op: "pass", asset: S.asset, unit: S.unit}).then(() => { const next = firstTodo(); if (next && next.id !== S.unit) selectUnit(next.id); }));
+$("weapon").addEventListener("change", () => { $("frontTrial").disabled = !$("weapon").checked; sheet("native"); sheet("new"); strip(); draw(); });
+$("frontTrial").addEventListener("change", () => { sheet("new"); strip(); draw(); });
+$("weaponSelect").addEventListener("change", () => { sheet("native"); sheet("new"); strip(); draw(); });
+$("pass").addEventListener("click", () => send({op: "pass", asset: S.asset, unit: S.unit}).then(() => { const next = firstTodo(visibleUnits()); if (next && next.id !== S.unit) selectUnit(next.id); }));
 $("clear").addEventListener("click", () => send({op: "clear", asset: S.asset, unit: S.unit}));
 $("submit").addEventListener("click", submitDraft);
 $("discard").addEventListener("click", () => { S.draft = {frames: [], marks: []}; $("draftNote").value = ""; renderDraft(); draw(); markStrip(); });
@@ -407,7 +588,7 @@ $("overlayFilter").addEventListener("change", renderOverlay);
 $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) $("overlay").hidden = true; });
 window.addEventListener("resize", () => { if (unit()) { layout(); draw(); } });
 document.addEventListener("keydown", event => {
-  if (!unit() || event.target.matches("textarea, input, select") || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (window.FrameEdit?.isOpen() || !unit() || event.target.matches("textarea, input, select") || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === "Escape") { $("overlay").hidden = true; return; }
   const list = visibleUnits(), at = list.findIndex(u => u.id === S.unit);
   const keys = {

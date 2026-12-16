@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+from html import escape
 import json
 import shutil
 import struct
@@ -17,11 +18,12 @@ from collections import Counter
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
+from dnf_paths import require_game
 from dnf_resources import NAME_KEY, NPK_MAGIC, ImgArchive, read_npk, save_json, write_v2
 
-from .config import GAME, PARTS, ROOT, P
+from .config import PARTS, ROOT, P
 from .source import armed, native_world
 
 COLS = 15
@@ -54,15 +56,28 @@ def write_shared_npk(entries):
     return bytes(header) + checksum + b"".join(payloads)
 
 
-def frame(i):
+def _raw_frame(i):
     return Image.open(P.out / f"native_frames/{i:04d}.png").convert("RGBA")
+
+
+frame = _raw_frame
+if P is not None and P.data.get("partial_review"):
+    from workbench.frame_edit import FrameEditor
+    frame = FrameEditor(ROOT, P.id, P.canvas, P.frames, native_world, _raw_frame).render
 
 
 def body_img():
     images, meta, seen = [], [], {}
     for index in range(P.frames):
+        path = P.out / f"native_frames/{index:04d}.png"
+        if not path.is_file():
+            raise SystemExit(f"动作还没补齐，第 {index+1} 帧缺少 {path.name}，未打包。小样请在工作台审核。")
         world = frame(index)
         box = world.getbbox()
+        if not box or world.size != (P.canvas, P.canvas):
+            raise SystemExit(f"第 {index+1} 帧为空或画布不符，应为 {P.canvas} × {P.canvas}。")
+        if P.data.get("partial_review") and world.getchannel("A").getextrema()[0] == 255:
+            raise SystemExit(f"第 {index+1} 帧没有透明背景，请核对 {path.name}。")
         crop = world.crop(box)
         key = (box, hashlib.sha256(crop.tobytes()).hexdigest())
         images.append(crop)
@@ -75,6 +90,7 @@ def body_img():
 
 
 def build():
+    GAME = require_game()
     body, unique = body_img()
     assert ImgArchive(body).count == P.frames
     blanks = {}
@@ -103,6 +119,9 @@ def build():
         sources.append(dict(path=str(path), sha256=sha(path)))
         for row in read_npk(path):
             assert row["path"].startswith(f"sprite/character/{P.cls}/{P.equipment}/growtype/") and row["frame_count"], row["path"]
+            if P.data.get("partial_review") and row["frame_count"] in other_rigs:
+                skipped[row["frame_count"]] += 1
+                continue
             entries.append((row["path"], blank(row["frame_count"])))
             kinds["growtype"] += 1
     assert len({name for name, _ in entries}) == len(entries)
@@ -146,7 +165,20 @@ def _box():
 def preview():
     folder = P.out / "preview"
     folder.mkdir(parents=True, exist_ok=True)
-    box = _box()
+    direct = bool(P.data.get("partial_review"))
+    overlay = None
+    if direct:
+        from workbench.character_preview import load
+        from . import source
+        overlay = load(P.id, ROOT, P, source)
+
+    def with_gear(i, side):
+        original = native_world(i) if side == "native" else frame(i)
+        if overlay:
+            return overlay.compose(original, i, side, overlay.default)
+        return armed(original, i)
+
+    box = overlay.box(range(P.frames), native_world, frame, padding=10) if overlay else _box()
     cell = (box[2] - box[0], box[3] - box[1])
     rows = (P.frames + COLS - 1) // COLS
 
@@ -160,26 +192,76 @@ def preview():
     weapon = P.weapon["label"] if P.weapon else "武器"
     columns = [("原版默认装（已去拖影）", atlas(native_world, "atlas_native.png")), (f"{P.character.get('name', '新角色')}（本次）", atlas(frame, "atlas_new.png"))]
     if P.weapon:
-        columns += [(f"{P.character.get('name', '新角色')} + {weapon}（工程模拟，遮挡顺序未核实）", atlas(lambda i: armed(frame(i), i), "atlas_armed.png")),
-                    (f"原版 + {weapon}（工程模拟）", atlas(lambda i: armed(native_world(i), i), "atlas_native_armed.png"))]
-    html = "\n".join(f'<figure><figcaption>{label}</figcaption><div class="view"><canvas data-src="{src}"></canvas></div></figure>' for label, src in columns)
+        columns += [(f"{P.character.get('name', '新角色')} + {weapon}（工程模拟，遮挡顺序未核实）", atlas(lambda i: with_gear(i, "new"), "atlas_armed.png")),
+                    (f"原版 + {weapon}（工程模拟）", atlas(lambda i: with_gear(i, "native"), "atlas_native_armed.png"))]
+    html = "\n".join(f'<figure><figcaption>{escape(label)}</figcaption><div class="view"><canvas data-src="{src}"></canvas></div></figure>' for label, src in columns)
     data = [dict(name=c["name"], start=c["start"], end=c["end"]) for c in P.clips()]
     method = "动作表逐帧" + (" + H3" if any("sheet" not in c for c in P.clips()) else "")
-    page = PAGE.read_text("utf-8").replace("__TITLE__", f"{P.title} v{P.version:02d}").replace("__COLUMNS__", html).replace("__METHOD__", method)
+    if direct:
+        method = "原版动作逐帧对照"
+    page = PAGE.read_text("utf-8").replace("__TITLE__", f"{escape(P.title)} v{P.version:02d}").replace("__COLUMNS__", html).replace("__METHOD__", method)
     page = page.replace("__CLIPS__", json.dumps(data, ensure_ascii=False)).replace("__CELL__", json.dumps(cell)).replace("__COLS__", str(COLS))
     (folder / "index.html").write_text(page, "utf-8")
 
     picks = [c for c in P.clips() if c["end"] - c["start"] >= 3][:10]
     order = [i for c in picks for i in range(c["start"], c["end"] + 1)]
+    if direct or not order:
+        order = list(range(P.frames))
     w, h = cell
     frames = []
+    delays = []
     for i in order:
-        board = Image.new("RGBA", (w * 2, h), (86, 97, 122, 255))
-        board.paste((58, 66, 84, 255), (0, h - 18, w * 2, h))
-        board.alpha_composite(native_world(i).crop(box), (0, 0))
-        board.alpha_composite(frame(i).crop(box), (w, 0))
-        frames.append(board.resize((w * 3, h * 3 // 2), Image.NEAREST).convert("P", palette=Image.ADAPTIVE, colors=192))
-    frames[0].save(folder / "hero_compare.gif", save_all=True, append_images=frames[1:], duration=100, loop=0, disposal=2)
+        board = Image.new("RGBA", (w * 2, h + (24 if direct else 0)), (86, 97, 122, 255))
+        if direct:
+            board.paste((42, 49, 67, 255), (0, h, 2*w, h+24))
+            draw = ImageDraw.Draw(board)
+            draw.text((w//2, h+12), "DNF   /   ORIGINAL", anchor="mm", fill="white")
+            draw.text((3*w//2, h+12), f"PATCH   /   {i+1:03} of {P.frames}", anchor="mm", fill="white")
+        board.alpha_composite((with_gear(i, "native") if direct else native_world(i)).crop(box), (0, 0))
+        board.alpha_composite((with_gear(i, "new") if direct else frame(i)).crop(box), (w, 0))
+        frames.append(board.resize((w * 3, board.height * 3 // 2), Image.Resampling.NEAREST).convert("RGB").convert("P", palette=Image.Palette.ADAPTIVE, colors=192))
+        delays.append((P.data.get("review_frames", {}).get(str(i), {}).get("delay_ms") or 100) if direct else 100)
+    frames[0].save(folder / "hero_compare.gif", save_all=True, append_images=frames[1:], duration=delays, loop=0, disposal=2)
+
+
+def build_over(base):
+    """A finished patch carries more than the figure: cut-ins, skill effects, awakening bodies, shared buff art. When a new version
+    only redraws the figure, take the last full package as the base and swap only its main-rig skin entries for the new body:
+    every other payload and the entry order stay byte for byte (Gemini fighter v04 over v03). `build` would drop the extras."""
+    base = Path(base) if Path(base).is_absolute() else ROOT / base
+    body, unique = body_img()
+    raw, rows = base.read_bytes(), read_npk(base)
+    skin = P.prefix + "skin/"
+    entries, swapped = [], 0
+    for row in rows:
+        if row["path"].startswith(skin) and row["frame_count"] == P.frames:
+            entries.append((row["path"], body))
+            swapped += 1
+        else:
+            entries.append((row["path"], raw[row["offset"]:row["offset"] + row["length"]]))
+    assert swapped, "the base package has no main-rig skin entries"
+    target = P.out / P.npk
+    target.write_bytes(write_shared_npk(entries))
+    written, out = read_npk(target), target.read_bytes()
+    assert [r["path"] for r in written] == [r["path"] for r in rows]
+    for row, (_, payload) in zip(written, entries, strict=True):
+        assert out[row["offset"]:row["offset"] + row["length"]] == payload, row["path"]
+    first = next(r for r in written if r["path"].startswith(skin) and r["frame_count"] == P.frames)
+    check = ImgArchive(out[first["offset"]:first["offset"] + first["length"]])
+    for index in range(P.frames):
+        info = check.resolve(index)
+        world = Image.new("RGBA", (P.canvas, P.canvas))
+        world.paste(check.image(index), (info["x"], info["y"]))
+        decoded, expected = np.array(world), np.array(frame(index))
+        assert np.array_equal(decoded[..., 3], expected[..., 3]), index
+        visible = expected[..., 3] > 0
+        assert np.array_equal(decoded[visible], expected[visible]), index
+    report = dict(package=str(target), sha256=sha(target), bytes=target.stat().st_size, base_package=str(base), base_sha256=sha(base),
+                  entries=len(entries), skin_entries_swapped=swapped, other_payloads_byte_identical=len(entries) - swapped,
+                  frames=P.frames, unique_frames=unique, decoded_frames_match_rendered_pngs=True, game_runtime_validated=False)
+    save_json(P.out / "validation.json", report)
+    (P.out / (P.npk + ".sha256")).write_text(f"{report['sha256']}  {P.npk}\n", "ascii")
+    print(json.dumps({k: report[k] for k in ("sha256", "bytes", "entries", "skin_entries_swapped", "other_payloads_byte_identical", "unique_frames")}, ensure_ascii=False))
 
 
 def release():
@@ -200,7 +282,15 @@ SHA256：{sha(package)}
     doc = ROOT / "docs" / f"{stem}.md"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as bundle:
         for path in (package, notes, P.out / "validation.json", P.out / "preview/index.html", P.out / "preview/hero_compare.gif", P.master, doc):
-            if path.exists():
+            if path.name == "validation.json" and path.exists():
+                public = json.loads(path.read_text("utf-8"))
+                public["package"] = package.name
+                if "base_package" in public:
+                    public["base_package"] = Path(public["base_package"]).name
+                for source in public.get("source_packages", []):
+                    source["path"] = Path(source["path"]).name
+                bundle.writestr(stem + "/" + path.name, json.dumps(public, ensure_ascii=False, indent=2))
+            elif path.exists():
                 bundle.write(path, stem + "/" + path.name)
     with zipfile.ZipFile(archive) as bundle:
         assert bundle.testzip() is None
@@ -208,6 +298,7 @@ SHA256：{sha(package)}
 
 
 def install():
+    GAME = require_game()
     running = subprocess.run(["tasklist"], capture_output=True, text=True, errors="replace").stdout.lower()
     # dnf_asura.exe (about 48 MB, protected path) stays after the game is closed; it is not the client, so only DNF.exe counts.
     if "dnf.exe" in running.split():

@@ -13,13 +13,14 @@ import categories
 import addons
 import buff
 import issues
+from dnf_paths import GAME
 
 ROOT = Path(__file__).resolve().parents[2]
 DESIGN = ROOT / "design"
 OUTPUT = ROOT / "output"
 DOCS = ROOT / "docs"
-GAME = Path("C:/WeGameApps/地下城与勇士：创新世纪/ImagePacks2")
 REGISTRY = DESIGN / "projects.json"
+EXAMPLES = Path(__file__).with_name("example_projects.json")
 # Dollars per image, measured from account balance differences (same table as the kit's sheets.py); an estimate, not a bill.
 SHEET_COST = {"16:9": 0.22, "3:2": 0.29, "1:1": 0.39}
 MASTER_COST = 0.24
@@ -60,9 +61,14 @@ def _find_ci(folder, name):
 
 def versions(p):
     """Every built NPK of the project, newest first. A copy in a retired or backup folder only counts when no other copy exists."""
+    stable = p.get("stable_release") or {}
+    stable_package = str(stable.get("package", "")).replace("\\", "/")
     found = {}
     for path in list(OUTPUT.glob("*.NPK")) + list(OUTPUT.glob("*/*.NPK")) + list(OUTPUT.glob("*/*.npk")):
-        if not any(path.name.lower().startswith(stem.lower()) for stem in p["npk"]):
+        if p.get("exact_stem"):
+            if not any(re.fullmatch(re.escape(stem) + r"_v\d+\.NPK", path.name, re.I) for stem in p["npk"]):
+                continue
+        elif not any(path.name.lower().startswith(stem.lower()) for stem in p["npk"]):
             continue
         backup = any(w in path.parent.name.lower() for w in ("retired", "before"))
         old = found.get(path.name)
@@ -82,20 +88,26 @@ def versions(p):
         zip_path = _find_ci(OUTPUT, f"{out.name}.zip") if out else None
         doc = _find_ci(DOCS, f"{out.name}.md") if out else None
         preview = out / "preview" / "index.html" if out and (out / "preview" / "index.html").exists() else None
-        game = GAME / name
+        game = GAME / name if GAME else None
         installed = None
-        if game.exists():
+        if game is not None and game.exists():
             installed = "same" if game.stat().st_size == stat.st_size else "different"
-        rows.append(dict(name=name, label=label, number=int(m.group(1)) if m else 0, size=stat.st_size, built=time.strftime("%Y-%m-%d %H:%M", time.localtime(stat.st_mtime)),
-                         mtime=stat.st_mtime, path=str(path.relative_to(ROOT)), out=out.name if out else None, zip=str(zip_path.relative_to(ROOT)) if zip_path else None,
-                         zip_size=zip_path.stat().st_size if zip_path else None, doc=doc.name if doc else None,
-                         preview=str(preview.relative_to(OUTPUT)).replace("\\", "/") if preview else None, installed=installed, backup=item["backup"]))
+        row = dict(name=name, label=label, number=int(m.group(1)) if m else 0, size=stat.st_size, built=time.strftime("%Y-%m-%d %H:%M", time.localtime(stat.st_mtime)),
+                   mtime=stat.st_mtime, path=str(path.relative_to(ROOT)), out=out.name if out else None, zip=str(zip_path.relative_to(ROOT)) if zip_path else None,
+                   zip_size=zip_path.stat().st_size if zip_path else None, doc=doc.name if doc else None,
+                   preview=str(preview.relative_to(OUTPUT)).replace("\\", "/") if preview else None, installed=installed, backup=item["backup"])
+        if stable.get("version") and path.relative_to(ROOT).as_posix() == stable_package:
+            row.update(label=f"稳定版 {stable['version']}", stable_version=stable["version"],
+                       development_version=stable.get("development_version", row["number"]))
+        rows.append(row)
     rows.sort(key=lambda r: r["mtime"], reverse=True)
     return rows
 
 
 def game_patches():
     """Our A_*.NPK files in the game folder right now."""
+    if GAME is None:
+        return []
     return sorted(p.name for p in GAME.glob("*.NPK") if not p.name.lower().startswith("sprite"))
 
 
@@ -106,6 +118,47 @@ def _design(design):
 
 def _out(design, data):
     return OUTPUT / data.get("out", f"{design}_v{data['version']}")
+
+
+def _has_images(folder):
+    return folder.is_dir() and any(p.suffix.lower() in {".png", ".webp", ".jpg", ".jpeg", ".gif"}
+                                   and p.is_file() for p in folder.iterdir())
+
+
+def _example_only(project, spec):
+    """Fold just the supplied configurations. New projects need no artwork to appear."""
+    if not spec or any(project.get(k) != spec[k] for k in ("designs", "current", "npk")):
+        return False
+    outputs = [OUTPUT / spec["legacy_output"]] if spec.get("legacy_output") else []
+    for design in project["designs"]:
+        if _has_images(DESIGN / design):
+            return False
+        data = _design(design)
+        if not data:
+            continue
+        if data.get("partial_review"):
+            return False
+        if data.get("materials"):
+            source = ROOT / "materials" / data["materials"] / "reference_composite"
+            if _has_images(source) or _has_images(source / "frames"):
+                return False
+        outputs.append(_out(design, data))
+    for out in outputs:
+        if any(_has_images(out / folder) for folder in ("native_frames", "parts/raw", "preview")):
+            return False
+    return not versions(project)
+
+
+def dashboard_projects():
+    """Read-only split for the home page and its worker preloading, never the registry itself."""
+    examples = json.loads(EXAMPLES.read_text("utf-8")) if EXAMPLES.exists() else {}
+    visible, folded = [], []
+    for row in registry():
+        if _example_only(row, examples.get(row["id"])):
+            folded.append(dict(id=row["id"], name=row["name"]))
+        else:
+            visible.append(row)
+    return visible, folded
 
 
 def cost(design):
@@ -164,6 +217,14 @@ def stages(design, built):
          (f"{newest['label']} {'实机通过' if newest_gate['gate'] == 'ingame' else '实机有问题'}（{newest_gate['t'][:10]}）" if newest_gate
           else f"{newest['label']} 还没实机验证" + (f"；上次验证的是 {ingame[-1]['version']}" if ingame else "") if newest else "还没打包")),
     ]
+    if data.get("partial_review"):
+        groups = {}
+        for clip in clips:
+            groups.setdefault(clip.get("action", clip["name"]), set()).update(range(clip["start"], clip["end"] + 1))
+        slots = {i for i in range(data["frames"]) if (out / "native_frames" / f"{i:04d}.png").is_file()}
+        complete = sum(group <= slots for group in groups.values())
+        rows[2:5] = [("常用动作小样", complete > 0, f"已可审核 {complete} 组动作"),
+                     ("补全动作", len(slots) == data["frames"], f"{complete} / {len(groups)} 组，{len(slots)} / {data['frames']} 帧")]
     out_rows, active_set = [], False
     for name, done, detail in rows:
         status = "done" if done else ("active" if not active_set else "todo")
@@ -248,6 +309,7 @@ def summary(p):
     active = next((s for s in st if s["status"] == "active"), None)
     spent = sum(cost(d)["usd"] for d in p["designs"]) + sum(c["usd"] for c in p.get("costs", []))
     return dict(id=p["id"], name=p["name"], cls=p["class"], character=p["character"], summary=p.get("summary", ""), archived=p.get("archived", False),
+                stable_release=p.get("stable_release"),
                 versions=len(built), newest=newest and dict(label=newest["label"], name=newest["name"], built=newest["built"], size=newest["size"]),
                 installed=[dict(label=v["label"], state=v["installed"]) for v in installed], stage=active["name"] if active else ("完成" if st else None),
                 stages=st, issues=review_counts(p), usd=round(spent, 2), cover=bool(cover(p)), current=p.get("current"), coverage=coverage(p), buff_count=buff.count(p),

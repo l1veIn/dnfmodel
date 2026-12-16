@@ -4,10 +4,25 @@
 
 [制作流程](.claude/skills/dnf-character-patch/SKILL.md) · [验收清单](.claude/skills/dnf-character-patch/references/acceptance.md) · [资源库说明](kb/README.md)
 
+## 从一张图开始
+
+第一次用，点 GitHub 的 **Code → Download ZIP**，把压缩包完整解压。在 Codex 打开同时看得到 `AGENTS.md`、`scripts` 和 `打开补丁工作台.cmd` 的文件夹。需要 Windows x64、本机 DNF 客户端，以及能看图、出图和操作本地文件的 Codex 会话。首次准备环境可能联网。
+
+| 你做什么 | 可以直接这样说 |
+|---|---|
+| 发图，先试两组 | 把这张图做成女鬼剑，其他角度你来补。先做待机和跑步，打开工作台，左原版右新版，都带同一把武器。 |
+| 看小样 | 这段跑起来袖子和胳膊分开了。把肩到手一起改，保留人物长相。 |
+| 满意了再做全部 | 跑步就用这版，补全剩下的动作，做完打开工作台给我逐组看。 |
+| 标点或直接说 | 我标好了，帮我看一下。走路第 19～22 帧，后面那只手应该摆回身后。 |
+| 导出 | 把修改带进去，导出 NPK 和左右对比 GIF，先别安装。 |
+
+新建其他角色时换掉职业名，告诉 Codex 另开项目。找不到游戏或装了多份时，把 WeGame 中实际游戏目录的地址粘进聊天框。多种外观可以保留各自的工程，覆盖同一套身体的成品要分开使用。详见[新手先看](新手先看.txt)。
+
 ## 项目示例
 
 | 案例 | 制作范围 |
 | --- | --- |
+| **女鬼剑 · 松本乱菊** | 一张正面图起步，先做待机和跑步，复核走路顺拐、披巾和握点后导出 246 帧整身外观。见[复核案例](.claude/skills/dnf-character-patch/references/motion_review.md)。 |
 | **女法师 · 小咕嘎** | 雪人和胖萌熊猫装扮替换。用原版身体动作承接新头套，调整企鹅配色、围巾和脚掌，配漫画 Buff。 |
 | **女法师 · Doro** | 指定像素头与上衣替换，保留原动作。在奶白三档阴影上补简笔画描边，另做橘子技能和可独立安装的一袋橘子武器。 |
 | **女鬼剑 · GPT 龙娘** | 整身重绘，沿用原骨架帧位，另做觉醒演出。 |
@@ -16,19 +31,16 @@
 
 项目登记与工作台入口见 [design/projects.json](design/projects.json)。打包回读、动态对照和实机表现分别记录，便于定位问题和回退。
 
-## 快速开始
+## 单独看工作台
 
-在 Windows 上准备 Python 3.11 或更新版本。以下命令在仓库根目录运行。
+单独看项目可双击「打开补丁工作台.cmd」。首次会检查 Python、准备项目依赖并寻找 DNF，可能联网下载。Windows x64 没有合适的 Python 时，会尝试用校验过的 uv 在项目里准备 Python。下载受阻时，把错误信息交给 Codex。浏览器地址以启动器实际输出为准。
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install Pillow numpy
-.\.venv\Scripts\python.exe scripts/workbench/server.py --port=8800
-```
+### 给 Codex 和维护者
 
-启动后打开 [本地工作台](http://127.0.0.1:8800/)。新检出可以先看项目总览，工作台监听本机地址。
-
-- 资源浏览和原版对照需要本地 DNF 客户端。当前资源模块默认读取 `C:/WeGameApps/地下城与勇士：创新世纪/ImagePacks2`。客户端装在其他位置时，要按本机路径调整相关模块的 `GAME` 配置。
+- 操作顺序与命令见 [AGENTS.md](AGENTS.md)。在根目录用 `& '.\打开补丁工作台.cmd' --check` 检查环境，`--no-browser` 返回实际工作台地址。缺游戏时仍可打开项目总览。已准备好运行环境后，`DNF_WORKBENCH_OFFLINE=1` 可禁止启动阶段下载。
+- 游戏路径优先级为本次指定、环境变量 `DNF_IMAGEPACKS2`、本地设置 `.local/dnf.json`、常见安装位置。多个候选由玩家选一个。可用 `--game "D:\示例\DNF" --check` 保存有效路径，切换后重开。只需游戏根目录或 ImagePacks2，不用改源码。
+- 先用 `scripts/character_catalog.py` 识别本机资源，新工程用 `scripts/new_character.py <新ID> --role 女法师 --name 角色名`。每个角色独立登记。16 套骨架有常用动作参考，其中女鬼剑、女法师、女格斗、女枪手有整套历史分段名。其他分段需要 Codex 根据总图确认。部分职业依赖已核实版本的客户端 Oodle 组件。内置生图由 Codex 会话执行。可选的旧外部绘图工具需自行配置 `DNF_IMAGE_CLI` 并确认计费。只做小样时，审核台会显示已完成的动作。
+- 运行 `python scripts/package_starter.py` 生成空项目角色工作台 ZIP。包内没有游戏资源、本机工程、聊天记录、虚拟环境或个人设置。试衣间与历史技能数据另备。
 - 用 `.\.venv\Scripts\python.exe scripts/dnf_kb.py scan` 扫描本地 NPK。时装名称、图层顺序和整套搭配需要本地目录数据，准备后再运行同一脚本的 `import`。来源和查询命令见 [资源库说明](kb/README.md)。
 - 人物、Buff 和技能效果的预览依赖各项目的本地构建产物。每个项目的配置与资源入口见 [制作流程](.claude/skills/dnf-character-patch/SKILL.md)。
 
@@ -41,7 +53,9 @@ python -m venv .venv
 | `/#/studio` | 按游戏图层顺序试衣和持武器，可取色、改色、逐帧修像素，并从当前穿戴导出小补丁。 |
 | `/#/game/<职业>` | 浏览本地技能特效、觉醒立绘和 Buff 演出，核对覆盖到的资源。 |
 
-工作台的结构与数据入口见 [工作台设计](docs/workbench_design.md)。技能的历史 ANI 叠层预览和现行客户端实测使用各自的验收记录。具体检查项见 [技能特效和演出](.claude/skills/dnf-character-patch/references/effects.md)。
+人物审核页可按「常用精修」「常规复核」「快速动作」筛选，再叠加审核状态和搜索。先看待机、走跑和普通跳跃。「带武器并排复看」恢复全身对照和参考节奏，保留所选武器。快速动作可点右侧停留帧定位，紫色短线标出对应缩略图。分组只用于安排复核，原始帧序、问题记录和通过状态保持独立。
+
+绘制前可运行 `python .claude/skills/dnf-character-patch/scripts/patch.py <项目ID> review-plan` 查看同一份计划。动作重名、跨阶段或命名有歧义时，见[动作复核指南](.claude/skills/dnf-character-patch/references/motion_review.md)。工作台的结构与数据入口见 [工作台设计](docs/workbench_design.md)。技能的历史 ANI 叠层预览和现行客户端实测使用各自的验收记录。具体检查项见 [技能特效和演出](.claude/skills/dnf-character-patch/references/effects.md)。
 
 ## 制作路线
 

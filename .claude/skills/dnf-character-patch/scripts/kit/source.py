@@ -8,9 +8,10 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy import ndimage
 
+from dnf_paths import require_game
 from dnf_resources import ImgArchive, read_npk
 
-from .config import GAME, P
+from .config import P
 
 STREAK = 2
 CUT = 0.42
@@ -18,7 +19,7 @@ CUT = 0.42
 
 @lru_cache(maxsize=None)
 def _rows(pack):
-    return {row["path"]: row for row in read_npk(GAME / pack)}
+    return {row["path"]: row for row in read_npk(require_game() / pack)}
 
 
 @lru_cache(maxsize=None)
@@ -26,7 +27,7 @@ def archive(layer):
     part = layer.split("/")[0]
     pack = f"{P.pack}_avatar_{part}.NPK"
     row = _rows(pack)[P.prefix + layer + ".img"]
-    with (GAME / pack).open("rb") as stream:
+    with (require_game() / pack).open("rb") as stream:
         stream.seek(row["offset"])
         return ImgArchive(stream.read(row["length"]))
 
@@ -35,7 +36,7 @@ def archive(layer):
 def weapon_archive(kind, layer):
     pack = f"{P.pack}_weapon_{kind}.NPK"
     row = _rows(pack)[f"sprite/character/{P.cls}/{P.equipment}/weapon/{kind}/{layer}.img"]
-    with (GAME / pack).open("rb") as stream:
+    with (require_game() / pack).open("rb") as stream:
         stream.seek(row["offset"])
         return ImgArchive(stream.read(row["length"]))
 
@@ -71,6 +72,32 @@ def native_world(index):
     return Image.open(P.composites / f"{index:04d}.png").convert("RGBA")
 
 
+def gray_mannequin(image, footwear=False):
+    """The layer's own shading in a few flat grays: the pose and joint overlaps stay exact, the skin and costume colors go."""
+    pixels = np.array(image.convert("RGBA"))
+    rgb = pixels[..., :3].astype(np.float32)
+    luma = 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
+    shades = np.array([45, 75, 107, 143, 176, 199] if footwear else [50, 82, 117, 153, 184, 207], np.uint8)
+    pixels[..., :3] = shades[np.digitize(luma, [65, 105, 145, 185, 220])][..., None]
+    pixels[pixels[..., 3] == 0, :3] = 0
+    return Image.fromarray(pixels, "RGBA")
+
+
+def pose_world(index):
+    """What a pose sheet shows the model. By default the source composite; with "pose_ref" in patch.json only the listed layers,
+    in gray. Long braids, whips and coats in the source read as arms or as the direction of a move (Gemini fighter v01-v03), and
+    the costume's colors leak into the drawing; a bare gray mannequin with shoes keeps only the pose."""
+    if not P.pose_ref:
+        return native_world(index)
+    world = Image.new("RGBA", (P.canvas, P.canvas))
+    for layer in P.pose_ref["layers"]:
+        image = layer_world(layer, index)
+        if P.pose_ref.get("gray", True):
+            image = gray_mannequin(image, footwear=layer.startswith("shoes/"))
+        world.alpha_composite(image)
+    return world
+
+
 def solid(mask):
     """Remove thin motion-blur streaks drawn into some source frames, keeping limbs and their edges."""
     core = ndimage.binary_opening(mask, structure=np.ones((3, 3)), iterations=STREAK)
@@ -97,7 +124,8 @@ def _never_streak(index):
 
 def figure_mask(index):
     mask = np.zeros((P.canvas, P.canvas), bool)
-    for layer in P.figure:
+    # With a mannequin reference her body is the mannequin's: a braid or coat in figure_layers would pull her placement and soles.
+    for layer in (P.pose_ref["layers"] if P.pose_ref else P.figure):
         mask |= np.asarray(layer_world(layer, index))[..., 3] > 0
     return solid(mask) | (mask & _never_streak(index))
 
@@ -129,7 +157,10 @@ def draft_segments():
     clips = [(a, b - 1) for a, b in zip(cuts, cuts[1:])]
     P.run.mkdir(parents=True, exist_ok=True)
     (P.run / "segments_auto.json").write_text(json.dumps(dict(cut=CUT, continuity=[round(v, 3) for v in values], clips=clips), indent=1), "utf-8")
-    font = ImageFont.truetype("C:/Windows/Fonts/msyh.ttc", 13)
+    try:
+        font = ImageFont.truetype("msyh.ttc", 13)
+    except OSError:
+        font = ImageFont.load_default()
     per_row, w, h = 16, 112, 140
     rows = (P.frames + per_row - 1) // per_row
     board = Image.new("RGB", (per_row * w, rows * h), (86, 97, 122))

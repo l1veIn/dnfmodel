@@ -2,16 +2,18 @@
 
 2026-11-08 建立，是工作台设计（[docs/workbench_design.md](../docs/workbench_design.md)）里"DNF 资源库"模块的第一版。本地游戏文件是事实，社区数据只算线索，每条都记着来源，并且和本地 IMG 核对过。
 
-```
-PY=D:/VideoStudio/comfyUI/install/ComfyUI/ComfyUI/.venv/Scripts/python.exe
-$PY scripts/dnf_kb.py scan        # 扫描游戏目录全部 NPK，约 10 秒；之后只重读有变化的
-$PY scripts/dnf_kb.py import      # 导入 sources/ 并和本地核对
-$PY scripts/dnf_kb.py classes     # 15 个职业的目录、性别、前缀、主骨架帧数、武器
-$PY scripts/dnf_kb.py class gunner_at          # 部件、武器、特效包、切入图、awakebody、已装的补丁
-$PY scripts/dnf_kb.py avatar gunner_at coat 光翼  # 时装件：名称、所属套装、图层、z 值、是否被补丁覆盖
-$PY scripts/dnf_kb.py set 光翼天使 gunner_at     # 套装代码，每件对应到哪个本地 IMG
-$PY scripts/dnf_kb.py draw swordman_at          # 一套外观从后到前的真实绘制顺序
-$PY scripts/dnf_kb.py find awakebody            # 按路径搜 IMG，补丁包会标 (patch)
+资源索引为可选步骤。新手包没有社区数据，女鬼剑动作小样可直接使用项目内预设。以下示例在仓库根目录运行，解释器以启动器的 [PYTHON] 输出为准。
+
+```powershell
+$PY = '.\.venv\Scripts\python.exe'
+& $PY scripts/dnf_kb.py scan        # 扫描游戏目录全部 NPK，约 10 秒；之后只重读有变化的
+& $PY scripts/dnf_kb.py import      # 导入 sources/ 并和本地核对
+& $PY scripts/dnf_kb.py classes     # 15 个职业的目录、性别、前缀、主骨架帧数、武器
+& $PY scripts/dnf_kb.py class gunner_at          # 部件、武器、特效包、切入图、awakebody、已装的补丁
+& $PY scripts/dnf_kb.py avatar gunner_at coat 光翼  # 时装件：名称、所属套装、图层、z 值、是否被补丁覆盖
+& $PY scripts/dnf_kb.py set 光翼天使 gunner_at     # 套装代码，每件对应到哪个本地 IMG
+& $PY scripts/dnf_kb.py draw swordman_at          # 一套外观从后到前的真实绘制顺序
+& $PY scripts/dnf_kb.py find awakebody            # 按路径搜 IMG，补丁包会标 (patch)
 ```
 
 职业名用 dnfavatar 的写法：`swordman_at` 是女鬼剑，`fighter_at` 是男格斗，`gunner_at` 是女枪手，`mage` 是女法师，`priest_at` 是女圣职者。中文名也能用，如 `神枪手(女)`。

@@ -22,7 +22,7 @@ DESIGN = ROOT / "design"
 LOCK = threading.RLock()  # re-entrant: the server holds it across numbering and appending a new issue
 NOTE_LIMIT = 5000
 MARK_LIMIT = 40
-# Who may write which event. The page writes as the user; Claude writes through this module's command line.
+# The page records the user's verdicts. Assistants record fixes and notes.
 USER_OPS = {"open", "reopen", "verify", "withdraw", "pass", "clear", "note"}
 CLAUDE_OPS = {"fixed", "note"}
 STATUS_TEXT = {"open": "待修", "fixed": "已修待复核", "verified": "已复核", "withdrawn": "已撤回"}
@@ -144,7 +144,7 @@ def validate(event, units, by="user"):
     return clean
 
 
-# ---------------------------------------------------------------- command line (Claude's side)
+# ---------------------------------------------------------------- command line
 
 
 def cmd_list(ident, show_all=False):
@@ -163,7 +163,10 @@ def cmd_list(ident, show_all=False):
         for h in i["history"]:
             if h.get("note"):
                 print(f"    {h['t']} {h['by']} {h['op']}: {h['note']}")
-    verdicts = {k: v for k, v in state["units"].items() if v["verdict"] == "pass"}
+    # A historical pass is no longer effective when the unit has an open or
+    # fixed-but-unverified issue. Match the review board's status precedence.
+    verdicts = {k: v for k, v in state["units"].items()
+                if unit_summary(state, *k.split("/", 1))["status"] == "pass"}
     print(f"{len(verdicts)} units passed")
 
 
@@ -172,7 +175,12 @@ def _unit_version(ident, asset, unit):
     import urllib.parse
     import urllib.request
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{os.environ.get('WORKBENCH_PORT', 8800)}/api/p/{ident}/version?asset={urllib.parse.quote(asset)}&unit={urllib.parse.quote(unit)}", timeout=60) as r:
+        from open_workbench import instance_id, ready
+        hint = ROOT / ".local" / f"workbench-{instance_id()[:16]}.port"
+        port = int(os.environ.get("WORKBENCH_PORT") or (hint.read_text("ascii") if hint.is_file() else 8800))
+        if not 1 <= port <= 65535 or not ready(port):
+            return None
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/p/{ident}/version?asset={urllib.parse.quote(asset)}&unit={urllib.parse.quote(unit)}", timeout=60) as r:
             return json.loads(r.read())["version"]
     except Exception:
         return None
@@ -183,7 +191,7 @@ def cmd_fixed(ident, number, note):
     item = next((i for i in state["issues"] if i["issue"] == number), None)
     if item is None:
         raise SystemExit(f"no issue #{number}")
-    event = dict(op="fixed", by="claude", issue=number, note=note)
+    event = dict(op="fixed", by="codex", issue=number, note=note)
     version = _unit_version(ident, item["asset"], item["unit"])
     if version is not None:
         event["frames_version"] = version
@@ -193,7 +201,7 @@ def cmd_fixed(ident, number, note):
 def cmd_note(ident, number, note):
     if not any(i["issue"] == number for i in replay(ident)["issues"]):
         raise SystemExit(f"no issue #{number}")
-    print(append(ident, dict(op="note", by="claude", issue=number, note=note)))
+    print(append(ident, dict(op="note", by="codex", issue=number, note=note)))
 
 
 def import_review(ident):

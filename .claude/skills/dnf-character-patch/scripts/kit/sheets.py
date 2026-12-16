@@ -6,6 +6,7 @@ holds every hand and every fast pose. Sheets live in design/<id>/pose_sheets.jso
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -20,9 +21,9 @@ from .art import downscale, finish, grade, matte, placed_mask, placement, sharpe
 from .config import ROOT, P
 from .hands import sprite_hands
 from .process import best_shift
-from .source import figure_mask, native_world, weapon_layers
+from .source import figure_mask, native_world, pose_world, weapon_layers
 
-CLI = Path(r"C:\Users\A\Desktop\fatfish_game\.agents\skills\65535\scripts\s65535.py")
+CLI = Path(os.environ.get("DNF_IMAGE_CLI", "")).expanduser()
 MODEL = "gpt-image-2.6-sunburst-native"
 SHEETS = P.run / "pose_sheets.json"
 JOURNAL = P.parts / "journal.json"
@@ -46,7 +47,8 @@ Style: {style} No painterly texture, no pixel art. Background: completely flat u
 """
 DEFAULT_STYLE = "clean cel shading, bold dark outlines of even weight around every shape, flat saturated colors."
 GRIP_DOT = (255, 0, 255)
-GRIP_NOTE = " A solid magenta dot in a cell of Image 2 marks exactly where one of her closed fists goes: draw a bare fist right on that dot, joined to her arm, in front of her hair, wings and skirt. The dots are only guides, so no magenta appears anywhere in your drawing."
+MANNEQUIN_NOTE = " Image 2 shows a bald gray mannequin with no hair and no clothes: it is only the skeleton of each pose. Dress it in her full costume, hair, ears and tail from Image 1. Take her facing, her arms and the direction of the move only from the mannequin. The gray shading shows which arm or leg is in front: keep that same limb in front."
+GRIP_NOTE = " A solid magenta dot in a cell of Image 2 marks exactly where one of her closed fists goes: draw a bare fist with its center right on the center of that dot, not hanging below it, joined to her arm, in front of her hair, wings, sleeves and skirt. A fist swung back behind her body is still drawn in front of her hair and coat, fully visible. Models tend to draw the arms longer than the sprite's, so bend the elbow as the sprite does and keep each fist exactly on its dot. The dots are only guides, so no magenta appears anywhere in your drawing."
 
 
 COST = {"16:9": 0.22, "3:2": 0.29, "1:1": 0.39}  # dollars per image at 2k, from account balance differences; an estimate, not a bill
@@ -72,6 +74,8 @@ def cost():
 
 
 def submit(name, prompt, refs, size, resolution="1k", background="opaque"):
+    if not CLI.is_file():
+        raise SystemExit("未配置外部付费绘图工具，未提交请求。使用 Codex 内置生图时，直接使用参考图和提示词。")
     preflight()
     P.parts.mkdir(parents=True, exist_ok=True)
     journal = json.loads(JOURNAL.read_text("utf-8")) if JOURNAL.exists() else {}
@@ -87,6 +91,10 @@ def submit(name, prompt, refs, size, resolution="1k", background="opaque"):
     result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT)
     journal = json.loads(JOURNAL.read_text("utf-8"))
     journal[name].update(exit=result.returncode, finished=time.time())
+    if result.returncode:
+        # Keep why it failed: a moderation refusal needs a new reference or prompt, a timeout only a retry.
+        journal[name]["error"] = (result.stderr or result.stdout or "")[-1500:]
+        print(journal[name]["error"], flush=True)
     JOURNAL.write_text(json.dumps(journal, ensure_ascii=False, indent=1), "utf-8")
     print(name, "exit", result.returncode, P.parts / "raw" / f"{name}_0.png")
     return result.returncode
@@ -98,7 +106,8 @@ def master_refs():
     (P.parts / "refs").mkdir(parents=True, exist_ok=True)
     source = Path(P.character["reference_image"])
     Image.open(source).convert("RGB").save(P.parts / "refs/character_source.png")
-    world = native_world(P.standing[0])
+    # With "pose_ref" the pose is the gray mannequin too: the master copies its proportions, not the source costume's.
+    world = pose_world(P.standing[0])
     crop = world.crop(world.getbbox())
     scale = 860 // crop.height
     big = crop.resize((crop.width * scale, crop.height * scale), Image.NEAREST)
@@ -112,7 +121,9 @@ def master_draw(name):
     prompt = (P.run / "master_prompt.txt").read_text("utf-8")
     (P.parts / "prompts").mkdir(parents=True, exist_ok=True)
     (P.parts / "prompts" / f"{name}.txt").write_text(prompt, "utf-8")
-    return submit(name, prompt, [P.parts / "refs/character_source.png", P.parts / "refs/pose_standing.png"], "1:1")
+    refs = [P.parts / "refs/character_source.png", P.parts / "refs/pose_standing.png"]
+    extra = P.character.get("extra_references", [])
+    return submit(name, prompt, refs + [Path(r) for r in extra], "1:1")
 
 
 def _raw(name):
@@ -218,7 +229,7 @@ def refs(name):
     board = Image.new("RGB", (layout["width"], layout["height"]), BACKDROP)
     for k, i in enumerate(layout["frames"]):
         ox, oy, cx, cy = cell_origin(layout, k)
-        crop = native_world(i).crop((round(ox), round(oy), round(ox + layout["cell"][0] / layout["zoom"]), round(oy + layout["cell"][1] / layout["zoom"])))
+        crop = pose_world(i).crop((round(ox), round(oy), round(ox + layout["cell"][0] / layout["zoom"]), round(oy + layout["cell"][1] / layout["zoom"])))
         big = crop.resize(layout["cell"], Image.Resampling.NEAREST)
         board.paste(big, (cx, cy), big)
         if layout.get("mark_grips"):
@@ -255,13 +266,57 @@ def draw(name, version=1):
     if "TODO" in layout.get("motion", "TODO"):
         raise SystemExit(f"{name} has no motion yet: read its marked poses and write it before paying")
     path = refs(name)
-    motion = layout["motion"] + (GRIP_NOTE if layout.get("mark_grips") else "")
+    motion = layout["motion"] + (MANNEQUIN_NOTE if P.pose_ref else "") + (GRIP_NOTE if layout.get("mark_grips") else "")
     prompt = SHEET_PROMPT.format(identity=P.character["identity"], count=len(layout["frames"]), cols=layout["cols"], rows=layout["rows"], motion=motion,
                                  hands_rule=P.character.get("hands_rule", "Her hands are empty: no weapon of any kind."), style=P.sheet_style or DEFAULT_STYLE)
     tag = f"poses_{name}_v{version}"
     (P.parts / "prompts").mkdir(parents=True, exist_ok=True)
     (P.parts / "prompts" / f"{tag}.txt").write_text(prompt, "utf-8")
-    return submit(tag, prompt, [P.master, path], layout["size"], resolution="2k")
+    # "references": extra images after the pose board, e.g. an earlier version's drawing the user preferred (Gemini relaxed idle:
+    # "v4的休闲待机无敌，直接参考v4吧"). The motion text must say what each is for (Image 3, Image 4, ...).
+    extra = [ROOT / r for r in layout.get("references", [])]
+    return submit(tag, prompt, [P.master, path] + extra, layout["size"], resolution="2k")
+
+
+RESTYLE_PROMPT = """Image 1 is a board with one finished drawing of an anime catgirl. Image 2 is her current character sheet.
+
+Redraw the drawing in Image 1 EXACTLY: same pose, same proportions, same place and size on the board, same face, expression, hair, ears and tail. Change ONLY her outfit so that every piece of clothing matches Image 2 exactly: the same top, collar, sleeves and cuffs, skirt and frills, coat tails, belt, thigh band, leg warmers, boots and accessories, with the same colors and trims as Image 2.
+{note}
+Same clean cel shading and outlines as Image 1. Background: flat uniform medium gray RGB 128 128 128, no grid lines, no text."""
+
+
+def restyle_refs(name):
+    """A repair sheet whose cell shows an earlier finished drawing instead of the mannequin, for "seed": {"design": "<old out dir>",
+    "clip": "clip_000_003", "slot": 3}: the user approved that drawing's pose, only its outfit has to become the current design
+    (Gemini relaxed idle: "v4的衣物跟v5有细微差别，需要把衣物统一成v5版本"). Cut it with sheet-cut like any repair sheet."""
+    layout = load(name)
+    seed = layout["seed"]
+    folder = ROOT / "output" / seed["design"] / "clips" / seed["clip"]
+    report = json.loads((folder / "selection.json").read_text("utf-8"))
+    row = next(r for r in report["frames"] if r["slot"] == seed["slot"])
+    hd = Image.open(folder / f"hd/{seed['slot']:04d}.png").convert("RGBA")
+    size = int(round(report["window"][2] * row["scale"]))
+    left, top = placement(report["window"], row["scale"], row["offset"][0] + row.get("track", [0, 0])[0], row["offset"][1] + row.get("track", [0, 0])[1])
+    board = Image.new("RGB", (layout["width"], layout["height"]), BACKDROP)
+    ox, oy, cx, cy = cell_origin(layout, 0)
+    factor = layout["zoom"] * size / hd.width
+    big = hd.resize((round(hd.width * factor), round(hd.height * factor)), Image.Resampling.LANCZOS)
+    board.paste(big, (cx + round((left - ox) * layout["zoom"]), cy + round((top - oy) * layout["zoom"])), big)
+    (P.parts / "refs").mkdir(parents=True, exist_ok=True)
+    path = P.parts / f"refs/restyle_{name}.png"
+    board.save(path)
+    print(path)
+    return path
+
+
+def restyle_draw(name, version=1):
+    layout = load(name)
+    path = restyle_refs(name)
+    prompt = RESTYLE_PROMPT.replace("{note}", layout.get("note", ""))
+    tag = f"poses_{name}_v{version}"
+    (P.parts / "prompts").mkdir(parents=True, exist_ok=True)
+    (P.parts / "prompts" / f"{tag}.txt").write_text(prompt, "utf-8")
+    return submit(tag, prompt, [path, P.master], layout["size"], resolution="2k")
 
 
 def standing_height():
@@ -291,26 +346,65 @@ def sway(image, phase, amount=1.7):
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), "RGBA")
 
 
+def _figures(raw, count, cols, cell_w, cell_h):
+    """One mask per cell: every figure on the sheet, each given whole to the cell it mostly lies in."""
+    rgb = np.asarray(raw, np.float32)
+    border = np.concatenate([rgb[:8].reshape(-1, 3), rgb[-8:].reshape(-1, 3), rgb[:, :8].reshape(-1, 3), rgb[:, -8:].reshape(-1, 3)])
+    distance = np.abs(rgb - np.median(border, axis=0)).max(2)
+    chroma, luma = rgb.max(2) - rgb.min(2), rgb.mean(2)
+    solid = ndimage.binary_opening((distance > 12) & ((chroma > 10) | (luma > 185) | (luma < 62)), iterations=1)
+    groups, number = ndimage.label(ndimage.binary_dilation(solid, iterations=8), structure=np.ones((3, 3)))
+    owned = [np.zeros(solid.shape, bool) for _ in range(count)]
+    cell_of = np.full(solid.shape, -1, int)
+    for k in range(count):
+        x, y = (k % cols) * cell_w, (k // cols) * cell_h
+        cell_of[y:y + cell_h, x:x + cell_w] = k
+    for group in range(1, number + 1):
+        pixels = solid & (groups == group)
+        if pixels.sum() < 60:
+            continue
+        votes = np.bincount(cell_of[pixels] + 1, minlength=count + 1)[1:]
+        if not votes.sum():
+            continue
+        if votes.max() >= 0.75 * votes.sum():
+            owned[int(votes.argmax())] |= pixels
+        else:
+            # Two figures that touch: fall back to the grid for this group.
+            for k in range(count):
+                owned[k] |= pixels & (cell_of == k)
+    return owned
+
+
 def cut(name, version=1):
     """Cut the sheet's cells into clip folders that the normal render and grounding steps use."""
     layout = load(name)
     raw = Image.open(P.parts / f"raw/poses_{name}_v{version}_0.png").convert("RGB")
     ratio = raw.width / layout["width"]
     cell_w, cell_h = raw.width // layout["cols"], raw.height // layout["rows"]
-    side = max(cell_w, cell_h)
+    # Models do not keep to the grid: a figure often runs over a cell line (Gemini v05: 28 of 136 frames, feet cut off in v04).
+    # So each figure is found as a whole and cut with a margin around its cell, at the same cell-relative position.
+    margin = int(0.35 * max(cell_w, cell_h))
+    side = max(cell_w, cell_h) + 2 * margin
     zoom = layout["zoom"] * ratio
     window = [0, 0, int(round(side / zoom))]
+    owned = _figures(raw, len(layout["frames"]), layout["cols"], cell_w, cell_h)
     cells = []
     for k in range(len(layout["frames"])):
         x, y = (k % layout["cols"]) * cell_w, (k // layout["cols"]) * cell_h
-        figure = matte(raw.crop((x, y, x + cell_w, y + cell_h)))
-        solid_alpha = np.asarray(figure.getchannel("A")) > 128
-        edges = {"top": solid_alpha[:3], "bottom": solid_alpha[-3:], "left": solid_alpha[:, :3], "right": solid_alpha[:, -3:]}
-        touching = [edge for edge, band in edges.items() if band.sum() > 6]
+        mask = owned[k]
+        ys, xs = np.nonzero(mask)
+        if not len(xs):
+            raise SystemExit(f"{name}: no figure found for frame {layout['frames'][k]}")
+        box = (max(int(xs.min()) - 12, 0), max(int(ys.min()) - 12, 0), min(int(xs.max()) + 13, raw.width), min(int(ys.max()) + 13, raw.height))
+        figure = np.array(matte(raw.crop(box)))
+        figure[..., 3] = np.where(ndimage.binary_dilation(mask[box[1]:box[3], box[0]:box[2]], iterations=3), figure[..., 3], 0)
+        touching = [edge for edge, hit in (("top", ys.min() <= 1), ("bottom", ys.max() >= raw.height - 2), ("left", xs.min() <= 1), ("right", xs.max() >= raw.width - 2)) if hit]
         if touching:
-            print(f"WARNING {name} frame {layout['frames'][k]} touches the cell's {touching} edge: she was drawn too large and may be cut off. Look at it; redraw with more pad_x or pad_y", flush=True)
+            print(f"WARNING {name} frame {layout['frames'][k]} runs off the image's {touching} edge: she is cut off. Redraw with more pad_x or pad_y", flush=True)
+        if x - box[0] > margin or y - box[1] > margin or box[2] - x - cell_w > margin or box[3] - y - cell_h > margin:
+            print(f"WARNING {name} frame {layout['frames'][k]} reaches more than the margin outside its cell; look at it", flush=True)
         square = Image.new("RGBA", (side, side))
-        square.paste(figure, (0, 0))
+        square.paste(Image.fromarray(figure, "RGBA"), (box[0] - x + margin, box[1] - y + margin))
         cells.append(square)
     if "head_ref" in layout:
         # Nothing here stands head over feet, so the size comes from her head width against a sheet that does.
@@ -322,7 +416,8 @@ def cut(name, version=1):
         fits = []
         for k in layout["ref_cells"]:
             box = cells[k].getchannel("A").getbbox()
-            native = native_world(layout["frames"][k]).getbbox()
+            # With a mannequin reference, height_ratio is her height over the mannequin's (ears and hair over a bald head).
+            native = pose_world(layout["frames"][k]).getbbox()
             fits.append(P.height_ratio * (native[3] - native[1]) / ((box[3] - box[1]) / zoom))
         scale = float(np.median(fits))
     size = int(round(window[2] * scale))
@@ -330,10 +425,12 @@ def cut(name, version=1):
     def placed_at(alpha, slot, cell, frame_window=window, frame_scale=scale):
         """As drawn: same place in the cell, scaled about the soles."""
         box = alpha.getbbox()
-        target = figure_mask(slot)
+        # She was drawn over the mannequin, so place her against it. The source composite's box includes a braid or whip flung far
+        # out to one side, which put the high kick of Gemini v05 30 px off (coverage 0.3).
+        target = (np.asarray(pose_world(slot))[..., 3] > 0) if P.pose_ref else figure_mask(slot)
         target_rows = np.nonzero(target.any(1))[0]
         k = int(round(frame_window[2] * frame_scale)) / side
-        native = native_world(layout["frames"][cell]).getbbox()
+        native = pose_world(layout["frames"][cell]).getbbox()
         left0, top0 = placement(frame_window, frame_scale)
         dx = int(round((native[0] + native[2]) / 2 - (left0 + (box[0] + box[2]) / 2 * k)))
         dy = int(target_rows.max()) + 1 - int(round(top0 + box[3] * k))
@@ -360,6 +457,8 @@ def cut(name, version=1):
         offset, value = placed_at(image.getchannel("A"), slot, cell, report["window"], clip_scale)
         row.update(video_frame=f"{name}:{cell}", scale=round(float(clip_scale), 3), offset=offset, score=value)
         row.pop("offset_before_ground", None)
+        # A new drawing has its own size: a frame_scale left from the old one would be divided out of it by the next resize.
+        row.pop("frame_scale", None)
         (folder / "selection.json").write_text(json.dumps(report, indent=1), "utf-8")
         print("replaced", slot, "in", owner["id"], "score", value)
     held = None
@@ -436,8 +535,12 @@ def draw_all(budget):
         if budget is not None and spent() + COST[sheet["size"]] > budget:
             print("budget reached at estimated $", round(spent(), 2), "next was", name)
             break
-        if draw(name):
-            print("failed", name, "stopping")
+        # A failed request keeps its name in the journal, so a retry takes the next version. One retry: most failures are transient.
+        journal = json.loads(JOURNAL.read_text("utf-8")) if JOURNAL.exists() else {}
+        tried = [int(k.split("_v")[-1]) for k in journal if k.startswith(f"poses_{name}_v")]
+        version = max(tried, default=0) + 1
+        if draw(name, version) and draw(name, version + 1):
+            print("failed twice", name, "stopping: read its error in parts/journal.json")
             break
     cost()
 
@@ -476,7 +579,7 @@ def resize():
             for row in report["frames"]:
                 image = Image.open(folder / f"hd/{row['slot']:04d}.png")
                 box = image.getchannel("A").getbbox()
-                native = native_world(row["slot"]).getbbox()
+                native = pose_world(row["slot"]).getbbox()
                 ratios.append((box[3] - box[1]) * window[2] * row["scale"] / image.width / (native[3] - native[1]))
             factor = goals[ident] / float(np.median(ratios))
         for row in report["frames"]:
@@ -488,7 +591,8 @@ def resize():
             box = alpha.getbbox()
             size = int(round(window[2] * scale))
             k = size / image.width
-            native = native_world(row["slot"]).getbbox()
+            # Same as cutting: center on the mannequin, not on a source box that a flung braid stretches.
+            native = pose_world(row["slot"]).getbbox()
             target = figure_mask(row["slot"])
             rows = np.nonzero(target.any(1))[0]
             left0, top0 = placement(window, scale)
