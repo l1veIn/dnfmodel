@@ -77,7 +77,8 @@ def detail(path, images, points, frame):
     board = Image.new("RGB", (3*w, 22+len(layouts)*h), "#35445b")
     pen = ImageDraw.Draw(board)
     for col, (label, im) in enumerate(zip(("Original", "New", "New / no gear"), images)):
-        pen.text((col*w+4, 4), f"#{frame} {label}", fill="white")
+        # frame = the player's frame number; the file it shows is native_frames/<frame-1>.png
+        pen.text((col*w+4, 4), f"frame {frame} (file {frame-1:04d}) {label}" if col == 0 else label, fill="white")
         for row, box in enumerate(layouts):
             tile = im.crop(box).resize((w, h), Image.Resampling.NEAREST)
             x, y = col*w, 22+row*h
@@ -98,7 +99,35 @@ def _fingerprint(frame_file, design, slot):
     return pixels_sha(frame_file, design, slot)
 
 
-def run(patch, choice=None):
+NUMBERING = ("图和报告里的 frame 是玩家帧号（从 1 数，和工作台、问题单一样）；对应的画是 native_frames/<帧号减 1>.png，"
+             "比如第 18 帧的图 f018_file0017_<装备>.png 检查的是 native_frames/0017.png。slot 是文件序号（从 0 数）。")
+
+
+def image_name(frame, kind):
+    """f018_file0017_lance.png: the player frame first, then the native_frames file it checks."""
+    return f"f{frame:03d}_file{frame-1:04d}_{kind}.png"
+
+
+def _wanted(text, total):
+    """--frames: player frame numbers (19 / 18-21 / 19,20) or all; set of slots, or None."""
+    if not text or text is True:
+        return None
+    if text == "all":
+        return set(range(total))
+    out = set()
+    for part in str(text).replace("，", ",").split(","):
+        part = part.strip()
+        if "-" in part:
+            a, b = part.split("-", 1)
+            out.update(range(int(a) - 1, int(b)))
+        elif part:
+            out.add(int(part) - 1)
+    return out
+
+
+def run(patch, choice=None, frames=None):
+    """frames: player frame numbers (or "all") that get a picture for every equipment checked even when nothing is
+    flagged; these pictures go in a look/ folder and the report keeps describing the whole project."""
     from .config import ROOT
     from . import source, hands, review_page
     from workbench.character_preview import load
@@ -116,6 +145,15 @@ def run(patch, choice=None):
     actions = {i: c.get("action") or c["name"] for c in patch.clips() for i in range(c["start"], c["end"]+1)}
     folder = patch.out / "qa" / "grip" / (choice or overlay.default)
     folder.mkdir(parents=True, exist_ok=True)
+    try:
+        wanted = _wanted(frames, patch.frames)
+    except ValueError:
+        raise SystemExit("--frames 写玩家帧号，如 19 或 19,20 或 18-21，或 all。") from None
+    look = folder / "look"
+    if wanted is not None:
+        look.mkdir(exist_ok=True)
+        for old in look.glob("*.png"):
+            old.unlink()  # pictures of an earlier --frames run would read as this one
     rows, missing = [], []
     for i in range(patch.frames):
         if not (patch.out / "native_frames" / f"{i:04d}.png").is_file():
@@ -142,9 +180,13 @@ def run(patch, choice=None):
             notes = compare(src, dst)
             record = dict(original=src, new=dst, notes=notes)
             if notes or origin == "unknown" or len(points) > 1:
-                path = folder / f"{i+1:04d}_{kind}.png"
+                path = folder / image_name(i + 1, kind)
                 detail(path, (left, right, revised), points, i+1)
                 record["detail"] = path.name
+            if wanted is not None and i in wanted:
+                path = look / image_name(i + 1, kind)
+                detail(path, (left, right, revised), points, i+1)
+                record["look"] = "look/" + path.name
             row["equipment"][kind] = record
         rows.append(row)
     if not rows:
@@ -157,7 +199,8 @@ def run(patch, choice=None):
                    manual_means="manual 是这份报告自己看不准、要人看图的帧：无握点的特殊姿势、找不到握点、或有两个握点（两只手各自要看）。"
                                 "它和 sheet 的“握点没核对”不是一回事：后者记的是导入后有没有人对过拳头位置，"
                                 "manual 里的帧即使已经核对过也会一直列在这里。",
-                   visual_review_required=True,
+                   visual_review_required=True, numbering=NUMBERING,
+                   look=sorted(r["frame"] for r in rows if any(e.get("look") for e in r["equipment"].values())),
                    limits="只看握点附近人物和装备的像素是否接触，判断不了握住武器的是不是拳头：围巾、袖子、头发挡住握把也会通过。"
                           "flagged 为空不代表握对了，要看带装备的对照图。")
     path = folder / "report.json"
@@ -165,3 +208,6 @@ def run(patch, choice=None):
                                ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, ensure_ascii=False))
     print(path)
+    print(NUMBERING)
+    if wanted is not None:
+        print(f"按 --frames 出的每件装备对照图：{look}（{len(list(look.glob('*.png')))} 张，没有告警的帧也画了）")

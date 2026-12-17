@@ -1094,6 +1094,7 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
         crop = _grow(_union(_box(figure), _box(mask), _box(_vis(ref if ref is not None else before))), 16)
     w, h = crop[2] - crop[0], crop[3] - crop[1]
     zoom = int(max(2, min(8, 640 // max(w, h))))
+    mark_notes = _mark_notes(marks, figure, crop, issue)
     context = _flat(before, crop, zoom)
     context.save(folder / "context.png")
     marked = context.copy().convert("RGBA")
@@ -1164,14 +1165,37 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
                kind="local" if level == 2 else "whole", part=part, region=region, issue=issue, marks=marks, problem=problem,
                scope_notes=notes, scope_box=_box(mask), crop=crop, zoom=zoom, feather=feather, hand=hand_pick,
                regions_source=info["source"], base_sha=_frame_fp(design, data, slot), created=now(), status="prepared", candidates=[], adoptions=[],
-               references=refs, reference_image=ref_image, weapon=_WEAPON["value"])
+               references=refs, reference_image=ref_image, weapon=_WEAPON["value"], warnings=mark_notes)
     _save_job(design, job)
     files = ["original.png", "context.png", "context_marked.png", "mask.png", "mask_context.png", "protect.png",
              "protect_context.png", "reference_original.png" if orig is not None else None, "regions.png", "prompt.md"]
     return dict(project=row["id"], job=job_id, folder=env.rel(folder), frame=slot + 1, slot=slot, level=level, scope=notes,
                 scope_box=job["scope_box"], inside_regions=inside_regions, crop=crop, zoom=zoom, regions=info["how"],
-                files=[f for f in files if f], references=refs, protection=protection(design, data, slot),
+                files=[f for f in files if f], references=refs, protection=protection(design, data, slot), warnings=mark_notes,
                 next=f"把 {env.rel(folder / 'context.png')} 和 prompt.md 交给出图工具，生成后 dnfmodel repair apply {row['id']} {job_id} --candidate <图>")
+
+
+MARK_NEAR = 6   # px: a player's mark this far or less from the drawn figure counts as on the figure
+
+
+def _mark_notes(marks, figure, crop, issue):
+    """Warnings for player marks that do not sit on the figure or fall outside the repair crop: the agent has to look at
+    context_marked.png and may have to ask the player what was meant (dnfmodel issue-ask), not repair a guess."""
+    notes = []
+    ys, xs = np.nonzero(figure)
+    for m in marks:
+        if "x" not in m or "y" not in m:
+            continue
+        x, y = int(m["x"]), int(m["y"])
+        far = None if not len(xs) else float(np.sqrt(np.min((xs - x) ** 2 + (ys - y) ** 2)))
+        where = f"玩家在第 {int(m.get('frame', 0)) + 1} 帧标的点 ({x},{y})"
+        if far is None or far > MARK_NEAR:
+            notes.append(f"{where}不在人物身上（离人物轮廓约 {round(far) if far is not None else '?'} px）：先看 context_marked.png 和工作台里的画面，"
+                         "确认玩家指的是哪里；看不出来就用 dnfmodel issue-ask " + (f"<工程> {issue} " if issue is not None else "")
+                         + "\"说明\" 问玩家，不要按猜的部位修。")
+        elif not (crop[0] <= x < crop[2] and crop[1] <= y < crop[3]):
+            notes.append(f"{where}在这次返修范围外（范围 {crop}）：返修的部位可能和玩家说的不是一处，先核对。")
+    return notes
 
 
 def _next_candidate(job):
@@ -1511,6 +1535,8 @@ def undo(pid, job_id, force=False):
     if not live:
         raise UserError(f"返修单 {job_id} 没有可撤销的采用。")
     last = live[-1]
+    from . import followup
+    shas_before = followup.fixed_frames_now(design)
     keep = _write_back(design, data, job, env.WORK / last["before"], "undo", force, last.get("after_sha"), last.get("result_sha"))
     if last.get("action") and last.get("plan_saved"):
         _restore_plan_entries(design, last["action"], last["plan_saved"])
@@ -1519,8 +1545,9 @@ def undo(pid, job_id, force=False):
     job["status"] = "adopted" if len(live) > 1 else "candidates"
     _save_job(design, job)
     restored = _sha(_frame_path(design, data, job["slot"]))
+    reopened = followup.after_undo(design, job, f"撤销返修，第 {job['frame']} 帧", shas_before)
     return dict(project=row["id"], job=job_id, undone=last["candidate"], frame=job["frame"], same_as_before=restored == last["before_sha"],
-                replaced_copy=env.rel(keep), approval=protection(design, data, job["slot"]))
+                replaced_copy=env.rel(keep), approval=protection(design, data, job["slot"]), reopened_issues=reopened)
 
 
 def rollback(pid, job_id, force=False):
@@ -1532,6 +1559,8 @@ def rollback(pid, job_id, force=False):
         if _sha(_frame_path(design, data, job["slot"])) == _sha(original):
             return dict(project=row["id"], job=job_id, frame=job["frame"], changed=False, note="这一帧本来就是返修前的样子。")
         raise UserError("这个返修单没有采用过候选，现在的画面是别的操作改的。确认要回到返修单建立时的画面再加 --force。")
+    from . import followup
+    shas_before = followup.fixed_frames_now(design)
     keep = _write_back(design, data, job, original, "rollback", force, live[-1].get("after_sha") if live else None,
                        live[-1].get("result_sha") if live else None)
     first = live[0] if live else None
@@ -1542,9 +1571,10 @@ def rollback(pid, job_id, force=False):
     job["status"] = "rolled_back"
     job.setdefault("events", []).append(dict(op="rollback", t=now(), copy=env.rel(keep)))
     _save_job(design, job)
+    reopened = followup.after_undo(design, job, f"回到返修前，第 {job['frame']} 帧", shas_before)
     return dict(project=row["id"], job=job_id, frame=job["frame"], changed=True,
                 same_as_prepared=_sha(_frame_path(design, data, job["slot"])) == _sha(original), replaced_copy=env.rel(keep),
-                approval=protection(design, data, job["slot"]))
+                approval=protection(design, data, job["slot"]), reopened_issues=reopened)
 
 
 # ---------------------------------------------------------------- impact of any change
@@ -1756,6 +1786,7 @@ def _text(action, r):
         return (f"返修单 {r['job']}：第 {r['frame']} 帧，{'二级 局部' if r['level'] == 2 else '三级 整帧'}。\n范围：{'；'.join(r['scope']) or '整帧'}\n"
                 f"身体分区：{r['regions']}\n文件夹 {r['folder']}（{'、'.join(r['files'])}）\n"
                 + ("注意：这一帧属于玩家确认过的“" + r['protection']['action'] + "”，采用时需要玩家授权。\n" if r["protection"]["protected"] else "")
+                + "".join(f"⚠ {w}\n" for w in r.get("warnings") or [])
                 + f"下一步：{r['next']}")
     if action in ("apply", "shift"):
         imp = r["impact"]
@@ -1783,10 +1814,15 @@ def _text(action, r):
         return (f"已采用 {r['adopted']} 到第 {r['frame']} 帧。采用前快照 {r['snapshot']}，原文件另存 {r['before_copy']}。"
                 + (f"\n“{'、'.join(r['reapproval'])}”要请玩家再看一遍。" if r["reapproval"] else "")
                 + (f"\n{r['issue']}" if r.get("issue") else "") + f"\n{r['note']}\n撤销：{r['undo']}")
-    if action == "undo":
-        return f"已撤销 {r['undone']}，第 {r['frame']} 帧{'和采用前逐字节相同' if r['same_as_before'] else '已写回（和采用前不同，检查！）'}。"
-    if action == "rollback":
-        return r.get("note") or f"第 {r['frame']} 帧已回到返修单建立时的画面（{'一致' if r['same_as_prepared'] else '不一致，检查！'}）。"
+    if action in ("undo", "rollback"):
+        if action == "undo":
+            text = f"已撤销 {r['undone']}，第 {r['frame']} 帧{'和采用前逐字节相同' if r['same_as_before'] else '已写回（和采用前不同，检查！）'}。"
+        else:
+            text = r.get("note") or f"第 {r['frame']} 帧已回到返修单建立时的画面（{'一致' if r['same_as_prepared'] else '不一致，检查！'}）。"
+        if r.get("reopened_issues"):
+            text += ("\n问题单 " + "、".join(f"#{n}" for n in r["reopened_issues"]) + " 已自动退回“待修”（画面回到了修改前，原因记在问题单里）。"
+                     "告诉玩家这一处现在是改之前的样子。")
+        return text
     if action == "impact":
         if "candidate" in r:
             return "\n".join([f"候选 {r['candidate']}：拼图 {r['board']}"] + [f"⚠ {w}" for w in r["warnings"]])

@@ -112,7 +112,7 @@ Fill most of the image height, with everything fully visible and a small margin.
 - 手部任务写具体的手形：“both palms press together upright in front of her chest”。
 - 大附件每张表都写一句：多大、从哪长出、朝哪边。修复时写明在图的哪一侧，还要写“绝不能出现在另一侧”。第一遍举手不到位时，把“手臂要够到品红圆点”写在 `motion` 最前面，并写清拳头比头顶高。
 - 参考里若仍有原版短裙、靴子或挂饰，写明服装以母版为准。裙长不同时写清裙摆随腿抬起，腿和鞋露在原版的腿脚位置。
-- 不同段的 `motion` 常有同样的规则，可以写一段公共文字加到每张表前面（范例 `design/fatfish_whale_maid/write_motions.py`）。留着 `TODO` 的表 `sheet-draw` 会拒绝发送。
+- 不同段的 `motion` 常有同样的规则，可以写一段公共文字加到每张表前面（范例 历史工程 fatfish_whale_maid 的 write_motions.py）。留着 `TODO` 的表 `sheet-draw` 会拒绝发送。
 
 固定规则（同一角色、灰底、手要露出、松散物方向）已在工具的提示词模板里，不用重复。
 
@@ -130,6 +130,6 @@ Fill most of the image height, with everything fully visible and a small margin.
 
 `"free_pose": true` 用于倒立、空中翻转等最低点不能代表脚底的段，与 `"anchor": "head"` 互斥。只在需要的段上设置，必要时把起跳、空中过渡和落地拆段。`final` 跳过该段的自动落地，`match-sizes` 跳过整段，`fit-scales` 不从该段采样也不为其写入系数。仍要核对初始切表对位、已有缩放设置和最终握点。省略时沿用原有定位逻辑，动作名称和复核分组不会触发改图。
 
-每帧归入一个段，示例只列了部分区间。有 `sheet` 的段走动作表。`name` 显示在对照页上，一个段只归一张表，长动作拆段时给同一动作写相同的 `"action": "动作名"`。工作台按这个字段合并展示。分段优先用现有的用户动作标注，例如 `design/fatfish/action_catalog/manual_motion.json`。
+每帧归入一个段，示例只列了部分区间。有 `sheet` 的段走动作表。`name` 显示在对照页上，一个段只归一张表，长动作拆段时给同一动作写相同的 `"action": "动作名"`。工作台按这个字段合并展示。分段优先用现有的用户动作标注，例如 历史工程 fatfish 的 action_catalog/manual_motion.json。
 
 旧项目未填写 `sheet` 的段由 H3 处理，要填写 `motion`，循环段可另写 `loop` 指定参考视频帧数。新项目仅在大幅翻滚、布料展开等连续运动需要视频且握持和逐帧相位允许时，用一段小样验证 H3。全屏三觉切入走独立的连续视频工艺，见 [技能与演出](effects.md)。

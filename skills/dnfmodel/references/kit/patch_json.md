@@ -1,7 +1,7 @@
 <!-- 由 scripts/build_dnfmodel_skill.py 生成，源文件 .claude/skills/dnf-character-patch/references/patch_json.md -->
 # patch.json 字段
 
-位于 `design/<id>/patch.json`。新项目参考 `design/gemini_fighter_v05/patch.json` 的灰素模和拳套配置。左轮和旧版配置见 `design/claude_gunner/patch.json`。
+位于 `design/<id>/patch.json`。新项目参考 历史工程 gemini_fighter_v05 的 patch.json 的灰素模和拳套配置。左轮和旧版配置见 历史工程 claude_gunner 的 patch.json。
 
 | 字段 | 说明 |
 |---|---|

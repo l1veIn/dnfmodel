@@ -113,6 +113,30 @@ def _rewrite_links(text, source):
     return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", fix, text)
 
 
+REPO_PATH = re.compile(r"`((?:docs|design|output|materials|scripts|tests)/[^`<>*]+)`")
+
+
+def repo_paths_to_labels(text, shipped=()):
+    """Backticked repository paths that are not in the skill (docs/x.md, design/<a real project>/..., output/...) read as
+    files the agent could open; in the package they are only the source of a lesson. They become plain labels:
+    `docs/gemini_fighter_v05.md` -> 历史记录 gemini_fighter_v05; `design/claude_gunner/x.json` -> 历史工程 claude_gunner 的 x.json.
+    Placeholders (design/<ID>/brief.json) stay: those are the player's workspace. shipped: script names under scripts/
+    that the runtime carries (runtime/scripts/<name>)."""
+    def label(match):
+        path = match.group(1).rstrip("/")
+        head, _, rest = path.partition("/")
+        if head == "docs":
+            return "历史记录 " + rest.removesuffix(".md")
+        if head == "scripts":
+            return f"`runtime/scripts/{rest}`" if rest in shipped else f"仓库脚本 {rest}（不随 Skill 分发）"
+        if head == "tests":
+            return f"仓库测试 {rest}（不随 Skill 分发）"
+        name, _, inner = rest.partition("/")
+        kind = {"design": "历史工程", "output": "历史输出", "materials": "历史素材"}[head]
+        return f"{kind} {name}" + (f" 的 {inner}" if inner else "")
+    return REPO_PATH.sub(label, text)
+
+
 def planned():
     files = {}
     for name in SCRIPTS:
@@ -131,7 +155,7 @@ def planned():
                                   "源码位置：`scripts/`、`.claude/skills/dnf-character-patch/`。\n").encode("utf-8")
     for name in KIT_DOCS:
         source = ROOT / KIT / "references" / f"{name}.md"
-        text = _rewrite_links(source.read_text("utf-8"), source)
+        text = repo_paths_to_labels(_rewrite_links(source.read_text("utf-8"), source), SCRIPTS)
         files[f"references/kit/{name}.md"] = ("<!-- 由 scripts/build_dnfmodel_skill.py 生成，源文件 .claude/skills/dnf-character-patch/references/"
                                               f"{name}.md -->\n" + text).encode("utf-8")
     for name, data in files.items():

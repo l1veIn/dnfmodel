@@ -268,6 +268,12 @@
     if (p.look_again?.length) root.append(make("p", {className: "note", textContent: `你确认过的${p.look_again.join("、")}后来又改过，请再看一遍。`}));
     else if (p.approved) root.append(make("p", {className: "note ok", textContent: "这版小样你已经确认过。"}));
     else if (p.note) root.append(make("p", {className: "note", textContent: p.note}));
+    const fixedHere = (V.info.issues || {}).fixed || 0;
+    if (fixedHere || repairItems().length) {
+      const look = make("button", {type: "button", textContent: "看修改前后"});
+      look.addEventListener("click", () => { V.repairAt = 0; show("repair"); });
+      root.append(make("p", {className: "note"}, fixedHere ? `你提的 ${fixedHere} 个问题 Agent 说改好了，` : "Agent 改过几处，", "可以先看看修改前后，再决定小样行不行。 ", look));
+    }
     if (!units.length) return;
     root.append(make("div", {className: "row"}, weaponPicker()));
     const grid = make("div", {className: "rows"});

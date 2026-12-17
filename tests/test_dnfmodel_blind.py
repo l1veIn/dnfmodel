@@ -603,6 +603,43 @@ class SmallItems(Blind):
         self.assertIn("没有在运行", again.stdout)
 
 
+# ---------------------------------------------------------------- 10. the skill's documents point only inside the package
+
+
+class SkillLinks(unittest.TestCase):
+    SKILL = ROOT / "skills" / "dnfmodel"
+
+    def documents(self):
+        return [self.SKILL / "SKILL.md", *sorted((self.SKILL / "references").rglob("*.md"))]
+
+    def test_every_relative_link_resolves_inside_the_package(self):
+        bad = []
+        root = self.SKILL.resolve()
+        for doc in self.documents():
+            text = doc.read_text("utf-8")
+            for target in re.findall(r"\]\(([^)\s]+)\)", text):
+                if re.match(r"[a-z]+:|#", target):
+                    continue
+                path = (doc.parent / target.split("#")[0]).resolve()
+                inside = path == root or root in path.parents
+                if not inside or not path.exists():
+                    bad.append(f"{doc.relative_to(self.SKILL)} -> {target}")
+        self.assertEqual(bad, [])
+
+    def test_no_repository_paths_the_package_does_not_carry(self):
+        bad = []
+        for doc in self.documents():
+            for n, line in enumerate(doc.read_text("utf-8").splitlines(), 1):
+                for path in re.findall(r"`((?:docs|design|output|materials|tests)/[^`]*)`", line):
+                    # design/<ID>/brief.json and a bare `materials/` are the player's workspace, not files of this repository
+                    if "<" not in path and "/" in path.rstrip("/"):
+                        bad.append(f"{doc.relative_to(self.SKILL)}:{n} {path}")
+                for path in re.findall(r"`(?:runtime/)?scripts/([^`]+)`", line):
+                    if not (self.SKILL / "runtime" / "scripts" / path).exists() and "<" not in path:
+                        bad.append(f"{doc.relative_to(self.SKILL)}:{n} scripts/{path}")
+        self.assertEqual(bad, [], f"{len(bad)} mentions")
+
+
 # ---------------------------------------------------------------- 3. resume without a name, two look-alike projects
 
 

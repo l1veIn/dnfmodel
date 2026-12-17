@@ -158,11 +158,31 @@ def drawn(design, data=None):
 
 
 def _candidates(design, data):
-    """(action, slots) pairs the pilot can be made of: the reference index first, then clips.json."""
-    rows = [(p["action"], list(p["slots"])) for p in reference_index(design, data) if p.get("action") and p.get("slots")]
-    known = {a for a, _ in rows}
-    rows += [(a, s) for a, s in clips(design).items() if a not in known]
-    return rows
+    """(action, slots) pairs the pilot can be made of. clips.json is the project's grouping, so it decides: the reference
+    index (materials/<id>_source/pilot/index.json) is written once by `dnfmodel new` and keeps the groups of that day, so
+    after the agent regrouped clips.json (the female priest's idle) its names and frames are out of date. It is used only
+    without a clips.json."""
+    groups = clips(design)
+    if groups:
+        return list(groups.items())
+    return [(p["action"], list(p["slots"])) for p in reference_index(design, data) if p.get("action") and p.get("slots")]
+
+
+def inferred_actions(design):
+    """Names of clips.json groups marked "inferred" (`dnfmodel new` for a class without a hand-written guide)."""
+    data = read_json(env.DESIGN / design / "clips.json", {}) or {}
+    return {c.get("action") or c["name"] for c in data.get("clips", []) if c.get("inferred")}
+
+
+def stale_reference(design, data=None):
+    """Reference-index groups whose frames differ from clips.json now: {action: (index slots, clips slots or None)}."""
+    groups = clips(design)
+    out = {}
+    for p in reference_index(design, data):
+        name, slots = p.get("action"), list(p.get("slots") or [])
+        if name and groups and groups.get(name) != slots:
+            out[name] = (slots, groups.get(name))
+    return out
 
 
 def guess_pilot(design, data=None):

@@ -113,7 +113,12 @@ def cmd_brief(a):
     from . import brief
     if a.action == "start":
         data = brief.start(a.id, **{"character.name": a.name, "character.work": a.work, "target.class": getattr(a, "cls", None)})
-        return emit(brief.next_questions(a.id), a.json, f"已开始记录 {a.id} 的需求。\n" + _questions_text(brief.next_questions(a.id)))
+        r = dict(brief.next_questions(a.id), carried=data.get("carried"))
+        carried = brief.carried_text(data)
+        return emit(r, a.json, f"已开始记录 {a.id} 的需求。\n" + (carried + "\n" if carried else "") + _questions_text(r))
+    if a.action == "drop":
+        r = brief.drop(a.id)
+        return emit(r, a.json, f"已从项目列表去掉访谈中的 {a.id}。" + (f"需求记录还在 {r['brief']}，以后 brief start {a.id} 可以接着用。" if r["brief"] else ""))
     if a.action == "next":
         r = brief.next_questions(a.id, a.count)
         return emit(r, a.json, _questions_text(r))
@@ -135,7 +140,7 @@ def cmd_brief(a):
         return emit(r, a.json, f"已记下玩家的原话：{text}")
     if a.action == "show":
         s = brief.summary(a.id)
-        text = [f"{a.id} 的需求"] + [f"- {v['ask']} {v['value']}{'（推荐值）' if v['source'] == 'default' else ''}" for v in s["answers"].values()]
+        text = [f"{a.id} 的需求"] + [f"- {v['ask']} {v['value']}{('（沿用' + v['from'] + '）') if v.get('from') else '（推荐值）' if v['source'] == 'default' else ''}" for v in s["answers"].values()]
         text.append("模块：" + "、".join(m["label"] for m in s["modules"]))
         if s["pending"]:
             text.append(f"还有 {len(s['pending'])} 项没问。")
@@ -162,7 +167,29 @@ def cmd_estimate(a):
     emit(r, a.json, brief.as_text(r))
 
 
+def same_class_projects(role, ident):
+    """Built projects of the same class (registry), newest first: [{id, name, character, frames}]."""
+    from . import brief
+    from .common import registry
+    info = brief.class_info(role)
+    if not info:
+        return []
+    out = []
+    for row in registry()["projects"]:
+        if row["id"] == ident or row.get("stage") == "interview":
+            continue
+        cls = row.get("class") or ""
+        if cls and (brief.class_info(cls) or {}).get("id") == info["id"]:
+            out.append(dict(id=row["id"], name=row.get("name"), character=row.get("character")))
+    return out
+
+
 def cmd_new(a):
+    others = same_class_projects(a.role, a.id)
+    if others:
+        print(f"这台电脑上已经有 {len(others)} 个同职业的工程：" + "、".join(f"{o['name']}（{o['id']}）" for o in others[:6])
+              + "。这次是另建一个新工程，旧的不受影响；但同一职业同一时间只能装一个整身补丁，装新的前要拿掉旧的。"
+              "如果玩家其实是想继续旧的，先停下来问清楚。", flush=True)
     script = env.HERE / "new_character.py"
     args = [sys.executable, "-X", "utf8", str(script), a.id, "--role", a.role, "--name", a.name]
     if a.reference:
@@ -186,6 +213,12 @@ def cmd_new(a):
             if row["id"] == a.id:
                 row.pop("stage", None)
         save_registry(reg)
+    else:
+        from .common import registry
+        row = next((p for p in registry()["projects"] if p["id"] == a.id and p.get("stage") == "interview"), None)
+        if row:
+            print(f"建项没成功。项目列表里的 {a.id}（访谈中）是 brief start 留下的需求记录，不是坏工程：改好问题后再运行同一条 new 就会接着用它；"
+                  f"不做了就运行 dnfmodel brief drop {a.id} 把它从列表里去掉（需求记录文件保留）。", file=sys.stderr)
     return result
 
 
@@ -263,33 +296,77 @@ def _decision_text(d):
     return lines
 
 
+def _same_name(row, rows):
+    """Other projects a player could mean by the same words: same project name, or same character and class."""
+    def key(r):
+        return (r.get("character") or "", r.get("class") or "")
+    return [r for r in rows if r["id"] != row["id"]
+            and ((r.get("name") and r.get("name") == row.get("name")) or (r.get("character") and key(r) == key(row)))]
+
+
 def cmd_resume(a):
     from . import status
     import issues
-    row = resolve_project(a.project)
+    picked = None
+    if not a.project:
+        # No name: the most recently changed project, but never silently when another one looks the same to the player.
+        rows = sorted(projects(), key=last_activity, reverse=True)
+        if not rows:
+            raise UserError("工作区里还没有工程。")
+        twins = _same_name(rows[0], rows)
+        picked = dict(by="最近修改", ambiguous=bool(twins), candidates=[])
+        for r in [rows[0]] + twins:
+            try:
+                st = status.project_status(r)
+            except Exception:  # noqa: BLE001 - a broken project is still a candidate the player may mean
+                st = dict(frames={}, stage="无法读取")
+            fr = st.get("frames") or {}
+            picked["candidates"].append(dict(id=r["id"], name=r.get("name"), character=r.get("character"), cls=r.get("class"),
+                                             frames_done=fr.get("done"), frames_total=fr.get("total"), stage=st.get("stage"),
+                                             last_activity=last_activity(r)))
+        row = rows[0]
+    else:
+        row = resolve_project(a.project)
     s = status.project_status(row)
+    if picked:
+        s["picked"] = picked
+        s["ambiguous"] = picked["ambiguous"]
     state = issues.replay(s["design"]) if (env.DESIGN / s["design"] / "patch.json").exists() else {"issues": []}
     def detail(i):
         return dict(issue=i["issue"], unit=i["unit"], frames=[f + 1 for f in i.get("frames", [])], slots=i.get("frames", []),
                     marks=i.get("marks", []), note=i.get("note", ""), status=i["status"])
     s["open_issue_details"] = [detail(i) for i in state["issues"] if i["status"] == "open"]
     s["review_issue_details"] = [detail(i) for i in state["issues"] if i["status"] == "fixed"]
+    s["need_info_issue_details"] = [dict(detail(i), asked=next((h.get("note", "") for h in reversed(i["history"]) if h["op"] == "need_info"), ""))
+                                    for i in state["issues"] if i["status"] == "need_info"]
     s["decisions"] = _decisions(s["design"])
     from . import history, export
     snaps, outs = history.snapshots(row["id"]), export.exports(row["id"])
     s["last_snapshot"] = snaps[0] if snaps else None
     s["last_export"] = outs[0] if outs else None
+    if s["last_export"] and s["last_export"].get("folder") and not (env.WORK / s["last_export"]["folder"]).exists():
+        s["last_export"] = dict(s["last_export"], missing_here=True)
     lines = [status.as_text(s)] + _decision_text(s["decisions"])
+    if picked and picked["ambiguous"]:
+        def cand(c):
+            done = f"{c['frames_done']}/{c['frames_total']} 帧" if c.get("frames_total") else "还没建工程"
+            return f"{c['name']}（{c['id']}，{done}，{c.get('stage') or ''}）"
+        lines.insert(0, "注意：有 " + str(len(picked["candidates"])) + " 个看起来一样的工程：" + "；".join(cand(c) for c in picked["candidates"])
+                     + f"。没给名字，按最近修改选了 {row['id']}。先问玩家说的是哪一个（例如“全套那个还是小样那个？”），"
+                     "再用 dnfmodel resume <工程ID> 接着做。")
     if s.get("references"):
         lines.append("参考图：" + "、".join(s["references"]))
     if s["last_snapshot"]:
         lines.append(f"最近快照：{s['last_snapshot']['name']}")
     if s["last_export"]:
-        lines.append(f"最近导出：{s['last_export'].get('folder')}")
+        lines.append(f"最近导出：{s['last_export'].get('folder')}"
+                     + ("（这台电脑上没有这个文件夹：导出记录是随备份带过来的，需要时重新导出）" if s["last_export"].get("missing_here") else ""))
     for i in s["open_issue_details"]:
         lines.append(f"  待修 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧（文件序号 {i['slots']}）：{i['note']}")
     for i in s["review_issue_details"]:
         lines.append(f"  待复核 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧：{i['note']}")
+    for i in s["need_info_issue_details"]:
+        lines.append(f"  等玩家说明 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧：{i['note']}（Agent 回复：{i['asked']}）")
     emit(s, a.json, "\n".join(lines))
 
 
@@ -460,6 +537,11 @@ def cmd_issue_fix(a):
     version = issues._unit_version(design, item["asset"], item["unit"])
     if version is not None:
         event["frames_version"] = version
+    from . import followup
+    slots = followup.slots_of(item)
+    if slots and item.get("asset", "character") == "character":
+        # The pixels the fix is about: an undo or restore that brings other pixels back reopens the issue (dnfmodel followup).
+        event["frames_sha"] = followup.current_shas(design, slots)
     issues.append(design, event)
     frames = "、".join(str(f + 1) for f in item.get("frames", []))
     print(f"#{a.number}（{item['unit']}" + (f" 第 {frames} 帧" if frames else "") + "）已标为已修，等玩家在工作台复核。")
@@ -471,6 +553,10 @@ VERIFY_NOT_READY = 4  # workbench --verify: the service answers, but there is no
 def cmd_workbench(a):
     sys.path.insert(0, str(env.HERE / "workbench"))
     import open_workbench
+    if a.stop:
+        r = open_workbench.stop()
+        emit(r, a.json, f"工作台已关闭（端口 {r['port']}，进程 {r['pid']}）。" if r["stopped"] else r["reason"])
+        return 0 if r["stopped"] or r["port"] is None else 1
     port = open_workbench.find_or_start()
     base = f"http://{open_workbench.HOST}:{port}/"
     result = dict(url=base)
@@ -747,7 +833,7 @@ def parser():
     sp.add_argument("--gender", choices=["female", "male"])
     sp.add_argument("--limit", type=int, default=3)
     sp = add("brief", cmd_brief, "需求访谈记录")
-    sp.add_argument("action", choices=["start", "next", "set", "defaults", "modules", "show", "note"])
+    sp.add_argument("action", choices=["start", "next", "set", "defaults", "modules", "show", "note", "drop"])
     sp.add_argument("id")
     sp.add_argument("pairs", nargs="*", help="set 时的 key=value；note 时是玩家原话")
     sp.add_argument("--name")
@@ -836,6 +922,7 @@ def parser():
     sp = add("workbench", cmd_workbench, "启动工作台并给出网址")
     sp.add_argument("project", nargs="?")
     sp.add_argument("--no-browser", action="store_true")
+    sp.add_argument("--stop", action="store_true", help="关闭这个工作区当前在运行的工作台（连同它的预览进程）")
     sp.add_argument("--verify", action="store_true",
                     help=f"核对审核页能看到动作和带装备对照；服务已启动但还没有可看的动作时退出码 {VERIFY_NOT_READY}")
     sp = add("patch", cmd_patch, "直接调用制作工具 patch.py", json_flag=False)
@@ -952,7 +1039,7 @@ def parser():
 
 
 # Modules that register their own subcommands (each owns its parser block and command function).
-COMMAND_MODULES = ("stage", "repair", "classdb", "boards", "efficiency", "media")
+COMMAND_MODULES = ("stage", "repair", "classdb", "boards", "efficiency", "media", "followup")
 
 
 def main(argv=None):

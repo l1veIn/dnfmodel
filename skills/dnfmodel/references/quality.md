@@ -18,10 +18,10 @@
 | 命令 | 查什么 | 读法 |
 |---|---|---|
 | `dnfmodel sheet check <ID> [--slots ...]` | 身高差、脚底高低、杂点、被裁切、握点没核对 | 每帧一行的检查图，必须亲自看 |
-| `dnfmodel patch <ID> grip-check`（导出前 `--weapon=all`） | 握点附近人物像素和装备像素的接触 | `flagged` 待看、`manual` 特殊帧、`missing` 缺帧。见 [weapon-grip.md](weapon-grip.md) |
+| `dnfmodel patch <ID> grip-check`（导出前 `--weapon=all`；玩家点名的帧加 `--frames=19,20`） | 握点附近人物像素和装备像素的接触 | `flagged` 待看、`manual` 特殊帧、`missing` 缺帧。图名 `f019_file0018_<装备>.png`：玩家说的第 19 帧，文件 `native_frames/0018.png`。没告警的帧默认不出图，`--frames` 为每件装备各画一张到 `look/`。见 [weapon-grip.md](weapon-grip.md) |
 | `dnfmodel motion <ID> [--clip 动作]` | 按职业原版量：脚（`feet_planted`、`support`、`heel_lift` 抬跟被锁死、两脚被拉平）；头和躯干节奏（`head_rhythm`、`torso_rhythm`，既查漂也查僵）；走跑（`half_cycles`、`arm_swing`、`far_arm` 远手丢失、`feet_alternate`、`support_side`、`torso_lean`）；跳跃（`jump_phases`、`jump_order`）；单帧（`jumps`、`flash` 闪跳、`region_jump` 局部突变、`hold` 定格在抖、`order` 某格像另一格）；完整（`integrity` 断开、被格子裁切）；人物一致性（`palette`、`colors`、`face`、`height`，跨组 `identity`、跨批 `batch_drift`，都和已确认的小样比）；循环接缝（`seam`）；整组平移（`absolute`） | 每条发现有预期、实际、置信度、优先级（high/normal/low）、建议和对应拼图；分“问题”和“线索”。顺拐（`same_side`）和肩肘腕连贯（`arm_chain`）要手部点，没有就列为“要 Agent 看图” |
 | `dnfmodel motion <ID> --original` | 原版每组动作的特点（不需要画稿） | 动手画之前看 |
-| `dnfmodel boards <ID> --clip 动作 --kind faces,feet,hands,tracks,seam,near,diff` | 不判断，只把一组动作拼成一张图：全组的脸、脚底线、每只手放大、头/躯干/脚轨迹、循环接缝、问题帧和相邻帧、修改前后 | 给你看图用，每张图附一份要看什么的清单 |
+| `dnfmodel boards <ID> --clip 动作 --kind faces,feet,hands,tracks,seam,near,diff [--weapon 装备\|all]` | 不判断，只把一组动作拼成一张图：全组的脸、脚底线、每只手放大、头/躯干/脚轨迹、循环接缝、问题帧和相邻帧、修改前后；`--weapon` 让双手图叠上工作台的那件装备（all 每件一张），每帧都画 | 给你看图用，每张图附一份要看什么的清单 |
 | `dnfmodel patch <ID> review-plan` | 动作分组（常用精修、常规复核、快速动作）和快速动作里停留 ≥200 毫秒的帧 | 决定精修深度 |
 
 程序的阈值来自少数案例，是**试验建议**（`motion_rules.json` 的 `thresholds.trial`），不是硬门槛。原版本身的抬跟、透视高差、浮空都是正常的。
@@ -34,8 +34,8 @@
 - 手形（握拳还是张掌）、手腕方向、肩肘连贯、远手近手前后层次；
 - 朝向、背对还是面对镜头、左右不对称的配饰在哪侧（见 [actions/front_only.md](actions/front_only.md)）；
 - 脸、发型、服装、配色和小样一致，没有长出不该有的长发、尾巴没跑到身前；
-- 游戏尺寸下读得清：高清图正常，缩小后可能读成扁头、半张脸（Gemini 猫娘，`docs/gemini_fighter_v05.md`）；
-- 连播：静态帧好看不等于连播能用（鲸鱼娘、龙娘多次验证，`docs/fatfish_research_summary_2026-10-24.md`、`docs/action_repairs_2026-11-10.md`）。
+- 游戏尺寸下读得清：高清图正常，缩小后可能读成扁头、半张脸（Gemini 猫娘，历史记录 gemini_fighter_v05）；
+- 连播：静态帧好看不等于连播能用（鲸鱼娘、龙娘多次验证，历史记录 fatfish_research_summary_2026-10-24、历史记录 action_repairs_2026-11-10）。
 
 看完写下来：
 
@@ -67,10 +67,10 @@ dnfmodel stage <ID> --agent-redraw 跑步 --note "第 19 帧前手比棍柄高"
 
 - `motion` 的“缺数据”、`grip-check` 的 `manual`、握点 `unknown`、手的 `unverified`，都是**还没检查**，不能当通过，也不能对玩家说“检查通过”。
 - “0 告警”不等于对：赤燕全套 1,088 次组合 0 告警，但 99 帧有两只手要人看，导出后切东方棍还发现第 19 帧手偏高（赤燕验收报告）。
-- 数值全过也可能被退回：龙娘 v05 25 项检查全过，仍有 6 条被玩家退回（`docs/action_repairs_2026-11-10.md`）。
-- 打包回读一致、稳定区像素不变，都不代表动作对：Gemini 猫娘玩家叠上武器后撤回了走路、受击的通过（`docs/gemini_fighter_v01.md`、`docs/gemini_neutral_pilot_2026-11-13.md`）。
+- 数值全过也可能被退回：龙娘 v05 25 项检查全过，仍有 6 条被玩家退回（历史记录 action_repairs_2026-11-10）。
+- 打包回读一致、稳定区像素不变，都不代表动作对：Gemini 猫娘玩家叠上武器后撤回了走路、受击的通过（历史记录 gemini_fighter_v01、历史记录 gemini_neutral_pilot_2026-11-13）。
 - `status` 里的一行汇总（如“武器贴合：已完成”）不能代替逐帧看：它看的是最新报告有没有告警，不代表每只手都有人看过。以 `stage` 的“Agent 复核”和你自己的 `--grip-ok` 记录为准。
-- 一个检查有了结果不代表另一个也过了：离线校验、工作台播放、游戏实机三者各自独立（`docs/fatfish_final_v06.md`）。导出后对玩家说“离线打包和回读校验通过，游戏里的效果请你进游戏看”。
+- 一个检查有了结果不代表另一个也过了：离线校验、工作台播放、游戏实机三者各自独立（历史记录 fatfish_final_v06）。导出后对玩家说“离线打包和回读校验通过，游戏里的效果请你进游戏看”。
 
 ## 检查失效和重查
 
@@ -78,7 +78,7 @@ dnfmodel stage <ID> --agent-redraw 跑步 --note "第 19 帧前手比棍柄高"
 - 恢复快照后，`stage` 会说哪些组受影响；恢复回某次检查时的同样像素，那次记录重新算数。
 - **导入、重画后、导出前，按完整动作组重查，包括本批以外的相邻帧。** 修一帧要连同前后姿势回放，并确认原问题以外的身体区域没有意外变化，而不只是确认其余帧没变（赤燕验收交接文档）。
 - 规则版本、装备或分段变了，检查也要重跑。
-- 页面显示和画稿不一致时（改了没变化、原版新版一起抖），先排除工作台缓存和帧框问题，再判断画面（`docs/gemini_fighter_v05.md`、kit/acceptance.md）。
+- 页面显示和画稿不一致时（改了没变化、原版新版一起抖），先排除工作台缓存和帧框问题，再判断画面（历史记录 gemini_fighter_v05、kit/acceptance.md）。
 
 ## 每个阶段交出去之前
 

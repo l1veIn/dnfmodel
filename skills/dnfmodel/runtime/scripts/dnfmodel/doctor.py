@@ -69,6 +69,29 @@ def wanted_modules(project_id=None):
         return set()
 
 
+def no_paid_voice(project_id=None):
+    """Why no ElevenLabs key is needed, from the player's own answers (the project's brief, else their latest brief): they
+    said no paid services, or their own audio files. None when nothing says so."""
+    try:
+        if project_id:
+            paths = [env.DESIGN / project_id / "brief.json"]
+        else:
+            paths = sorted(env.DESIGN.glob("*/brief.json"), key=lambda p: (read_json(p, {}) or {}).get("updated", ""), reverse=True)[:1]
+        for path in paths:
+            data = read_json(path, {}) or {}
+            said = {k: v.get("value") for k, v in (data.get("answers") or {}).items() if v.get("source") in ("user", "default")
+                    and (v.get("source") == "user" or v.get("from"))}
+            if said.get("audio.provider") == "elevenlabs":
+                return None
+            if said.get("budget.paid") == "none":
+                return f"玩家说过不用收费服务（{path.parent.name}）"
+            if said.get("audio.provider") == "local_files":
+                return f"玩家用自己的音频文件（{path.parent.name}）"
+    except Exception:  # noqa: BLE001 - an unreadable brief only means the usual advice
+        return None
+    return None
+
+
 def run(focus=(), project_id=None):
     checks = []
     py_ok = sys.version_info >= (3, 11) and sys.maxsize > 2**32
@@ -128,8 +151,13 @@ def run(focus=(), project_id=None):
         checks.append(_check("音频编码", enc["ok"], detail, enc.get("fix") or enc.get("note"), level="audio"))
         st = secrets.status("elevenlabs")
         cfg = audio.providers_config().get("audio", {})
-        checks.append(_check("ElevenLabs", st["configured"], f"已配置（{st['source']}）" if st["configured"] else "未配置",
-                             "需要时请玩家在自己的终端运行 dnfmodel secret set elevenlabs。也可以改用自己的音频文件。", level="audio"))
+        unpaid = no_paid_voice(project_id)
+        if not st["configured"] and unpaid and cfg.get("provider") != "elevenlabs":
+            # The player said no paid services (or their own files): the key is not missing, it is not wanted.
+            checks.append(_check("ElevenLabs", None, f"未配置，也不需要：{unpaid}。不要让玩家去设置密钥。", level="audio"))
+        else:
+            checks.append(_check("ElevenLabs", st["configured"], f"已配置（{st['source']}）" if st["configured"] else "未配置",
+                                 "需要时请玩家在自己的终端运行 dnfmodel secret set elevenlabs。也可以改用自己的音频文件。", level="audio"))
         if cfg.get("provider"):
             checks.append(_check("音频方式", True, cfg["provider"], level="audio"))
     if focus & {"video", "all"} or wanted & {"buff", "awakening_video", "awakening_art"}:

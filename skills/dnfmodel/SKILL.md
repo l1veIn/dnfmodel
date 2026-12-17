@@ -49,7 +49,7 @@ node "SKILL_DIR/bin/dnfmodel.cjs" <命令> [参数] [--json]
 - **“先做两组，满意后继续”是做全套的条件，不是只做两组。** 玩家确认小样后（`dnfmodel pilot <ID> approve --note "玩家原话"`），按 brief 的 `scope.after_pilot` 直接继续、问一句或停下。不要每个动作都找玩家批准。
 - **判断当前阶段**：`dnfmodel stage <ID>` 给出阶段、每组动作的“画好 / 程序检查 / Agent 复核 / 玩家确认”和下一批建议。
 - **加载职业指南**：`references/professions/<职业ID>.md`（`fighter`、`swordman_at`、`gunner_at`、`mage`；职业 ID 见 `dnfmodel classdb --project <ID>`）有就先读；没有就读 [professions/generic.md](references/professions/generic.md)，用 `classdb` 和 `dnfmodel motion <ID> --original` 看本机原版，按通用动作指南做，并标“推断”。**不要套用别的职业的帧号和握点。**
-- **画之前**读对应动作指南：[待机](references/actions/idle.md) · [走路](references/actions/walk.md) · [跑步](references/actions/run.md) · [跳跃](references/actions/jump.md) · [攻击和技能](references/actions/attack.md) · [长发长裙飘带](references/actions/hair_cloth.md) · [手和武器](references/actions/hands.md) · [只有正面图](references/actions/front_only.md)。
+- **画之前**读对应动作指南：[待机](references/actions/idle.md) · [走路](references/actions/walk.md) · [跑步](references/actions/run.md) · [跳跃](references/actions/jump.md) · [攻击和技能](references/actions/attack.md) · [长发长裙飘带](references/actions/hair_cloth.md) · [手和武器](references/actions/hands.md) · [只有正面图](references/actions/front_only.md)。指南里的“历史记录 …”“历史工程 …”是这套工具开发时的案例出处，不随 Skill 分发，结论已经写在指南里，不用去找原文。
 
 ## 何时生成、何时检查
 
@@ -95,13 +95,13 @@ dnfmodel bible <ID> init|sync|show
 dnfmodel pilot <ID> [show|set|approve|approve-action|unlock]
 dnfmodel sheet plan|import|check|targets <ID> ...
 dnfmodel motion <ID> [--clip 动作] [--original] [--review id --verdict ok|redraw --note ...]
-dnfmodel boards <ID> --clip 动作 [--kind faces,feet,hands,tracks,seam,near,diff]
+dnfmodel boards <ID> --clip 动作 [--kind faces,feet,hands,tracks,seam,near,diff] [--weapon 装备|all]
 dnfmodel stage <ID> [--agent-ok 动作 | --attempt 动作 ... | --ask ...]
 dnfmodel repair prepare|shift|apply|compare|adopt|undo|impact|list <ID> ...
 dnfmodel classdb [--class 职业 | --project <ID>]
-dnfmodel patch <ID> grip-check [--weapon=all] | review-plan
-dnfmodel workbench <ID> --no-browser --verify
-dnfmodel issues <ID> | issue-fix <ID> <号> "说明" | decisions <ID> [--ack 号 --note ...]
+dnfmodel patch <ID> grip-check [--weapon=all] [--frames=19,20|all] | review-plan
+dnfmodel workbench <ID> --no-browser --verify | workbench --stop
+dnfmodel issues <ID> | issue-fix|issue-ask|issue-reopen <ID> <号> "说明" | decisions <ID> [--ack 号 --note ...]
 dnfmodel snapshot|snapshots|restore|fork|backup|history <ID> ...
 dnfmodel export <ID> [--label 名称]
 dnfmodel audio ... | video ... | media ... | secret ...

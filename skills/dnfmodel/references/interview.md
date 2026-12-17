@@ -21,6 +21,7 @@ dnfmodel brief defaults <ID> [--stage 阶段]   未答问题全部用推荐值
 dnfmodel brief modules <ID> --on voice --off showcase   追加或去掉制作内容
 dnfmodel brief note <ID> "玩家原话"     保存条件和限制
 dnfmodel brief show <ID>
+dnfmodel brief drop <ID>                 new 失败、不再做时，把“访谈中”的登记从项目列表去掉（需求记录保留）
 dnfmodel estimate <ID>                   工作量和费用估算
 ```
 

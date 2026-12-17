@@ -16,10 +16,10 @@
 
 以上是女鬼剑的参数示例。命令中的尖括号是占位，执行前换成实际值。资源库职业名用 `swordman_at`、`gunner_at`、`mage` 等写法。用 `scripts/dnf_kb.py class <职业>` 找装备、职业附加外观、技能包和切入，用 `draw <职业>` 查图层深度。`init` 生成初稿，缺 z 值时会退回猜测，须看 `contact_all.png`。女鬼剑白袜曾被猜测顺序压到皮肤下，默认帽也可能盖住整张脸；女法师曾在去拖影时丢鞋。看起来缺肢时先查官方原始图层。官方不同骨架例如女鬼剑 222 帧的路径不做透明覆盖。皮肤包和装扮包都要盘点，见打包阶段的异骨架核对。武器层在人物工作台是检查用叠图，实际前后遮挡还需实机核对。
 
-- 女格斗可用 `survey fighter equipment`，`init <项目ID> fighter equipment ft --weapon=knuckle` 会先给出 `arm_end`，按实盘改为 `weapon_center`，核对选中的原武器层与参考配置。`patch.json.weapon` 控制对齐参考，多武器切换另配 `design/<项目ID>/workbench/character_preview.json`。本地 Gemini 参考为 `design/gemini_fighter_v05/patch.json` 及同目录的 `workbench/character_preview.json`。
+- 女格斗可用 `survey fighter equipment`，`init <项目ID> fighter equipment ft --weapon=knuckle` 会先给出 `arm_end`，按实盘改为 `weapon_center`，核对选中的原武器层与参考配置。`patch.json.weapon` 控制对齐参考，多武器切换另配 `design/<项目ID>/workbench/character_preview.json`。本地 Gemini 参考为 历史工程 gemini_fighter_v05 的 patch.json 及同目录的 `workbench/character_preview.json`。
 - 按动作写 `clips.json`，同一动作拆成几张表时赋同一个 `action`。每个主骨架帧槽只归一段，保留原编号。启用 `pose_ref` 时，动作图和对齐用灰素模，审核继续保留完整原版合成。
 - `repeats` 给出候选，确认动作语义与武器握点适合后才写 `reuse.json`。复用成品也保留目标帧槽。看起来重复但握点不同，先核对真实武器和误识别，例如龙娘握点落到刀尖拖光。
-- 在 `design/projects.json` 登记项目、所有 `designs`、`current` 和 `npk` 前缀。重开设计目录时保留工作台问题单及已有的资产、Buff 配置，并更新项目关联。非生成 journal 统计的确认费用可写入 `costs`。
+- 在 历史工程 projects.json 登记项目、所有 `designs`、`current` 和 `npk` 前缀。重开设计目录时保留工作台问题单及已有的资产、Buff 配置，并更新项目关联。非生成 journal 统计的确认费用可写入 `costs`。
 
 参考 [资源库](https://github.com/l1veIn/dnfmodel/blob/main/kb/README.md) · [早期整身替换和叠层](https://github.com/l1veIn/dnfmodel/blob/main/docs/fatfish_research_summary_2026-10-24.md#完整-npk-的叠层问题与-v02-修复)
 
@@ -40,7 +40,7 @@
 - 少量小样只在样片配置中加入要试的表与依赖，用 `final <段ID> ...` 生成对应 native 帧，再用 `board`、`anim`、`grips` 按实际已有的帧位出对照。只渲几个动作时，全量 `check` 会列出待切段。开启 `partial_review` 的项目可直接在工作台复核整组完成的小样。旧项目用单独的小样分段配置。`final` 指定段时，派生、锁定、复用和过审快照仍按项目配置运行，样片使用独立输出并只配置样片可得到的组和源帧。
 - 开始付费前读 `cost` 并结合样片估算。历史价格仅作量级参考。批量用 `sheets-draw --budget=<美元>`，按同一项目顺序运行，避免多个绘制进程同时写 `parts/journal.json`。失败见 journal 的 `error`，不因反复失败继续消耗预算。
 
-母版比例实例见本地 Gemini 记录 `docs/gemini_fighter_v05.md`。 [造型差异造成的返工](https://github.com/l1veIn/dnfmodel/blob/main/docs/gpt_dragon_slayer_v02.md)
+母版比例实例见本地 Gemini 记录 历史记录 gemini_fighter_v05。 [造型差异造成的返工](https://github.com/l1veIn/dnfmodel/blob/main/docs/gpt_dragon_slayer_v02.md)
 
 ## 动作表和局部修复
 
@@ -75,7 +75,7 @@
 | 身体几乎不动，仅一只或两只手臂发力 | 用同底变体，逐帧给本帧握点，按需要用 `diff` 保留与握点附近连接的差异；动区可分离时也可用 `rig-*` 只驱动手臂。核对前后臂、肘方向、喇叭袖和举拳时的脸部遮挡。 |
 | 全身连续小幅变化 | 先同表画 2–3 个透视清楚的关键帧，再用改手表变体按帧指定 `from`，从父帧派生，逐格写动作变化和本帧握点。Gemini 骑乘击打定版采用这条路线。 |
 
-`holds.json` 的局部锁定优先搭配同底派生。`head` 有接缝风险，仅在局部头位明确并用最终游戏尺寸验证时采用。Gemini 跪姿终修复用了邻近父帧的头并禁用了头旁举拳的自动拉伸。整身 `phase`、无原版依据的像素摆动和硬拼独立画面是历史试验。有关具体字段，读项目配置和 `scripts/kit/holds.py`、`scripts/kit/handfix.py`、`scripts/kit/rig.py` 的文件说明。
+`holds.json` 的局部锁定优先搭配同底派生。`head` 有接缝风险，仅在局部头位明确并用最终游戏尺寸验证时采用。Gemini 跪姿终修复用了邻近父帧的头并禁用了头旁举拳的自动拉伸。整身 `phase`、无原版依据的像素摆动和硬拼独立画面是历史试验。有关具体字段，读项目配置和 仓库脚本 kit/holds.py（不随 Skill 分发）、仓库脚本 kit/handfix.py（不随 Skill 分发）、仓库脚本 kit/rig.py（不随 Skill 分发） 的文件说明。
 
 ## 合成和工作台复核
 
@@ -95,7 +95,7 @@
 - `issues` 显示待修项和两套编号。用户从 1 起算，CLI 与问题单 `frames` 从 0 起算。ANI 页面另有显示帧号和时间步。动手前把相邻帧也对上，例如 Claude 用户第 44 帧对应工具 43。
 - 聊天反馈首次提出且没有编号时，先在工作台建立对应问题。`issue-note <编号> "说明"` 给已有问题加附注。修完后刷新并验证工作台实际读取的是候选的帧版本，复核受影响及相邻帧，再用 `issue-fix <编号> "已做的修改"`。用户确认后记录通过，技术检查通过仍可处于待用户复核。
 - 通过即把已认可的 `native_frames` 复制到独立快照，保持时间戳，填进 `keep_frames.from` 和 `frames`。遗漏时可从已安装的匹配版本 NPK 回取原帧。新修复存进 `hd/` 或配置，`final` 对未锁帧重算调色板，直接修 native 的临时像素也会被覆盖。
-- 新项目在 `design/projects.json` 登记，沿用共享工作台审核页和问题单。快速动作先连播，细看蓄力、定格、收招及发现异常的帧。局部修复对照原版、修前和修后，确认未动区域的像素、脸和附件轮廓以及相邻帧衔接。历史项目的 `review-page` 和 `review.json` 可用 `scripts/workbench/issues.py <项目ID> import-review` 导入。
+- 新项目在 历史工程 projects.json 登记，沿用共享工作台审核页和问题单。快速动作先连播，细看蓄力、定格、收招及发现异常的帧。局部修复对照原版、修前和修后，确认未动区域的像素、脸和附件轮廓以及相邻帧衔接。历史项目的 `review-page` 和 `review.json` 可用 `scripts/workbench/issues.py <项目ID> import-review` 导入。
 
 [工作台设计](https://github.com/l1veIn/dnfmodel/blob/main/docs/workbench_design.md) · [技能特效对照](targeted_release.md#技能特效按演出验收)
 
@@ -105,11 +105,11 @@
 |---|---|
 | 新人物基础包 | `build` 输出人物 NPK、回读记录、对照页及开发 ZIP。说明文件按 `docs/<out>.md` 命名，需要时先写好再构建。 |
 | 完整成品重做人形 | 提升版本与输出目录，必要时另建设计目录并继承问题单，用 `build-over <经过核对的完整 NPK>` 替换主骨架皮肤条目并校验继承。需要全部新 native 帧。先核对帧槽、部件和继承资源的角色身份，新造型不兼容的切入或技能人物按约定另做。 |
-| 冻结旧包仅修少量帧或静态目标 | 从已验证的完整包走专项增量，明确路径和帧槽白名单。Claude、龙娘早期直接修 native 的冻结成品沿这条路径继续修。全量 `final` 会覆盖那时的专项修订。本地 Claude 单帧增量记录见 `docs/claude_gunner_v11.md`，使用实际保留的基包与新输出，旧版本命令只作案例。共享界面和静态一觉入口见 [附加资产](effects.md)。 |
+| 冻结旧包仅修少量帧或静态目标 | 从已验证的完整包走专项增量，明确路径和帧槽白名单。Claude、龙娘早期直接修 native 的冻结成品沿这条路径继续修。全量 `final` 会覆盖那时的专项修订。本地 Claude 单帧增量记录见 历史记录 claude_gunner_v11，使用实际保留的基包与新输出，旧版本命令只作案例。共享界面和静态一觉入口见 [附加资产](effects.md)。 |
 
-- 基础人物包要逐路径查包内无已识别的异骨架装扮。通用 `build` 从皮肤包帧数推断异骨架，可能漏掉只出现在装扮包的不同骨架。女格斗早期曾在基础包构建后按清单去除 87 条异骨架装扮再回读。遇到类似情况，先根据各部件盘点建立明确排除名单，在独立输出里修正成包并验证名单全数缺席。本地 Gemini v01 记录见 `docs/gemini_fighter_v01.md`。
+- 基础人物包要逐路径查包内无已识别的异骨架装扮。通用 `build` 从皮肤包帧数推断异骨架，可能漏掉只出现在装扮包的不同骨架。女格斗早期曾在基础包构建后按清单去除 87 条异骨架装扮再回读。遇到类似情况，先根据各部件盘点建立明确排除名单，在独立输出里修正成包并验证名单全数缺席。本地 Gemini v01 记录见 历史记录 gemini_fighter_v01。
 - 回读实际成包，检查路径、帧槽、坐标、alpha 与可见 RGBA。继承项核对 payload，稳定基包和成包分别记 SHA-256。只留一个目标人物版安装，保留旧包或已认可稳定包供回退。安装前游戏退出且收到授权；同版本覆盖先归档现有文件。安装后比较实际路径和 SHA，记录回执，以及待用户验证的时序、遮挡、触发、混合与分支。
 - 分享包以本轮确认并回读的候选组件为准，其中放 `ImagePacks2/<NPK>`、纳入交付的 `Video/Character/Cutscene_buf/*.bk2`、带 UTF-8 BOM 与 CRLF 的 `使用说明.txt`。实际 ZIP 核对成员清单、重复路径、CRC 和安装文件 SHA。每个 Buff 成员绑定本次确认的成片 SHA，并从 ZIP 取件解码回读。游戏更新可能复原已安装的 Buff，若从当前安装取材先重算游戏目录的 SHA。说明范围、安装、卸载或回退、授权来源和实机状态。全屏多帧切入影响包体和运行内存，分类核算按唯一 payload 偏移去重。 [分享包回读步骤](targeted_release.md#buff-成片与分享包回读)
 - 交付时列出候选或发布版本、对照页、审核与安装证据、实际费用、已知限制和回退入口。工作台通过、文件哈希一致和用户实机观察各自有独立证据。
 
-本地回读与回退实例见 `docs/stable_1_0.md`，Gemini 分享包范围见 `docs/gemini_fighter_v05.md`。
+本地回读与回退实例见 历史记录 stable_1_0，Gemini 分享包范围见 历史记录 gemini_fighter_v05。

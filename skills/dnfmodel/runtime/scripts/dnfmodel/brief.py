@@ -130,6 +130,43 @@ def _coerce(q, value):
     return value
 
 
+# Preferences about how the player likes to work, not about one character: a new brief starts from what the player said
+# in their latest other brief (source "default" with "from"), so a second project does not ask again. Answers the player
+# gives in this brief replace them.
+CARRY = ("budget.paid", "budget.cap_usd", "scope.preset", "scope.after_pilot", "style.preset", "priority.focus",
+         "audio.provider", "audio.language", "video.capability")
+
+
+def carried_preferences(ident):
+    """(project id, {key: value}, notes) from the most recently updated other brief with answers the player gave."""
+    best = None
+    for path in env.DESIGN.glob("*/brief.json"):
+        if path.parent.name == ident:
+            continue
+        data = read_json(path, {}) or {}
+        said = {k: v["value"] for k, v in (data.get("answers") or {}).items()
+                if k in CARRY and v.get("source") == "user"}
+        if not said:
+            continue
+        key = data.get("updated") or data.get("created") or ""
+        if best is None or key > best[0]:
+            best = (key, path.parent.name, said, [n["text"] for n in data.get("notes", []) if n.get("source") == "user"])
+    return (best[1], best[2], best[3]) if best else (None, {}, [])
+
+
+def _gender_from_class(data, force=False):
+    """The class decides the body: 女格斗家 is a female body. Filled as a default unless the player said otherwise."""
+    target = answer(data, "target.class")
+    info = class_info(target) if target else None
+    old = data["answers"].get("character.gender")
+    if not info or info.get("gender") not in ("female", "male") or (old and old.get("source") == "user"):
+        return None
+    if old and not force:
+        return None
+    data["answers"]["character.gender"] = {"value": info["gender"], "source": "default", "from": f"职业 {info['name']}", "t": now()}
+    return info["gender"]
+
+
 def set_answers(ident, pairs, source="user", keep_user=False):
     """Record answers. keep_user: an agent or default value never replaces something the player said themselves."""
     if source not in SOURCES:
@@ -144,6 +181,8 @@ def set_answers(ident, pairs, source="user", keep_user=False):
             continue
         data["answers"][key] = {"value": value, "source": source, "t": now()}
         changed[key] = value
+    if "target.class" in changed and "character.gender" not in changed and _gender_from_class(data, force=True):
+        changed["character.gender"] = answer(data, "character.gender")
     if {"character.name", "target.class"} & set(changed):
         _sync_registry(ident, data)
     save(ident, data)
@@ -154,6 +193,8 @@ def apply_defaults(ident, stage=None, everything=False):
     """Use the recommended value for questions that have one. Required questions without a recommendation stay open."""
     data = load(ident)
     applied = {}
+    if (not stage or stage == "who") and _gender_from_class(data):
+        applied["character.gender"] = answer(data, "character.gender")
     for _ in range(4):  # later questions can become applicable once earlier defaults are in
         progress = False
         for q in pending(data):
@@ -226,9 +267,50 @@ def start(ident, **answers):
         if value not in (None, ""):
             q = _question(key)
             data["answers"][key] = {"value": _coerce(q, value), "source": "user", "t": now()}
+    _gender_from_class(data)
+    origin, said, notes = carried_preferences(ident)
+    carried = {}
+    for key, value in said.items():
+        if key not in data["answers"]:
+            data["answers"][key] = {"value": value, "source": "default", "from": origin, "t": now()}
+            carried[key] = value
+    if carried:
+        data["carried"] = dict(project=origin, answers=carried, notes=notes)
     save(ident, data)
     _sync_registry(ident, data)
     return data
+
+
+def carried_text(data):
+    """One line for the agent: which preferences came from another project (to say to the player, not to ask again)."""
+    c = data.get("carried")
+    if not c:
+        return ""
+    labels = []
+    for key, value in c["answers"].items():
+        q = _question(key)
+        names = {o["value"]: o["label"] for o in q.get("options", [])}
+        shown = "、".join(names.get(v, v) for v in value) if isinstance(value, list) else names.get(value, value)
+        labels.append(f"{q['ask'].rstrip('？?')}：{shown}")
+    text = (f"沿用了玩家在工程 {c['project']} 里说过的偏好（记为默认值，不用再问；跟玩家说一声，玩家改口就用 brief set 覆盖）："
+            + "；".join(labels) + "。")
+    if c.get("notes"):
+        text += " 那个工程里玩家的原话（没有自动沿用，需要时再问）：" + "；".join(f"“{n}”" for n in c["notes"][:4]) + "。"
+    return text
+
+
+def drop(ident):
+    """Remove an interview-stage entry from the project list (a `new` that failed and will not be retried). The interview
+    answers in design/<id>/brief.json stay on disk; a project that was built is never removed here."""
+    reg = registry()
+    row = next((p for p in reg["projects"] if p["id"] == ident), None)
+    if row is None:
+        raise UserError(f"项目列表里没有 {ident}。")
+    if row.get("stage") != "interview" or (env.DESIGN / ident / "patch.json").exists():
+        raise UserError(f"{ident} 已经建好工程，不是访谈中的登记，这里不删。")
+    reg["projects"] = [p for p in reg["projects"] if p is not row]
+    save_registry(reg)
+    return dict(id=ident, dropped=True, brief=f"design/{ident}/brief.json" if brief_path(ident).exists() else None)
 
 
 # ---------------------------------------------------------------- presentation
@@ -275,7 +357,8 @@ def summary(ident):
         if q.get("options"):
             names = {o["value"]: o["label"] for o in q["options"]}
             value = [names.get(v, v) for v in value] if isinstance(value, list) else names.get(value, value)
-        labels[q["key"]] = {"ask": q["ask"], "value": value, "raw": item["value"], "source": item["source"]}
+        labels[q["key"]] = {"ask": q["ask"], "value": value, "raw": item["value"], "source": item["source"],
+                            **({"from": item["from"]} if item.get("from") else {})}
     catalog = {m["id"]: m for m in module_catalog()}
     return dict(id=ident, answers=labels, modules=[dict(id=m, label=catalog[m]["label"], support=catalog[m]["support"])
                                                    for m in modules(data) if m in catalog],

@@ -4,7 +4,7 @@
 
 ## 原版特点（已知）
 
-来源：本机客户端分层测量（2026-12-18 只读）、`assets/fslayer_246.json`（历史分段和握点）、龙娘项目的原版分层分析 `output/action_redraw_2026-11-10/dragon_reference/`。
+来源：本机客户端分层测量（2026-12-18 只读）、`assets/fslayer_246.json`（历史分段和握点）、龙娘项目的原版分层分析 历史输出 action_redraw_2026-11-10 的 dragon_reference。
 
 | 动作 | 帧 | 原版怎么动 |
 |---|---|---|

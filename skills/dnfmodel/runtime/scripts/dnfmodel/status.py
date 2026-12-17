@@ -40,6 +40,8 @@ def _issues(design):
     brief_rows = [dict(issue=i["issue"], unit=i.get("unit"), frames=i.get("frames", []), note=i.get("note", "")) for i in rows]
     return dict(open=[i["issue"] for i in rows if i["status"] == "open"],
                 fixed=[i["issue"] for i in rows if i["status"] == "fixed"],
+                # looked at, nothing changed, the player was asked to explain (dnfmodel issue-ask): waits on the player
+                need_info=[i["issue"] for i in rows if i["status"] == "need_info"],
                 verified=sum(1 for i in rows if i["status"] == "verified"),
                 open_rows=[b for b, i in zip(brief_rows, rows) if i["status"] == "open"],
                 fixed_rows=[b for b, i in zip(brief_rows, rows) if i["status"] == "fixed"])
@@ -376,8 +378,9 @@ def as_text(s):
             lines.append(("等玩家：" if w["blocking"] else "请玩家有空看：") + w["text"])
         for gap in prod.get("gaps") or []:
             lines.append("缺口：" + gap)
-    if s["issues"]["open"] or s["issues"]["fixed"]:
-        lines.append(f"问题单：待修 {len(s['issues']['open'])}，已修待复核 {len(s['issues']['fixed'])}。")
+    if s["issues"]["open"] or s["issues"]["fixed"] or s["issues"].get("need_info"):
+        lines.append(f"问题单：待修 {len(s['issues']['open'])}，已修待复核 {len(s['issues']['fixed'])}"
+                     + (f"，看过没改、等玩家说明 {len(s['issues']['need_info'])}" if s["issues"].get("need_info") else "") + "。")
     if s.get("grip_hidden"):
         frames = s["grip_hidden"]
         lines.append(f"手被挡住、看不到握持：{len(frames)} 帧（第 {'、'.join(map(str, frames[:12]))}{' 等' if len(frames) > 12 else ''} 帧），"
