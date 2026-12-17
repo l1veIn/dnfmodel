@@ -5,6 +5,7 @@ Run ``dnfmodel <command> --help`` for details. Every command that reports state 
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import subprocess
@@ -331,6 +332,18 @@ def cmd_sheet(a):
                 lines.append(f"  第 {f['frame']} 帧：" + "；".join(f["flags"]))
         if not r["dry_run"]:
             lines.append(f"导入前快照：{r['snapshot_before']}。先看检查图，再开工作台带武器复查。")
+            m = r.get("motion") or {}
+            if m.get("groups"):
+                def said(g):
+                    if g["state"] == "pass":
+                        return "通过"
+                    if g["state"] == "no_data":
+                        return "缺数据"
+                    return f"问题 {g['problems']} 条、线索 {g['clues']} 条"
+                lines.append("动作检查（整组，含这批以外的相邻帧）：" + "；".join(f"{n} {said(g)}" for n, g in m["groups"].items())
+                             + f"。详情 {m.get('report')}")
+            if m.get("waiting"):
+                lines.append("还没画齐、暂不检查的动作：" + "、".join(m["waiting"]))
             if r["grip_unverified"]:
                 partial = {f: h for f, h in r["grip_unverified_hands"].items() if len(h) == 1}
                 lines.append(f"第 {_frames_text(r['grip_unverified'])} 帧有拳头没对位，工具没有核对这些手的握持（握点检查也看不出围巾、袖子挡住刀柄）。"
@@ -353,6 +366,22 @@ def cmd_sheet(a):
             lines.append(f"  第 {f['frame']} 帧：" + "；".join(f["flags"]))
     lines.append(r["note"])
     emit(r, a.json, "\n".join(lines))
+
+
+def cmd_motion(a):
+    from . import motion
+    if a.points:
+        r = motion.set_points(a.project, a.points)
+        return emit(r, a.json, f"已记下 {len(r['points'])} 帧的关键点。")
+    if a.review:
+        r = motion.review(a.project, a.review, a.verdict, a.note)
+        return emit(r, a.json, f"已记录：{r['finding']} → {'没问题' if r['verdict'] == 'ok' else '要重画'}。")
+    log = (lambda m: print(m, file=sys.stderr)) if not a.json else None
+    if a.original:
+        r = motion.original_summary(a.project, log)
+        return emit(r, a.json, "\n\n".join(g["text"] for g in r["groups"]))
+    r = motion.analyse(a.project, a.clip or (), log=log)
+    emit(r, a.json, motion.as_text(r))
 
 
 def _frames_text(frames, limit=12):
@@ -743,6 +772,14 @@ def parser():
     sp.add_argument("--set", help="targets：登记原版握点（世界坐标），如 0:236,324|262,314;1:240,320")
     sp.add_argument("--none", action="append", help="targets：这些帧原版不握武器，如 30-33")
     sp.add_argument("--detect", action="store_true", help="targets：从原版武器图层估计没登记的握点（需要游戏客户端）")
+    sp = add("motion", cmd_motion, "按职业原版检查动作：脚、头和躯干的节奏、走跑腾空、跳跃阶段（只读，程序量、Agent 看）")
+    sp.add_argument("project")
+    sp.add_argument("--clip", action="append", help="只查这些动作，可重复")
+    sp.add_argument("--original", action="store_true", help="只看原版每组动作的特点（不需要画稿）")
+    sp.add_argument("--review", help="记录 Agent 看证据图后的判断：报告里的发现 id")
+    sp.add_argument("--verdict", choices=["ok", "redraw"], help="--review：ok 看过没问题，redraw 要重画")
+    sp.add_argument("--note", help="--review：看到了什么")
+    sp.add_argument("--points", help="新画稿的关键点（世界坐标）：9:head=250,283;feet=232,385|257,380，多帧用 / 隔开")
     sp = add("issues", cmd_issues, "工作台里标记的问题")
     sp.add_argument("project")
     sp.add_argument("--all", action="store_true")
@@ -857,7 +894,19 @@ def parser():
     sp.add_argument("--from-env")
     sp = add("migrate", cmd_migrate, "检查旧工程，按需补充需求记录")
     sp.add_argument("--write-briefs", action="store_true", help="为没有需求记录的旧工程生成一份（不改动其他文件）")
+    for name in COMMAND_MODULES:  # commands that live in their own module: register(add) adds its subcommands
+        try:
+            module = importlib.import_module(f".{name}", __package__)
+        except ModuleNotFoundError as exc:
+            if exc.name != f"{__package__}.{name}":
+                raise
+            continue
+        module.register(add)
     return p
+
+
+# Modules that register their own subcommands (each owns its parser block and command function).
+COMMAND_MODULES = ("stage", "repair", "classdb", "boards", "efficiency")
 
 
 def main(argv=None):

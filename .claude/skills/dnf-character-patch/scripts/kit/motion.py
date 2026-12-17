@@ -90,3 +90,71 @@ def print_plan(patch, as_json=False):
             print("  " + HINTS[tier])
     if result["unmatched_overrides"]:
         print("\n未匹配到动作的项目配置：" + "、".join(result["unmatched_overrides"]))
+
+
+# ---------------------------------------------------------------- shared motion rules
+#
+# One entry point for what an action is and how it should move: the sheet prompt, the motion checks and the agent's review
+# read the same answer. assets/motion_rules.json holds families shared by every class and per-class notes measured on that
+# class's own original (known) or still guesses (inferred). A project can override in patch.json "motion_rules":
+# {"<action>": {"family": "...", "loop": true, "prompt": [...], "notes": [...]}}.
+
+ORDER_FULL = ("battle_idle", "idle", "walk", "run", "jump")      # whole-name matches, the strict ones first
+ORDER_PART = ("down", "hit", "cast", "attack")                    # word inside the name
+
+
+def load_rules():
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[2] / "assets" / "motion_rules.json"
+    return json.loads(path.read_text("utf-8"))
+
+
+def role_of(data):
+    """The class table id of a project (fighter, swordman_at, gunner_at, mage ...) from patch.json class and equipment."""
+    cls = (data or {}).get("class") or ""
+    return cls + ("_at" if (data or {}).get("equipment") == "atequipment" else "") if cls else None
+
+
+def family_of(name, rules=None):
+    rules = rules or load_rules()
+    key = re.sub(r"[\s_\-·]", "", name.casefold())
+    fams = rules["families"]
+    for fam in ORDER_FULL:
+        if fams[fam]["match"] and re.fullmatch(fams[fam]["match"], key):
+            return fam
+    for fam in ORDER_PART:
+        if fams[fam]["match"] and re.search(fams[fam]["match"], key):
+            return fam
+    return "standard"
+
+
+def rules_for(name, data=None, rules=None):
+    """Everything the tools know about one action of this project: family, loop, checks, prompt lines, review words, the
+    class's known facts and guesses, and where each came from. Never invents a class fact: a class without its own entry,
+    or a project whose frame count differs from the class entry, gets the family rules only and says so."""
+    rules = rules or load_rules()
+    data = data or {}
+    role = role_of(data)
+    entry = rules["classes"].get(role or "")
+    applies = bool(entry) and (not data.get("frames") or entry.get("frames") == data.get("frames"))
+    action = (entry or {}).get("actions", {}).get(name, {}) if applies else {}
+    project = (data.get("motion_rules") or {}).get(name, {})
+    family = project.get("family") or action.get("family") or family_of(name, rules)
+    fam = rules["families"][family]
+    loop = project.get("loop", action.get("loop", fam["loop"]))
+    source = "project" if project else "class" if action else "family"
+    prompt = list(fam["prompt"]) + list(action.get("prompt", [])) + list(project.get("prompt", []))
+    gap = None
+    if not entry:
+        gap = "这个职业还没有手写的动作指南，只用通用动作规则和本机原版测量。"
+    elif not applies:
+        gap = f"职业指南按 {entry.get('frames')} 帧的骨架写的，本工程 {data.get('frames')} 帧，职业帧号不适用，只用通用规则。"
+    return dict(name=name, family=family, family_label=fam["label"], loop=bool(loop),
+                loop_source="project" if "loop" in project else "class" if "loop" in action else "family (推断)",
+                checks=list(fam["checks"]), prompt=prompt, review=fam["review"],
+                known=list(action.get("known", [])) + [n["text"] for n in (entry or {}).get("notes", []) if applies and n["kind"] == "known"],
+                inferred=list(action.get("inferred", [])) + [n["text"] for n in (entry or {}).get("notes", [])
+                                                             if applies and n["kind"] == "inferred"],
+                notes=list(project.get("notes", [])), class_label=(entry or {}).get("label"), guide=(entry or {}).get("guide") if applies else None,
+                class_frames=(action or {}).get("frames"), source=source, gap=gap, version=rules["version"],
+                thresholds=rules["thresholds"])

@@ -906,7 +906,31 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     result["grip_unverified_hands"] = {f["frame"]: [k + 1 for k in range(len(f["grips"])) if k + 1 not in f["hands_anchored"]]
                                        for f in report if f["grips"] and len(f["hands_anchored"]) < len(f["grips"])}
     result["check"] = check(pid, [s for s, _ in frames], batch=batch)["board"]
+    result["motion"] = motion_after(row["id"], design, data, [s for s, _ in frames])
     return result
+
+
+def motion_after(pid, design, data, slots):
+    """After frames change: the motion review of every whole action group they belong to, frames outside this batch included
+    (a new frame 19 is judged with 18 and 20). Groups not fully drawn yet are listed as waiting. Never fails the import."""
+    groups = plans.clips(design)
+    touched = [name for name, frames in groups.items() if any(s in frames for s in slots)]
+    have = plans.drawn(design, data)
+    ready = [n for n in touched if all(s in have for s in groups[n])]
+    out = dict(checked=ready, waiting=[n for n in touched if n not in ready], groups={})
+    if not ready:
+        return out
+    try:
+        from . import motion
+        report = motion.analyse(pid, ready)
+    except Exception as exc:  # noqa: BLE001
+        out["error"] = f"{type(exc).__name__}: {exc}"
+        return out
+    for g in report["groups"]:
+        out["groups"][g["action"]] = dict(state=g.get("state"), problems=sum(f["severity"] == "problem" for f in g.get("findings", [])),
+                                          clues=sum(f["severity"] != "problem" for f in g.get("findings", [])))
+    out["report"] = env.rel(motion.folder(design) / "report.md")
+    return out
 
 
 def _paste_clipped(world, sprite, x, y):

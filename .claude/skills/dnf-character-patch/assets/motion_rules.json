@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "about": "One set of motion rules for the sheet prompt, the motion checks and the agent's visual review. families: what every class shares, by action kind. classes: what was measured on a class's own original (known) or is a working guess (inferred). Frame numbers in class notes are player numbers (from 1) of that class's own skeleton and apply only when the project has the same frame count. Thresholds marked trial are suggestions from few cases, never hard gates.",
+  "families": {
+    "idle": {
+      "label": "待机",
+      "match": "(?:(?:普通|默认|城镇|站立|休闲|叉腰)?待机(?:站立|抬手)?|站立|站姿|叉腰站|idle|stand|stay|rest)",
+      "loop": true,
+      "checks": ["feet_planted", "head_rhythm", "torso_rhythm", "jumps", "seam", "absolute"],
+      "prompt": [
+        "Idle loop: both feet stay planted on exactly the same spots in every cell; do not lift, slide or level them.",
+        "Only a small breathing motion of chest and shoulders; the head follows by at most a pixel or two, it never bobs on its own.",
+        "Arms and hands keep the same pose in every cell except for that breathing."
+      ],
+      "review": "看呼吸和循环接缝：脸、肩和脚底要稳，原版本身的抬跟可以保留，脚不能滑也不能整体上下漂；飘带自然下垂，握点不漂。"
+    },
+    "battle_idle": {
+      "label": "战斗待机",
+      "match": "(?:战斗|备战|格斗)(?:待机|站姿|姿势)|battle ?idle|ready",
+      "loop": true,
+      "checks": ["feet_planted", "head_rhythm", "torso_rhythm", "jumps", "seam", "absolute"],
+      "prompt": [
+        "Battle-ready idle loop: the feet stay planted on the same spots; the upper body bounces in a small rhythmic loop (knees, hips and shoulders together), not frozen and not drifting.",
+        "Guard pose: both fists stay up in front where the dots are, moving with the bounce."
+      ],
+      "review": "脚要稳，上半身保留原版的起伏节奏：完全不动（锁死）和每帧乱晃一样要退回；两只拳头各自看。"
+    },
+    "walk": {
+      "label": "走路",
+      "match": "(?:(?:普通|默认|城镇|战斗|向前|向后)?(?:走路|行走|步行)|walk|move)",
+      "loop": true,
+      "checks": ["support", "head_rhythm", "torso_rhythm", "jumps", "seam", "half_cycles", "absolute"],
+      "prompt": [
+        "Walk cycle of two steps: in each step the front foot reaches forward and plants while the back foot pushes off; one foot is always on the ground.",
+        "The free arm swings opposite to the leg on the same side; near and far limbs keep their order in every cell.",
+        "The head bobs only slightly, lowest when the legs are furthest apart."
+      ],
+      "review": "看前后两步和循环接缝：每一步都有一只脚着地，两半周期对称；空着的手臂与同侧腿反向摆，远侧手别丢；核对落脚、袖口和握点。"
+    },
+    "run": {
+      "label": "跑步",
+      "match": "(?:(?:普通|默认|城镇|战斗)?(?:跑步|奔跑|跑动|跑)|run|dash)",
+      "loop": true,
+      "checks": ["support", "head_rhythm", "torso_rhythm", "jumps", "seam", "half_cycles", "absolute"],
+      "prompt": [
+        "Run cycle of two strides: push-off, a short moment with both feet off the ground, then landing on the other foot.",
+        "The torso leans forward a little and keeps the lean; bent arms pump opposite to the legs, near and far arm both visible where the poses show them.",
+        "Hair and cloth trail behind the motion; they never decide where the head is."
+      ],
+      "review": "看蹬地、腾空和落脚：两个半周期都要完整，腾空帧两脚离地；躯干前倾一致，远手和近手各自连贯；脚和发尾摆幅大，不能当头部轨迹看。"
+    },
+    "jump": {
+      "label": "跳跃",
+      "match": "(?:(?:普通|常规|原地|基础)?(?:跳跃|起跳|跃起|跳起|小跳|落地)(?:起跳|落地|上升|下落|滞空)?|jump|jumpstart|jumpend|land)",
+      "loop": false,
+      "checks": ["jump_phases", "head_rhythm", "jumps", "absolute"],
+      "prompt": [
+        "Jump, played once: crouch and push off, rise with the legs tucking up, the top of the jump, fall with the legs reaching down, and a landing with bent knees.",
+        "In the air the feet are NOT on a fixed line: each cell's feet are where that pose puts them; only the take-off and landing cells stand on the ground.",
+        "No walking arm swing: the arms follow the jump (raised or tucked as each pose shows)."
+      ],
+      "review": "分开看起跳、上升、下落和着地：空中不锁脚底，起跳和落地要踩在地面线上；不要套走路的摆臂；脸和体型一致。"
+    },
+    "hit": {
+      "label": "受击",
+      "match": "受击|被击|硬直|hit|hurt|damage",
+      "loop": false,
+      "checks": ["jumps", "absolute"],
+      "prompt": ["Hit reaction: the body is pushed back from the front, head and shoulders recoil first; feet stay where the poses put them."],
+      "review": "看后仰方向和起收姿势，脚的位置跟原版一致，不要整人平移。"
+    },
+    "down": {
+      "label": "倒地",
+      "match": "倒地|倒下|躺|起身|down|fall|knock",
+      "loop": false,
+      "checks": ["absolute"],
+      "prompt": ["Knock-down: falling and lying poses lie on the same ground line as the original; lying cells are long and low, never drawn standing."],
+      "review": "躺姿和站姿混在一张表里时先核对切图顺序；躺着的身体贴着原版地面线。"
+    },
+    "attack": {
+      "label": "攻击",
+      "match": "攻击|拳|踢|斩|刺|劈|撩|击|投|摔|冲|连段|attack|slash|punch|kick|throw",
+      "loop": false,
+      "checks": ["jumps", "absolute"],
+      "prompt": [
+        "Attack, played once: a clear wind-up, the strike, and the recovery; the pose of each cell exactly as shown, limbs complete.",
+        "Each fist or hand on its dot; nothing cut off by the cell, no motion streaks, no effects."
+      ],
+      "review": "原速看完整性和握点：起手、定格和收招要清楚，快速过渡帧只查完整、朝向、握持和闪跳。"
+    },
+    "cast": {
+      "label": "施法",
+      "match": "施法|buff|召唤|蓄力|念|cast|charge|summon",
+      "loop": false,
+      "checks": ["jumps", "absolute"],
+      "prompt": ["Casting pose held for a moment: the hands and head as shown, cloth and hair settle; no glow, no effects drawn."],
+      "review": "停留时间长，按定格查：手、脸、衣饰细节和握点；不要用像素微动代替真正的重画。"
+    },
+    "standard": {
+      "label": "其他",
+      "match": "",
+      "loop": false,
+      "checks": ["jumps", "absolute"],
+      "prompt": ["Each cell exactly as the pose shows: a clean start and end pose, the whole figure readable, hands on the dots."],
+      "review": "先看整段衔接，再查起收姿势、人物轮廓和手部对位。"
+    }
+  },
+  "thresholds": {
+    "trial": true,
+    "note": "Trial suggestions from the 赤燕 (female fighter) acceptance and earlier projects; tune per class with evidence, never treat as a gate.",
+    "foot_drift_px": 1,
+    "foot_slide_px": 3,
+    "jump_px": 3,
+    "stiff_ratio": 0.34,
+    "wild_ratio": 2.0,
+    "wild_extra_px": 2,
+    "group_offset_px": 8,
+    "airborne_px": 4
+  },
+  "classes": {
+    "fighter": {
+      "label": "女格斗家",
+      "guide": "classes/fighter.md",
+      "frames": 136,
+      "notes": [
+        {"kind": "known", "text": "拳套、拳刃、爪、臂铠、东方棍等武器画在拳头上，多数姿势两只拳头各有一个握点，每只手都要单独核对；武器保持原版坐标，不移动武器去迁就画稿。"},
+        {"kind": "known", "text": "飞扬的马尾、发梢和外套下摆摆幅大，不能当头或脚的位置。"}
+      ],
+      "actions": {
+        "休闲待机": {"family": "idle", "frames": [1, 4], "known": [
+          "原版两只鞋底一直不等高：画面左侧 y385、右侧 y380（站姿透视），不要把两脚拉平。",
+          "原版脸层 x 不动，y 第 3–4 帧下沉 1px。"
+        ], "prompt": ["The two feet stand at different heights (one slightly behind the other): keep exactly the heights shown."]},
+        "战斗待机": {"family": "battle_idle", "frames": [5, 9], "known": [
+          "原版两只鞋底 y 都是 384，全程固定。",
+          "原版脸层相对首帧 x [0,1,2,1,0]、y [0,0,1,2,1]：脚稳，上半身保留这个起伏。",
+          "历史上只给头发衣料加像素微动的版本被玩家退回，要真正重画几幅姿势。"
+        ]},
+        "走路": {"family": "walk", "frames": [10, 17], "known": ["原版脸层 x 不动，y 相对首帧 [0,-1,-2,-1] 重复两次。"]},
+        "奔跑": {"family": "run", "frames": [18, 25], "known": [
+          "原版脸层相对首帧 x [0,1,2,1]、y [0,-1,-3,-2]，各重复两次。",
+          "脚和发尾摆幅大，不能代替头部轨迹。返修单帧（如第 19 帧）要连同前后姿势，在东方棍、拳套和空手下回放。"
+        ]},
+        "跳跃": {"family": "jump", "inferred": ["分段里跳跃拆成两段（第 43–48 帧和第 49 帧），第 49 帧是落地还是下落按总图确认。"]},
+        "倒地": {"family": "down"},
+        "受击": {"family": "hit"}
+      }
+    },
+    "swordman_at": {
+      "label": "女鬼剑士",
+      "guide": "classes/swordman_at.md",
+      "frames": 246,
+      "notes": [
+        {"kind": "known", "text": "太刀类武器多为单个握点（手臂末端），11 个特殊姿势没有握点，不要在袖口或腿上找握点。"},
+        {"kind": "known", "text": "有完整的历史分段名称（246 帧）。"}
+      ],
+      "actions": {
+        "叉腰待机": {"family": "idle", "frames": [10, 13], "known": [
+          "脸、双腿和鞋固定；肩胸约 0/1/2/1px 上提，垂手同相，弯臂肘腕随肩改变角度。"
+        ], "prompt": ["Hand on hip: the face, both legs and shoes are identical in every cell; only shoulders and chest lift a pixel or two, the bent arm follows."]},
+        "待机": {"family": "idle", "frames": [1, 4], "known": [
+          "胸前衣饰整块上提 0/1/2/1px，肩约 1px；脸、裤腿、鞋不变。"
+        ]},
+        "跑步": {"family": "run", "frames": [152, 159]}
+      }
+    },
+    "gunner_at": {
+      "label": "女神枪手",
+      "guide": "classes/gunner_at.md",
+      "frames": 143,
+      "notes": [
+        {"kind": "known", "text": "双枪姿势可能有两个握点，按可见皮肤检测，每只手单独核对。"},
+        {"kind": "known", "text": "裙摆可以比靴底低：滑铲原版前靴最低 y327，裙摆最低 y335。脚底锚点用靴子，不用裙摆。"}
+      ],
+      "actions": {
+        "滑铲": {"family": "standard", "known": [
+          "滑铲两帧皮肤、脸、鞋和帽饰完全相同，只有头发、衣服和裙摆变化：身体不要动。"
+        ], "prompt": ["Both slide cells share the exact same body, face and boots; only hair, coat and skirt move."]},
+        "待机": {"family": "idle"}
+      }
+    },
+    "mage": {
+      "label": "女魔法师",
+      "guide": "classes/mage.md",
+      "frames": 174,
+      "notes": [
+        {"kind": "known", "text": "体型娇小，长发和裙摆多，不能当头或脚。"}
+      ],
+      "actions": {
+        "待机站立": {"family": "idle", "frames": [11, 14], "known": [
+          "原版这组是俏皮摇摆：前掌和脚尖稳定，脚跟交替抬起回落（约 1px），脸左右各移 1px；抬跟是原版动作，不算脚漂。"
+        ], "prompt": ["Playful sway: the toes stay put while the heels lift in turn; the face shifts a pixel left and right with the sway."]},
+        "战斗待机": {"family": "battle_idle"},
+        "默认走路": {"family": "walk"},
+        "战斗跑": {"family": "run"}
+      }
+    }
+  }
+}

@@ -149,6 +149,7 @@ def project_status(row):
     ordered = [dict(id=m, label=catalog[m]["label"], support=catalog[m]["support"], **mods[m],
                     status_text=LABEL[mods[m]["status"]]) for m in catalog if m in mods]
     complete = plans.groups_complete(design, data) if data else []
+    motion_view = _motion(design, data, complete) if data else {}
     pilot_view = dict(actions=pilot_info["actions"], slots=pilot, drawn=len([s for s in pilot if s in have]),
                       recorded=pilot_info["recorded"], source=pilot_info["source"], approved=pilot_info["approved"],
                       after=after or "ask", after_by=after_by, approval_note=pilot_info.get("approval_note", ""),
@@ -162,7 +163,7 @@ def project_status(row):
                 stage={"interview": "访谈中"}.get(row.get("stage"), row.get("stage")) or ("制作中" if data else "访谈中" if brief else "仅登记"),
                 frames=dict(done=len(have), total=total, pilot=len(pilot), pilot_drawn=pilot_view["drawn"], actions_complete=len(complete),
                             actions_total=len(plans.clips(design)) if data else 0),
-                pilot=pilot_view, issues=issues, grip=grip, grip_unverified=[s + 1 for s in unverified], references=references,
+                pilot=pilot_view, issues=issues, grip=grip, motion=motion_view, grip_unverified=[s + 1 for s in unverified], references=references,
                 builds=[dict(name=b["name"], built=b["built"], installed=b["installed"]) for b in builds[:5]],
                 modules=ordered, brief_pending=pending, last_activity=last_activity(row),
                 next=next_step(ordered, issues, pending, data, pilot_view, design))
@@ -246,6 +247,22 @@ def next_step(mods, issues, pending, data, pilot=None, design=None):
     return "需要的内容都已完成。可以导出或追加新模块。"
 
 
+def _motion(design, data, complete):
+    """Motion review of the complete actions: passed, with findings, without data, never checked or checked on older frames."""
+    try:
+        from . import motion
+        state = motion.current_state(design, data)
+        report = read_json(motion.folder(design) / "report.json", {}) or {}
+    except Exception:  # noqa: BLE001 - status must show even if the motion review cannot load
+        return {}
+    done = {n: state.get(n, "unchecked") for n in complete}
+    problems = {g["action"]: sum(f["severity"] == "problem" and f["status"] == "open" for f in g.get("findings", []))
+                for g in report.get("groups", []) if done.get(g["action"]) == "flag"}
+    return dict(passed=[n for n, v in done.items() if v == "pass"], flagged=[n for n, v in done.items() if v == "flag"],
+                no_data=[n for n, v in done.items() if v == "no_data"], unchecked=[n for n, v in done.items() if v == "unchecked"],
+                stale=[n for n, v in done.items() if v == "stale"], problems=problems)
+
+
 def as_text(s):
     lines = [f"{s['name']}（{s['id']}）  {s['stage']}"]
     f = s["frames"]
@@ -260,6 +277,16 @@ def as_text(s):
         frames = s["grip_unverified"]
         lines.append(f"握持没人核对：{len(frames)} 帧（第 {'、'.join(map(str, frames[:12]))}{' 等' if len(frames) > 12 else ''} 帧），"
                      "看检查图后用 --anchors 重导，或 sheet check --grip-ok --note 记下看到的。")
+    mv = s.get("motion") or {}
+    if any(mv.get(k) for k in ("passed", "flagged", "no_data", "unchecked", "stale")):
+        parts = [f"通过 {len(mv['passed'])} 组"]
+        if mv["flagged"]:
+            parts.append(f"有发现 {len(mv['flagged'])} 组（{'、'.join(mv['flagged'][:6])}）")
+        if mv["no_data"]:
+            parts.append(f"缺数据 {len(mv['no_data'])} 组")
+        if mv["unchecked"] or mv["stale"]:
+            parts.append(f"没查或画面改过要重查 {len(mv['unchecked']) + len(mv['stale'])} 组")
+        lines.append("动作检查：" + "，".join(parts) + "。")
     for m in s["modules"]:
         if m["status"] == "skipped":
             continue

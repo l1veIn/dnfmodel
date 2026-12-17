@@ -61,6 +61,16 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         notes.append(f"工作台还有 {len(open_)} 个待修、{len(fixed)} 个已修待玩家复核的问题（#{'、#'.join(map(str, (open_ + fixed)[:8]))}）。"
                      "导出不阻止，但先告诉玩家这些还没解决。")
     from . import plan as plans
+    from . import motion
+    try:  # before export: every action against the class rules, on the frames as they are now
+        motion_report = motion.analyse(row["id"])
+        msum = dict(problems=motion_report.get("problems", 0), open=motion_report.get("open", 0),
+                    flagged=motion_report["summary"]["flagged"], no_data=motion_report["summary"]["no_data"],
+                    report=env.rel(motion.folder(design) / "report.md"))
+        if msum["open"]:
+            notes.append(f"动作检查有 {msum['open']} 条没看过的发现（其中问题 {msum['problems']} 条），在 {msum['report']}。导出不阻止，先看证据图。")
+    except Exception as exc:  # noqa: BLE001 - the motion review must never stop an export
+        msum = dict(error=f"{type(exc).__name__}: {exc}")
     unchecked = plans.unverified_grips(design, data)
     if unchecked:
         notes.append(f"有 {len(unchecked)} 帧的握持没人核对过（工作台帧号 {[s + 1 for s in unchecked[:12]]}）。")
@@ -102,7 +112,7 @@ def export(pid, label="", skip_grip=False, skip_build=False):
                     frames=len(have), validation=dict(decoded_frames_match=validation.get("decoded_frames_match_rendered_pngs"),
                                                       game_runtime_validated=validation.get("game_runtime_validated", False)),
                     grip=dict(flagged=report.get("flagged", []), manual=len(report.get("manual", [])), missing=report.get("missing", [])),
-                    issues=dict(open=open_, fixed_awaiting_review=fixed), grip_unchecked=[s + 1 for s in unchecked],
+                    issues=dict(open=open_, fixed_awaiting_review=fixed), grip_unchecked=[s + 1 for s in unchecked], motion=msum,
                     notes=notes, contains_mock=mock, ingame_verified=False,
                     statement="离线打包和回读校验已通过。是否在游戏里正常显示需要玩家进游戏确认。")
     write_json(target / "manifest.json", manifest)

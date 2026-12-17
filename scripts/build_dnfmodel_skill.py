@@ -40,6 +40,10 @@ SCRIPTS = [
     "dnfmodel/__init__.py", "dnfmodel/__main__.py", "dnfmodel/cli.py", "dnfmodel/common.py", "dnfmodel/brief.py",
     "dnfmodel/status.py", "dnfmodel/history.py", "dnfmodel/export.py", "dnfmodel/doctor.py", "dnfmodel/secrets.py",
     "dnfmodel/audio.py", "dnfmodel/video.py", "dnfmodel/bible.py", "dnfmodel/migrate.py", "dnfmodel/plan.py", "dnfmodel/sheet.py",
+    "dnfmodel/motion.py",
+    # Command modules registered by cli.COMMAND_MODULES: shipped once they exist (still an explicit list of names).
+    *(f"dnfmodel/{n}.py" for n in ("stage", "repair", "classdb", "boards", "efficiency")
+      if (ROOT / "scripts" / "dnfmodel" / f"{n}.py").is_file()),
     "dnfmodel/data/interview.json", "dnfmodel/data/modules.json", "dnfmodel/data/classes.json",
     *(f"workbench/{n}.py" for n in ("addons", "ani", "bootstrap", "buff", "categories", "character_preview", "customize",
                                      "frame_edit", "game", "illustration_drafts", "issues", "open_workbench", "progress",
@@ -52,8 +56,9 @@ SCRIPTS = [
 KIT_FILES = [
     "scripts/patch.py",
     *(f"scripts/kit/{n}.py" for n in ("__init__", "art", "config", "grip_check", "grips", "handfix", "hands", "holds", "motion",
-                                       "process", "release", "review", "review_page", "rig", "sheets", "source", "video")),
+                                       "motion_tracks", "process", "release", "review", "review_page", "rig", "sheets", "source", "video")),
     "assets/preview.html", "assets/review_page.html", "assets/fslayer_246.json", "assets/character_motions.json",
+    "assets/motion_rules.json",
 ]
 KIT_DOCS = ["acceptance", "costume_layers", "effects", "motion_review", "patch_json", "production", "prompts", "targeted_release"]
 OTHER = {"requirements-workbench.txt": "requirements-workbench.txt",
