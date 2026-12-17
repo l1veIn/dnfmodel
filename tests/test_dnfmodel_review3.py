@@ -542,6 +542,55 @@ class LowFindings(Review):
         self.assertIn("10 组", line)
         self.assertIn("还有 2 组没列出", line)
 
+    def test_l10_estimate_and_brief_read_like_the_player_gave_a_picture(self):
+        self.run_cli("workspace")
+        self.run_cli("brief", "start", "brf", "--name", "赤燕", "--class", "女格斗家")
+        self.run_cli("brief", "set", "brf", "refs.kind=upload", "scope.preset=quick", "scope.after_pilot=full", "budget.paid=none",
+                     "--source", "user")
+        self.run_cli("brief", "defaults", "brf")
+        base = next(p for p in self.json_cli("estimate", "brf")["phases"] if p["module"] == "base_design")
+        self.assertNotIn("出一张设定图", base["work"])
+        shown = self.run_cli("brief", "show", "brf").stdout
+        self.assertNotIn("auto（推荐值）", shown)
+        self.assertNotIn("none（推荐值）", shown)
+        self.assertNotRegex(shown, r"还有 \d+ 项没问")       # only optional questions are left
+
+    def test_l12_no_paid_service_puts_the_free_ways_first(self):
+        self.run_cli("workspace")
+        self.run_cli("brief", "start", "brf", "--name", "赤燕", "--class", "女格斗家")
+        self.run_cli("brief", "set", "brf", "budget.paid=none", "--source", "user")
+        self.run_cli("brief", "modules", "brf", "--on", "voice")
+        q = self._provider_question()
+        values = [o["value"] for o in q["options"]]
+        self.assertEqual(values[-1], "elevenlabs")
+        self.assertNotEqual(q["recommend"], "later", "the player just asked for a voice")
+        self.assertIn("付费", next(o for o in q["options"] if o["value"] == "elevenlabs")["detail"])
+        audio = (ROOT / "skills/dnfmodel/references/audio.md").read_text("utf-8")
+        self.assertIn("自己录", audio)
+
+    def _provider_question(self):
+        for _ in range(12):
+            nxt = self.json_cli("brief", "next", "brf")
+            q = next((q for q in nxt["questions"] if q["key"] == "audio.provider"), None)
+            if q:
+                return q
+            for item in nxt["questions"]:      # answer whatever comes before it with its recommendation
+                value = item.get("recommend") or (item.get("options") or [{"value": "x"}])[0]["value"]
+                value = item["options"][0]["value"] if value == "first" else value
+                self.run_cli("brief", "set", "brf", f"{item['key']}={value}")
+        self.fail("audio.provider was never asked")
+
+    def test_l11_the_reproduction_link_says_which_view_the_player_used(self):
+        self.project(drawn=range(20))
+        log = self.work / "design" / PID / "workbench" / "issues.jsonl"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text(json.dumps(dict(t="2026-12-18 00:00:00", op="open", by="user", issue=1, asset="character", unit="跑步",
+                                       frames=[9], marks=[dict(frame=9, x=262, y=330, r=5)], note="手不对",
+                                       context=dict(mode="simple", frame=9, weapon="tonfa")), ensure_ascii=False) + "\n", "utf-8")
+        out = self.run_cli("patch", PID, "issues").stdout
+        line = next(l for l in out.splitlines() if "/review#" in l)
+        self.assertIn("简洁视图", line)
+
     def test_l3_grip_wording_does_not_assume_a_sword(self):
         for name in ("scripts/dnfmodel/cli.py", "scripts/dnfmodel/status.py", "scripts/dnfmodel/sheet.py", "scripts/workbench/issues.py"):
             self.assertFalse("刀柄" in (ROOT / name).read_text("utf-8"), name)

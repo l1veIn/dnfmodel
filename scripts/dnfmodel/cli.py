@@ -143,8 +143,10 @@ def cmd_brief(a):
         s = brief.summary(a.id)
         text = [f"{a.id} 的需求"] + [f"- {v['ask']} {v['value']}{('（沿用' + v['from'] + '）') if v.get('from') else '（推荐值）' if v['source'] == 'default' else ''}" for v in s["answers"].values()]
         text.append("模块：" + "、".join(m["label"] for m in s["modules"]))
-        if s["pending"]:
-            text.append(f"还有 {len(s['pending'])} 项没问。")
+        if s.get("pending_required"):
+            text.append(f"还有 {len(s['pending_required'])} 项没问。")
+        elif s["pending"]:
+            text.append(f"可选的还有 {len(s['pending'])} 项（玩家没提就不用问）。")
         return emit(s, a.json, "\n".join(text))
 
 
