@@ -683,9 +683,8 @@ class MotionOriginal(Review):
         r = self.py("""
             from dnfmodel import motion
             _, tracks = motion._kit()
-            import pathlib
-            d = pathlib.Path(sys.argv[1]).parent / "cache_probe"
-            d.mkdir(exist_ok=True)
+            import pathlib, tempfile
+            d = pathlib.Path(tempfile.mkdtemp(prefix="cache probe "))
             out = {}
             for name, text in (("null", "null"), ("list", "[]"), ("frames", '{"frames": []}'), ("cut", '{"fra')):
                 (d / name).write_text(text, "utf-8")
