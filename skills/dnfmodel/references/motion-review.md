@@ -4,6 +4,8 @@
 
 玩家只看工作台。命令里的 `& $PY $K <项目ID> ...` 在 dnfmodel 中写作 `dnfmodel patch <项目ID> ...`。
 
+按职业原版的程序检查用 `dnfmodel motion <ID>`，和看图的分工见 [quality.md](quality.md)；每类动作的要点、历史错误和提示要点见 `actions/` 下的动作指南（[待机](actions/idle.md)、[走路](actions/walk.md)、[跑步](actions/run.md)、[跳跃](actions/jump.md)、[攻击](actions/attack.md)）。
+
 ## 复核分组
 
 `dnfmodel patch <ID> review-plan` 只读输出分组：常用精修（待机、走跑、跳跃）、常规复核（手势、受击）、快速动作（翻转、连斩）。工作台可按这三组筛选。
@@ -22,7 +24,7 @@
 
 ## 握点检查
 
-见 [weapon-grip.md](weapon-grip.md)。
+见 [weapon-grip.md](weapon-grip.md) 和 [actions/hands.md](actions/hands.md)。返修分级见 [repair.md](repair.md)。
 
 ## 缩小改动范围
 

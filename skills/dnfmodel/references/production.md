@@ -1,133 +1,167 @@
-# 动作制作：小样到全套
+# 制作流程：小样 → 常用动作 → 全套
 
 ## 原理（只给你看）
 
-DNF 角色每个动作都是一组逐帧图片，所有转职共用一套“主骨架”（女鬼剑 246 帧、女枪手 143 帧、女法师 174 帧、女格斗家 136 帧……）。补丁把这些帧换成新角色，武器、时装等其他图层由游戏照常叠加。所以每一帧必须：
+DNF 角色每个动作都是一组逐帧图片。所有转职共用一套“主骨架”（女鬼剑 246 帧、女枪手 143 帧、女法师 174 帧、女格斗家 136 帧……）。补丁把这些帧换成新角色，武器、时装等其他图层由游戏照常叠加。所以每一帧必须：
 
 - 和原版**同一个世界坐标**（500×500 画布，脚底、手的位置一致）；
 - 真实透明背景，没有半透明杂点；
-- 人物空手，拳头对准原版武器握点。
+- 人物空手，拳头对准原版武器握点（见 [actions/hands.md](actions/hands.md)）。
 
-成品放在 `output/<工程out>/native_frames/0009.png`（文件序号从 0 开始，工作台帧号从 1 开始）。帧数、动作分段、握点都按**这个职业自己的** `clips.json`、`materials/<ID>_source/pilot/index.json` 和 `patch.json` 的 `review_frames`，不要套用女鬼剑的数字。
+成品放在 `output/<工程out>/native_frames/0009.png`（文件序号从 0 开始，工作台帧号从 1 开始）。帧数、动作分段、握点都按**这个职业自己的** `clips.json`、`materials/<ID>_source/pilot/index.json` 和 `patch.json` 的 `review_frames`，不要套用别的职业的帧号。
+
+## 阶段总览
+
+`dnfmodel stage <ID>` 给出当前阶段、每组动作的四级状态（画好、程序检查、Agent 复核、玩家确认）和下一批建议。`status`、`resume`、工作台和导出读的是同一份记录（`design/<ID>/stage.json`），换会话、重启、恢复快照后都能接着做。
+
+| 阶段 | 做什么 | 谁拍板 | 进入下一阶段的条件 |
+|---|---|---|---|
+| 小样 | 待机 + 跑步，带装备左右对照 | **玩家**看工作台 | 玩家说满意：`dnfmodel pilot <ID> approve --note "玩家原话"` |
+| 等决定 | 小样确认了，但玩家没说之后要不要全套 | 玩家 | 按 brief 的 `scope.after_pilot`：`full` 直接继续，`ask` 问一句，`stop` 停下 |
+| 常用动作 | 战斗待机、走路、普通跳跃（以及这个职业其他待机、跑步循环） | **Agent** 自查自修，做完一次性请玩家有空看（不阻塞） | 这些组都画好并自查过 |
+| 其余动作 | 按姿势相似度分批画完全部动作 | Agent 自查自修 | 全部帧齐、全部检查过 |
+| 全套待看 | 玩家集中看一次全套，提意见 | 玩家 | 玩家要求导出 |
+| 已导出 | 见 [export.md](export.md) | | |
+
+**玩家只授权一次。** “满意，继续全套”之后，不要每个动作都找玩家批准。下面这些才单独问玩家：要花钱、要新授权（安装、上传）、扩大范围、两次自动修复仍没解决的地方（见 [repair.md](repair.md)）、改动玩家已确认的动作。用 `dnfmodel stage <ID> --ask paid|auth|scope --note "..."` 记下要问的事，玩家回答后 `--answer <编号> --note "玩家原话"`。
+
+## 第一阶段：小样
+
+1. 环境检查、访谈、建工程、视觉设定（[setup.md](setup.md)、[interview.md](interview.md)、[character-design.md](character-design.md)）。先用会话出一张图确认出图能力可用。
+2. 加载职业指南：`references/professions/<职业ID>.md` 有就读它；没有就读 [professions/generic.md](professions/generic.md)，用 `dnfmodel classdb --project <ID>` 和 `dnfmodel motion <ID> --original` 看本机原版每组动作的特点，按通用规则和 `actions/` 动作指南做，并在说明里标“推断”。
+3. `dnfmodel sheet plan <ID>`（不写 `--clip` 就是小样）→ 出图 → `sheet import` → `sheet check` → `grip-check` → `dnfmodel motion <ID>`。细节见下文“一批动作的固定流程”。小样默认挑最常见的待机和跑步；参考图人物是叉腰站姿就选“叉腰待机”：`dnfmodel pilot <ID> set --clip 叉腰待机 --clip 跑步`。
+4. 自查（见 [quality.md](quality.md)）：握点每只手看过、待机脚稳脸稳、跑步两个半周期、远手、头发受力。
+5. `dnfmodel workbench <ID> --no-browser --verify`，返回 `ready=true` 才把审核页链接给玩家。说明推断的地方（背面、侧面），请玩家一起看。
+6. 玩家说满意：`dnfmodel pilot <ID> approve --note "玩家原话"`，再 `dnfmodel snapshot <ID> --label 小样确认`。小样两组从此冻结。
+
+## 从小样沉淀视觉标准
+
+小样确认后，它就是后面所有批次的标准。把下面这些写进视觉设定（`design/<ID>/visual_bible.md`，`dnfmodel bible <ID> sync` 同步到出图提示词），后续每批都对照：
+
+| 标准 | 怎么定 | 后续批次怎么用 |
+|---|---|---|
+| 身高 | `sheet import` 按原版可见身高的中位数统一缩放；小样帧的身高就是基准 | `sheet check` 标出和同批、和原版差得多的帧；差很多多半是姿势或比例画错，重画，不单独缩放 |
+| 头身比 | 下巴、肩、垂手拳头、胯、膝、踝跟随原版骨架，耳朵、呆毛、发饰不算头长（kit/production.md 母版和小样） | 每批看检查图有没有“大头短臂”；Gemini 猫娘 v01–v04 只对齐总身高，拳头够不到握点，v05 按原版骨架比例重画母版才解决（`docs/gemini_fighter_v05.md`） |
+| 脸型、发型 | 小样里玩家认可的画法 | 一句话身份描述每批**原样**复用；短发、马尾长度写明，导入后逐格查有没有长出长发（松本乱菊案例） |
+| 服装、配饰 | 视觉设定从上到下逐件写，标出“一眼认出”的标志 | 每批说明里写大附件的大小、根部、朝向 |
+| 配色 | 写色值；DNF 画面偏暗，浅色角色对着暗背景看 | 玩家说“偏灰”“偏粉”就在设定里改色值，并告诉玩家改了哪里（鲸鱼娘玩家觉得“比女枪手和女鬼剑灰”） |
+| 常用姿势 | 小样里玩家认可的待机姿势、手型 | 战斗待机、走路的手型和肩线与小样一致 |
+| 握持方式 | 小样里每只手怎么握 | 同一类装备用同样的手型；双握点帧每只手分别确认 |
+| 推断部分 | 背面、侧面、被挡住的结构 | 玩家确认过的写进“已确认”，之后每批用同一句话描述（见 [actions/front_only.md](actions/front_only.md)） |
+
+`dnfmodel motion` 会把每组、每批的主色、脸、身高和已确认的小样比（`identity`、`batch_drift`、`palette`、`face`、`height`），批次之间画风漂了会报出来（赤燕奔跑第 19 帧返修后配色和画风与相邻格不同，就是这样查到的，`output/night-2026-12-18/data/chiyan_motion/`）。
+
+玩家确认过的动作还会自动成为风格锚点：之后的 `sheet plan` 会把已确认的小样帧拼成一张图（`anchor.png`），并在提示词里要求“尺寸、配色、线条粗细和像素密度和图 3 完全一致”。出图时把它和角色参考、姿势图一起给模型。
+
+## 第二阶段一：常用动作（Agent 精修）
+
+玩家说“满意，继续全套”（或 brief 里 `scope.after_pilot=full`）后，先做战斗待机、走路、普通跳跃，以及这个职业其他的待机和跑步循环。这些动作玩家看得多，按“常用精修”标准做（见各动作指南：[idle](actions/idle.md)、[walk](actions/walk.md)、[run](actions/run.md)、[jump](actions/jump.md)）。
+
+- 每组画完：`sheet check`、`grip-check`、`dnfmodel motion <ID> --clip <动作>`，然后亲自看图。
+- 看过整组没问题：`dnfmodel stage <ID> --agent-ok <动作> --note "看到了什么"`；要重画：`--agent-redraw`。
+- 自己能修的自己修，每处最多两次（见 [repair.md](repair.md)）。
+- 这一批全部做完，**一次性**告诉玩家能看了，不要每组单独请玩家批准，也不用等玩家回复，接着做其余动作；玩家之后提的意见按 [repair.md](repair.md) 处理。
+- 职业里找不到战斗待机、走路或普通跳跃这一组时，`stage` 会在“缺口”里写出来，不要猜一组顶上；看总图确认分段（`clips.json`）后再做。
+
+## 第二阶段二：其余动作（按姿势分批）
+
+`dnfmodel stage <ID>` 会列出下一批建议（`--batches N` 控制列几批）。分批原则：
+
+- **按姿势相似度**：站姿、低姿（蹲、伏、矮身）、横向舒展（躺倒、扑出）不放在同一行；一个动作从站到躺的，单独一张表，按行分开。赤燕第 49 帧（站姿）拼进倒地表，切图顺序就错了（赤燕验收）。
+- **按动作相位**：起手、蓄力、定格、落地这些停得住的帧优先、细看；快速过渡最后，完整、朝向、握持、不闪跳即可。
+- **按格记录精确帧号映射**，不要为了填满表格拆散一个动作，也不要把不连续的帧写成连续（赤燕第 19、25 帧返修被写成“19–25”）。
+- 一张表 4–12 格最稳；同一动作分几张表时都用同一份角色参考和锚点图。
+
+各类动作的重点见 [actions/attack.md](actions/attack.md)、长发长裙见 [actions/hair_cloth.md](actions/hair_cloth.md)。
+
+| 优先级 | 动作 | 重点检查 |
+|---|---|---|
+| 1 常用（精修） | 待机、走路、跑步、普通跳跃 | 角色一致性、身高、肢体连贯、走路不顺拐、跑步摆臂、头发飘带、脚底、握持 |
+| 2 常用技能 | 主要攻击、施法、受击、倒地起身 | 完整性、握持、过渡 |
+| 3 快速过渡 | 翻转、冲刺、空中位移、一闪而过的帧 | 人物完整、姿势合理、握持准确；比例略差可放过 |
+| 4 定格 | 停留较久的姿势（举手、蓄力） | 单帧细看，头顶不被裁、身高不跳 |
+
+全部画完、自查完：`dnfmodel workbench <ID> --no-browser --verify`，请玩家集中看一次全套。
 
 ## 一批动作的固定流程
 
 画图由你（会话的出图能力）完成。切图、去背景、缩放、定位、检查由工具完成，**不要自己写临时脚本切图或定坐标**。
 
 ```
-dnfmodel sheet plan   <ID> [--clip 动作名 ...] [--batch 名字]     准备姿势参考和提示词
-（用会话出图：把 prompt.md 的内容和两张图交给出图能力，保存结果为 PNG）
-dnfmodel sheet import <ID> <生成的图> --batch 名字 [--dry-run]      切成帧、对齐、写进工程（先快照）
-dnfmodel sheet check  <ID> [--slots 9-12]                         检查图和数字
-dnfmodel patch <ID> grip-check                                    握点检查
-dnfmodel workbench <ID> --no-browser --verify                     玩家看的审核页
+dnfmodel sheet plan   <ID> [--clip 动作名 ...] [--slots 13-22] [--batch 名字]   准备姿势参考和提示词
+（用会话出图：把 prompt.md 的内容和图交给出图能力，保存结果为 PNG）
+dnfmodel sheet import <ID> <生成的图> --batch 名字 [--dry-run]                   切成帧、对齐、写进工程（先快照）
+dnfmodel sheet check  <ID> [--slots 9-12]                                        检查图和数字
+dnfmodel patch <ID> grip-check                                                   握点检查
+dnfmodel motion <ID> [--clip 动作名]                                             动作检查（脚、头、躯干、走跑、跳跃）
+dnfmodel workbench <ID> --no-browser --verify                                    玩家看的审核页
 ```
 
 ### 1. plan：给模型的参考
-
-不写 `--clip` 时就是小样（第一次会把选定的待机、跑步记进 `design/<ID>/production.json`，status、resume、工作台都用这同一份记录）。小样默认挑最常见的待机和跑步；参考图人物是叉腰站姿就选“叉腰待机”，用 `dnfmodel pilot <ID> set --clip 叉腰待机 --clip 跑步` 定下来。
 
 生成在 `design/<ID>/sheets/<批次>/`：
 
 | 文件 | 用途 |
 |---|---|
 | `pose_grip.png` | **给模型**：原版姿势，品红点是拳头位置，灰底无字 |
-| `pose.png` | 同上不带点（模型把点画出来时改用它，并在提示词里写清握点） |
-| `key.png` | **给你看**：带帧号和格子框，核对模型有没有改顺序 |
-| `prompt.md` | 提示词：角色设定（来自视觉设定）、画风、每个动作的重点、背景和排版要求 |
+| `pose.png` | 同上不带点 |
+| `key.png` | **给你看**：带帧号和格子框；两个握点的帧标了 1、2 |
+| `anchor.png` | 玩家确认过的小样帧（小样确认后才有），**给模型**当风格锚点 |
+| `prompt.md` | 提示词：角色身份、画风、每个动作的规则、背景和排版要求 |
 | `batch.json` | 这批的帧号顺序和排版 |
 
-出图时同时给模型**角色参考**（`design/<ID>/front.png` 或玩家确认过的小样帧）和 `pose_grip.png`。一张表放 4–12 格最稳；动作多时分几张表，每张都用同一份角色参考，保证跨批次一致。
+`sheet plan` 会按原版轮廓把格子分成站姿、腾空、躺姿，不同姿态分行排；`prompt.md` 里每个动作的规则取自 `assets/motion_rules.json`（含职业规则和工程自己的 `motion_rules` 覆盖），帧号按格精确写出（“第 19、25 帧”而不是“19–25”）。它还会提醒：拆开一组动作凑表、往表里塞别的动作、只返修几帧要整组回放——看到“注意”就照做（`--json` 的 `warnings`、`notes`）。
+
+出图时同时给模型**角色参考**（`design/<ID>/front.png` 或玩家确认过的小样帧）、`pose_grip.png`，以及有的话 `anchor.png`。你只需补充规则没写到的：角色自己的大附件、朝向（背对镜头的格）、玩家对动作的原话描述（见各动作指南的“生成提示要点”），不要写出与规则相反的意思。
+
+缺原版握点目标时，plan 会列出没有目标的帧（`no_target`）。先看原版姿势图，用 `dnfmodel sheet targets <ID> --set 9:236,324|262,314`（世界坐标）登记，或 `--none 30-33` 标为不握武器，或 `--detect` 让工具估计（估计值只是线索，见 [actions/hands.md](actions/hands.md)）。
 
 ### 2. import：从动作表到帧
 
-工具会：
+工具会：去背景和抠图杂点；在不规则网格里找出每个人物，按行和格对应帧号；整张表统一一个缩放（按原版可见身高中位数）；脚底对齐原版地面，水平按轮廓微调；写入前自动快照，原图存 `sheets/<批次>/sources/`；**玩家确认过的动作不会被覆盖**（除非玩家要求重画，`--replace-approved`）。
 
-- 去掉背景（透明背景直接用，纯色背景自动抠），丢掉近乎透明的杂点，去掉抠图留下的彩色描边（只去服装里没有的颜色）；
-- 在不规则网格、不同大小的格子里找出每个人物，按从上到下、从左到右对应帧号；
-- 整张表统一一个缩放：按原版各帧的可见身高算中位数，所以同一角色每帧一样高；
-- 每帧脚底对齐原版地面，水平方向按轮廓和原版姿势重合度微调；
-- 写入前自动快照，原图保存在 `sheets/<批次>/sources/`，记录写进 `placement.json`；
-- **玩家确认过的动作不会被覆盖**，除非玩家要求重画（`--replace-approved`）。
-
-先用 `--dry-run` 试切，看 `segments.png`（每个人物框和对应帧号）和检查图，满意再正式导入。
-
-需要你看图判断的情况（工具会报错或标出来）：
+先 `--dry-run` 看 `segments.png`（每个人物框和对应帧号）和检查图，满意再正式导入。
 
 | 情况 | 怎么做 |
 |---|---|
-| 人物数和帧数不一致 | 看 `segments.png`。模型漏画、多画就重出；粘在一起用 `--boxes '[[x0,y0,x1,y1],...]'` 给出每个人物的框 |
-| 模型改了顺序 | `--order 12,9,10,11` 按图里从左到右、从上到下写文件序号 |
-| 拳头没落在握点 | 看图找到拳头中心（图片像素坐标），`--anchors '{"9":{"hand":[196,372]}}'`。默认 `grip` 让拳头对准握点；`--align grip-feet` 整张表统一缩放（最多 ±8%）让拳头和脚底同时对上。超出限度说明手臂画得和原版不一样，**重画手臂**，不要拉伸 |
+| 人物数和帧数不一致 | 看 `segments.png`。漏画、多画就重出；粘在一起用 `--boxes '[[x0,y0,x1,y1],...]'` |
+| 顺序不对（高矮混排时常见） | `--order 12,9,10,11` 按图里从左到右、从上到下写文件序号 |
+| 拳头没落在握点 | 看图找拳心（图片像素），`--anchors "9:196,372"`，两只拳 `9:196,372|240,380`，只给第 2 个握点 `9#2:240,380`；`--align grip-feet` 整张表统一缩放（±8% 内）让拳头和脚底同时对上。超出限度说明手臂画得和原版不一样，**重画手臂**，不要拉伸 |
 | 某一帧整体偏一点 | `--anchors '{"153":{"dx":2,"dy":-1}}'` |
-| 某帧身高和同批差很多 | 报告会标出。多半是姿势不对或比例跑了，重画这一帧，不要单独缩放（单帧缩放最多 ±10%） |
+| 某帧身高和同批差很多 | 多半是姿势或比例跑了，重画这一帧，不要单独缩放（单帧缩放最多 ±10%） |
 
 **不要**用拉伸、扭曲、拼接肢体、复制原版人物来凑完成度。工具只做整体缩放和平移。
 
 ### 3. check：每批画完都看
 
-`sheet check` 输出一张检查图：每帧一行，原版带武器 | 新版带武器 | 新版空手（品红圈是握点，绿线是原版地面）| 两边握点放大。还会列出：
+`sheet check` 输出检查图：每帧一行，原版带武器 | 新版带武器 | 新版空手（品红圈是握点，绿线是原版地面）| 握点放大。还列出身高差、脚底高低、半透明杂点、被画布边缘裁切、握点没核对的帧。
 
-- 身高和原版、和同批其他帧的差异；
-- 脚底比原版高或低；
-- 半透明杂点（会把工作台的“轮廓高度比”量大）；
-- 碰到画布边缘被裁切。
+**数字只是线索，你必须亲自看检查图**：拳头是否握住、手腕手肘肩膀是否连贯、远手和近手前后关系、头发飘带方向。看过以后：
 
-- 握点没核对：导入时没给拳头位置（没有 `--anchors`）的帧，一直标着“握点没核对”。
+```
+dnfmodel sheet check <ID> --slots 9-12 --grip-ok --note "拳头包住刀柄，肘部连贯"
+dnfmodel sheet check <ID> --slots 20 --grip-ok --hand both --note "前拳包住拳套；后拳在胸前，也贴合"
+```
 
-**数字只是线索，你必须亲自看检查图**：拳头是否握住刀柄、手腕手肘肩膀是否连贯、远手和近手前后关系、头发飘带方向。然后 `grip-check`，再开工作台带武器播放。
-
-`grip-check` 只看握点附近有没有人物像素和装备像素接触，**看不出握住武器的是不是拳头**：围巾、袖子、头发盖住握把一样会通过，`flagged` 为空不代表握对了。所以握持靠你看图：
-
-| 看到的 | 做法 |
-|---|---|
-| 拳头不在握把上（偏几像素、在另一侧、被围巾挡住） | 在动作表上找到这一格拳头的中心，`--anchors "9:196,372;10:740,372"`（文件序号:x,y，也可以用 JSON）加 `--align grip-feet` 重新导入；超出 ±8% 的提示说明手臂画得不对，要重画 |
-| 拳头包住握把，手腕手肘连贯 | `dnfmodel sheet check <ID> --slots 9-12 --grip-ok --note "检查图里拳头包住刀柄，肘部连贯"`。必须写看到了什么；没看图不要确认 |
-
-用 `--anchors` 导入的帧记为“已按拳头对齐”，其余帧在你确认前，status 和 resume 都会把“核对握持”放在请玩家看小样之前。重新导入会清掉之前的确认。
-
-## 先做小样
-
-1. 环境检查、建工程（见 [setup.md](setup.md)、[character-design.md](character-design.md)），视觉设定先写好。
-2. `sheet plan <ID>` → 出图 → `sheet import` → `sheet check` → `grip-check`。
-3. `dnfmodel workbench <ID> --no-browser --verify`。返回 `ready=true` 才说明小样能看；只是服务启动了不算。把审核页链接给玩家，说明怎么看（见 [review.md](review.md)）。
-4. 玩家说“小样可以”“满意”：`dnfmodel pilot <ID> approve --note "玩家原话"`。这两组动作就此冻结。
-5. 小样之后做什么，看 brief：`scope.after_pilot=full`（玩家说过“满意后继续全部动作”）就直接接着做全套，不再问；`ask` 就问玩家；`stop` 就到此为止。`dnfmodel status <ID>` 的“下一步”会按这个条件提示。
-
-默认小样是待机和跑步，因为它们出现最多、最能暴露问题（肩肘连贯、远手后摆、握持、披巾受力）。玩家另有要求时按玩家的来。
-
-## 玩家确认后铺全套
-
-按动作优先级分批，每批一张或几张动作表，用同一份角色参考：
-
-| 优先级 | 动作 | 重点检查 |
-|---|---|---|
-| 1 常见（精修） | 待机、走路、跑步、普通跳跃 | 角色一致性、身高、肢体连贯、走路不顺拐、跑步摆臂、头发飘带的运动规律、脚底、握持 |
-| 2 常用技能 | 主要攻击、施法、受击、倒地起身 | 完整性、握持、过渡 |
-| 3 快速过渡 | 翻转、冲刺、空中位移、一闪而过的帧 | 人物完整、姿势合理、握持准确；比例略差可放过，别在这里浪费出图次数 |
-| 4 定格 | 停留较久的姿势（举手、蓄力） | 单帧细看，头顶不被裁、身高不跳 |
-
-每批：`sheet plan --clip ...` → 出图 → `sheet import`（自动快照）→ `sheet check` → `grip-check` → 工作台复查 → 告诉玩家这一批能看了。`partial_review` 工程只显示帧齐的动作。
-
-- 玩家通过一个动作：`dnfmodel pilot <ID> approve-action --clip 走路`，之后的批次不会覆盖它。玩家要求重画时才 `unlock` 或加 `--replace-approved`。
-- 帧数对不上时先手工恢复动作分段（`clips.json` 里每个原始帧位恰好出现一次），再继续。
-- 局部返修（一只手、几帧）：快照 → 只出那几帧的表（`sheet plan --slots 18-21`）→ 导入 → 复查。不要整组重画已经满意的帧。
+两个握点的帧必须写 `--hand 1`、`--hand 2` 或 `both`。一只手被身体挡住看不到握持时加 `--hidden`，`--note` 写明挡住它的是什么（算“看过”，不算“握对了”）。没看图不要确认。帧一改，之前的确认就作废。
 
 ## 工程文件（需要深入时）
 
 | 文件 | 内容 |
 |---|---|
 | `design/<ID>/patch.json` | 工程配置：职业、骨架、装备、输出位置、角色身份、`review_frames` 握点 |
-| `design/<ID>/clips.json` | 动作分段；“待辨认”的段要看总图整理 |
-| `design/<ID>/brief.json` | 访谈结果、模块选择、玩家原话（notes） |
-| `design/<ID>/production.json` | 小样用哪些动作、玩家是否确认、已冻结的动作 |
+| `design/<ID>/clips.json` | 动作分段；“待辨认”的段要看总图整理，每个原始帧位恰好出现一次 |
+| `design/<ID>/brief.json` | 访谈结果、模块选择、玩家原话 |
+| `design/<ID>/production.json` | 小样用哪些动作、玩家确认、冻结的动作、握持复核记录 |
+| `design/<ID>/stage.json` | 阶段、每组四级状态、自动修复记录、要问玩家的事 |
+| `design/<ID>/motion/` | `dnfmodel motion` 的报告和证据图 |
 | `design/<ID>/sheets/<批次>/` | 动作表参考、提示词、原图、切分和导入记录、检查图 |
 | `design/<ID>/workbench/issues.jsonl` | 工作台问题单 |
-| `materials/<ID>_source/` | 原版整理结果、小样参考、`reference_composite/frames` 原版逐帧 |
+| `materials/<ID>_source/` | 原版整理结果、小样参考、原版逐帧 |
 | `output/<out>/native_frames/` | 成品帧 |
 
-`dnfmodel patch <ID> <子命令>` 可以调用历史工具（`review-plan`、`check`、`board`、`anim`、`stats` 等）。直接绘制的工程**不要**运行 `sheets-draw`、`resize`、`final`，它们依赖外部收费出图命令和旧的制作记录。
+`dnfmodel patch <ID> <子命令>` 可以调用历史工具（`review-plan`、`check`、`board`、`anim`、`stats` 等）。直接绘制的工程**不要**运行 `sheets-draw`、`resize`、`final`，它们依赖外部收费出图命令和旧的制作记录，`final` 还会重算调色板、覆盖已修好的帧（Gemini 猫娘曾因此让 9 帧已通过的待机变色，`docs/gemini_fighter_v05.md`）。
 
 ## 历史经验
 
-更细的方法（短循环派生、局部重画、改手表、锁脚、比例校正）见 [kit/production.md](kit/production.md)、[kit/prompts.md](kit/prompts.md)、[kit/patch_json.md](kit/patch_json.md)、[kit/acceptance.md](kit/acceptance.md)。它们是在松本乱菊、GPT 龙娘、Claude 女枪手、Gemini 猫娘、Doro 和鲸鱼娘女仆上验证过的做法，里面的命令用 `dnfmodel patch <ID> ...` 调用。
+更细的方法（短循环派生、局部重画、改手表、锁脚、比例校正）见 [kit/production.md](kit/production.md)、[kit/prompts.md](kit/prompts.md)、[kit/patch_json.md](kit/patch_json.md)、[kit/acceptance.md](kit/acceptance.md)。它们是在松本乱菊、GPT 龙娘、Claude 女枪手、Gemini 猫娘、Doro 和鲸鱼娘女仆上验证过的做法，里面的命令用 `dnfmodel patch <ID> ...` 调用，其中依赖外部出图的命令不适用于直接绘制工程。

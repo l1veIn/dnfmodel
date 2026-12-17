@@ -8,7 +8,7 @@
 |---|---|
 | 打开以前的补丁 / 我做过哪些 | `dnfmodel projects` |
 | 继续纲手 / 继续上次那个 | `dnfmodel resume 纲手`（不写名字就取最近改过的工程） |
-| 这个补丁还缺什么 | `dnfmodel status <工程>` |
+| 这个补丁还缺什么 | `dnfmodel status <工程>`；要看每组动作的检查和确认状态用 `dnfmodel stage <工程>` |
 | 我标了几个问题 | `dnfmodel issues <工程>` |
 | 另存一份 / 我想再做一个版本 | `dnfmodel fork <工程> <新ID> --name 新名字` |
 | 回到上一个满意的版本 | `dnfmodel snapshots <工程>`，选出玩家认可时的那份，`dnfmodel restore <工程> <快照名>` |
@@ -23,8 +23,9 @@
 
 `resume` 给出：当前设计、各模块进度、下一步、玩家的决定和原话（`decisions`：职业、画风、范围、小样之后怎么办、付费，每项带来源）、小样用哪些动作和是否已确认（`pilot`）、待修和待复核的问题单（工作台帧号和文件序号都列出）、最近一次快照和导出。用玩家的话总结：“上次做到 X，现在可以在工作台看 Y，接下来 Z”。然后：
 
+- 玩家在工作台点过按钮（未读决定）→ `dnfmodel decisions <ID>`，照做后 `--ack`，见 [review.md](review.md)。
 - 有待修问题 → 按 [review.md](review.md) 修。
-- 有“已修待复核” → 给玩家审核页链接请他复核。
+- 有“已修待复核” → 给玩家审核页链接，请玩家复核。
 - 小样未确认 → 开工作台请玩家看。
 - 访谈没做完 → `dnfmodel brief next <ID>` 接着问缺的。
 
