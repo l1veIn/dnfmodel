@@ -70,6 +70,17 @@ def plan_for(role, plan, segments):
     return clips
 
 
+def mark_inferred(clips, core):
+    """Groups named from a class's shipped common groups without a hand-written guide carry "inferred": the names are the
+    tool's reading of the client (character_motions.json core, checked by class_survey.refine_core), not checked frame by
+    frame. sheet plan warns when the pilot is built from them."""
+    names = set(core or {})
+    for clip in clips:
+        if clip["name"] in names:
+            clip["inferred"] = True
+    return clips
+
+
 def preview_for(role, plan, game):
     layers = role["equipment_layers"]
     label = role["weapon"]
@@ -221,8 +232,27 @@ def main():
     write(root / "patch.json", data)
     write(root / "workbench/character_preview.json", preview)
     subprocess.run(cmd + [key, "composites"], cwd=ROOT, env=env, check=True)
-    clips = plan_for(role, preset, read(root/"segments_auto.json")["clips"])
-    write(root / "clips.json", {"clips": clips, "note":"结合原版动作总图核对各组，待辨认段只按画面连续性初分。"})
+    segments = read(root/"segments_auto.json")["clips"]
+    core_notes = []
+    if preset.get("core") and not preset.get("clips"):
+        # No hand-written guide for this class: check the shipped common groups against the client before naming them.
+        os.environ["PATCH_ID"] = key  # kit.config reads it once, on first import (reference_sheets below needs this project)
+        sys.path.insert(0, str(KIT / "scripts"))
+        from kit import class_survey
+        skel = class_survey.skeleton(role, game)
+        core, core_notes, _ = class_survey.refine_core(skel, class_survey.Layers(skel, game), preset["core"], segments)
+        preset = dict(preset, core=core)
+        if core.get("待机"):
+            data["standing_frames"] = core["待机"]
+    clips = plan_for(role, preset, segments)
+    note = "结合原版动作总图核对各组，待辨认段只按画面连续性初分。"
+    if preset.get("core") and not preset.get("clips"):
+        mark_inferred(clips, preset["core"])
+        note = ("这个职业没有手写指南：标了 inferred 的常用段（待机、走路、跑步、跳跃等）是工具按随工具发布的预设和画面测量推断的，"
+                "没有逐帧核实；画小样前先看原版总图确认。" + note)
+    write(root / "clips.json", {"clips": clips, "note": note, **({"core_notes": core_notes} if core_notes else {})})
+    for line in core_notes:
+        print("动作分段：" + line)
     reference_sheets(key, data, clips)
     write(root / "patch.json", data)
     if index.exists():

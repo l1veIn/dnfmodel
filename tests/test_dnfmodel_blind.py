@@ -190,6 +190,121 @@ class NeedInfo(Blind):
         self.assertFalse(any("不在人物身上" in w for w in r2["warnings"]), r2["warnings"])
 
 
+# ---------------------------------------------------------------- 2. action groups of a class without a hand-written guide
+
+
+class StaleGroups(Blind):
+    """The agent regrouped clips.json after `dnfmodel new`; the pilot must follow clips.json, not the reference index."""
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=[])
+        index = self.work / "materials" / f"{PID}_source" / "pilot" / "index.json"
+        index.parent.mkdir(parents=True, exist_ok=True)
+        # The day `new` ran, the preset called the battle stance (4-7 here) 待机.
+        index.write_text(json.dumps([dict(part=1, action="待机", slots=[4, 5, 6, 7]), dict(part=2, action="跑步", slots=[8, 9, 10, 11])],
+                                    ensure_ascii=False), "utf-8")
+        clips = [dict(name="待机", start=0, end=3), dict(name="战斗待机", start=4, end=7), dict(name="跑步", start=8, end=11),
+                 dict(name="走路", start=12, end=19)]
+        (self.design / "clips.json").write_text(json.dumps(dict(clips=clips), ensure_ascii=False), "utf-8")
+
+    def test_pilot_set_reads_the_current_clips(self):
+        r = self.json_cli("pilot", PID, "set", "--clip", "待机", "--clip", "跑步")
+        self.assertEqual(r["slots"], [0, 1, 2, 3, 8, 9, 10, 11])
+        plan = self.json_cli("sheet", "plan", PID, "--clip", "待机", "--clip", "跑步")
+        self.assertEqual(plan["slots"], [0, 1, 2, 3, 8, 9, 10, 11])
+        self.assertTrue(any("旧分段" in w for w in plan["warnings"]), plan["warnings"])
+
+    def test_inferred_groups_are_flagged_in_the_plan(self):
+        data = json.loads((self.design / "clips.json").read_text("utf-8"))
+        for c in data["clips"]:
+            if c["name"] in ("待机", "跑步"):
+                c["inferred"] = True
+        (self.design / "clips.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        plan = self.json_cli("sheet", "plan", PID, "--clip", "待机", "--clip", "跑步")
+        self.assertTrue(any("没有手写指南" in w for w in plan["warnings"]), plan["warnings"])
+        prompt = (self.work / plan["prompt"]).read_text("utf-8")
+        self.assertIn("没有手写指南", prompt)
+
+
+KIT = ROOT / ".claude" / "skills" / "dnf-character-patch" / "scripts"
+
+
+class PriestLayers:
+    """The female priest's first 13 frames as the client draws them (measured read-only 2026-12-18, shapes simplified):
+    0-8 relaxed idle, feet together, 116 px tall; 9-12 battle stance, feet wide apart, 103 px tall."""
+
+    def layer_world(self, layer, i):
+        w = Image.new("RGBA", (500, 500))
+        if not layer.startswith("skin"):
+            return w
+        d = ImageDraw.Draw(w)
+        breath = i % 2
+        if i <= 8:
+            d.rectangle((240, 270 + breath, 262, 385), fill=(200, 180, 170, 255))      # body, feet together (span 22)
+            d.ellipse((242, 254 + breath, 260, 272 + breath), fill=(200, 180, 170, 255))
+        else:
+            d.rectangle((236, 290 + breath, 264, 345), fill=(200, 180, 170, 255))       # lower torso
+            d.ellipse((242, 283 + breath, 260, 301 + breath), fill=(200, 180, 170, 255))
+            d.polygon([(240, 345), (250, 345), (212, 385), (200, 385)], fill=(200, 180, 170, 255))   # legs apart (span ~90)
+            d.polygon([(250, 345), (260, 345), (292, 385), (280, 385)], fill=(200, 180, 170, 255))
+        return w
+
+    def composite(self, i):
+        return self.layer_world("skin/x", i)
+
+
+class IdleInference(unittest.TestCase):
+
+    def setUp(self):
+        sys.path[:0] = [str(KIT), str(ROOT / "scripts")]
+        from kit import class_survey
+        self.cs = class_survey
+        self.skel = class_survey.Skeleton(id="priest_at", name="女圣职者", short="pg", frames=13, figure=("skin/x",), order=("skin/x",))
+
+    def test_battle_stance_preset_is_renamed_and_the_relaxed_idle_found(self):
+        core, notes, checks = self.cs.refine_core(self.skel, PriestLayers(), {"待机": [9, 12]}, [(0, 8), (9, 12)])
+        self.assertEqual(core, {"待机": [0, 8], "战斗待机": [9, 12]})
+        self.assertTrue(checks["待机"]["standing"] and checks["before"]["standing"])
+        self.assertIn("推断", notes[0])
+
+    def test_a_relaxed_preset_idle_is_kept(self):
+        core, notes, _ = self.cs.refine_core(self.skel, PriestLayers(), {"待机": [0, 3]}, [(0, 8), (9, 12)])
+        self.assertEqual(core, {"待机": [0, 3]})
+        self.assertIn("确认", notes[0])
+
+    def test_a_moving_group_is_not_called_idle(self):
+        class Moving(PriestLayers):
+            def layer_world(self, layer, i):
+                w = super().layer_world(layer, i)
+                return w.transform(w.size, Image.Transform.AFFINE, (1, 0, -12 * (i % 4), 0, 1, -9 * (i % 3)))
+        core, notes, _ = self.cs.refine_core(self.skel, Moving(), {"待机": [9, 12]}, [(0, 8), (9, 12)])
+        self.assertNotIn("待机", core)
+        self.assertIn("待辨认", notes[0])
+
+    def test_mark_inferred_and_plan_for_keep_every_frame_once(self):
+        from new_character import mark_inferred, plan_for
+        clips = mark_inferred(plan_for(dict(frames=13), dict(core={"待机": [0, 8], "战斗待机": [9, 12]}), [(0, 8), (9, 12)]),
+                              {"待机": [0, 8], "战斗待机": [9, 12]})
+        self.assertEqual([(c["name"], c["start"], c["end"], c.get("inferred")) for c in clips],
+                         [("待机", 0, 8, True), ("战斗待机", 9, 12, True)])
+
+    def test_unnamed_standing_group_gets_no_attack_phases(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from test_dnfmodel_classdb import FakeLayers, skeleton, NO_TIMING
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            game = Path(tmp) / "game"
+            game.mkdir()
+            prof = self.cs.survey(None, game, Path(tmp) / "work", clips=[dict(name="待辨认 1–4", start=0, end=3),
+                                                                          dict(name="攻击", start=4, end=7)],
+                                  skel=skeleton(), source=FakeLayers(), timing=NO_TIMING)
+        g = next(g for g in prof["groups"] if g["action"].startswith("待辨认"))
+        self.assertEqual(g["phases"]["candidates"], [], g["phases"])
+        attack = next(g for g in prof["groups"] if g["action"] == "攻击")
+        self.assertTrue(attack["phases"]["candidates"])
+
+
 # ---------------------------------------------------------------- 3. resume without a name, two look-alike projects
 
 

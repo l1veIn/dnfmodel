@@ -37,7 +37,8 @@ from PIL import Image
 from . import _scripts  # noqa: F401  puts the shared scripts folder on sys.path
 from . import motion_tracks as tracks
 
-VERSION = 3          # bump when the profile changes meaning (2: torso/neck consistency notes; 3: basic ANI names first)
+VERSION = 4          # bump when the profile changes meaning (2: torso/neck consistency notes; 3: basic ANI names first;
+                     # 4: unverified idle presets checked against the client, no attack phases for unnamed standing groups)
 CANVAS = 500
 PARTS = ("belt", "cap", "coat", "face", "hair", "neck", "pants", "shoes", "skin")
 SMALL_PX = 3            # TRIAL: a part whose range stays within this is "small" motion (as dnfmodel motion --original)
@@ -51,6 +52,16 @@ HOLD_MS = 200           # a frame shown this long or longer is a pause (kit/moti
 PREVIEW_MS = 100
 BASIC_ANI = ("stay", "rest", "move", "walk", "dash", "run", "jump")   # the basic state animations: named first when several match
 CORE_STANDING = {"ft": [0, 3], "gg": [14, 17], "mg": [10, 13]}   # new_character.py standing frames without a preset
+# Standing loops and stances, measured on the outline (refine_core). Calibrated read-only on this machine's client: the relaxed
+# idle of 女格斗家 (hand-written guide, frames 1-4) spans 0.35 of the figure height at the feet, its battle stance (5-9) 0.63;
+# 女圣职者 1-9 0.19 / 10-13 0.79, 男圣职者, 男格斗家, 暗夜使者, 魔枪士 and 守护者 alike.
+STAND_BOTTOM = 2        # TRIAL px: the lowest row of the figure moves at most this much in a standing group
+STAND_TOP = 4           # TRIAL px: ... and its top row
+STAND_IOU = 0.70        # TRIAL: neighbouring outlines overlap at least this much
+WIDE_STANCE = 0.50      # TRIAL: feet span / figure height from which a standing loop reads as a battle stance
+NARROW_STANCE = 0.45    # TRIAL: ... and below which it reads as a relaxed idle
+CROUCH = 0.93           # TRIAL: a stance at least twice as wide and this much shorter also reads as a battle stance (男圣职者 5-8:
+                        # 0.40 of 121 px against 0.11 of 133 px)
 
 
 def _sha(data):
@@ -311,6 +322,67 @@ def auto_segments(skel, source):
     return [(a, b - 1) for a, b in zip(cuts, cuts[1:])]
 
 
+def stance(skel, source, slots):
+    """Outline measures of a group of frames: n, height (median px), stance (feet span / height, median), bottom and top
+    (row range, px), iou (lowest neighbour overlap) and standing (all within the TRIAL limits above)."""
+    hs, ws, bots, tops, masks = [], [], [], [], []
+    for i in slots:
+        m = _figure_mask(skel, source, i)
+        ys, xs = np.nonzero(m)
+        if not len(ys):
+            return dict(n=len(slots), standing=False, empty=True)
+        top, bot = int(ys.min()), int(ys.max())
+        h = bot - top + 1
+        band = xs[ys >= bot - max(3, int(h * 0.06))]
+        hs.append(h), ws.append((int(band.max()) - int(band.min()) + 1) / h), bots.append(bot), tops.append(top), masks.append(m)
+    ious = [float((a & b).sum() / max((a | b).sum(), 1)) for a, b in zip(masks, masks[1:])]
+    out = dict(n=len(slots), height=int(np.median(hs)), stance=round(float(np.median(ws)), 2), bottom=max(bots) - min(bots),
+               top=max(tops) - min(tops), iou=round(min(ious), 2) if ious else 1.0)
+    out["standing"] = len(slots) >= 3 and out["bottom"] <= STAND_BOTTOM and out["top"] <= STAND_TOP and out["iou"] >= STAND_IOU
+    return out
+
+
+def refine_core(skel, source, core, segments):
+    """Check the shipped common groups of a class without a hand-written guide (character_motions.json "core", not verified
+    frame by frame) against the client. The female priest's "待机" was her battle stance (wide lunge, fists up, frames 10-13)
+    while the relaxed idle (frames 1-9) was left unnamed. Returns (core, notes, checks):
+
+    - "待机" measured as a wide, lower standing loop and the frames before the first common group (cut where the outline stops
+      continuing) measured as a narrow, taller standing loop: the first becomes "战斗待机", the second "待机" (inferred).
+    - "待机" not a standing loop at all: the name is dropped, the frames go back to "待辨认" for the agent to name.
+    - otherwise the preset stays, still marked as inferred by the caller.
+    segments: [(start, end)] of the automatic split (slots). Nothing is written; the notes say what was measured."""
+    core = {k: list(v) for k, v in (core or {}).items()}
+    idle = core.get("待机")
+    if not idle:
+        return core, [], {}
+    a, b = idle
+    m = stance(skel, source, range(a, b + 1))
+    checks = {"待机": m}
+    notes = []
+    first = min(v[0] for v in core.values())
+    seg_end = next((e for s, e in segments or [] if s == 0), None)
+    end = min(seg_end if seg_end is not None else first - 1, first - 1)
+    rest = stance(skel, source, range(0, end + 1)) if end >= 2 else None
+    if rest is not None:
+        checks["before"] = rest
+    if not m.get("standing"):
+        core.pop("待机")
+        notes.append(f"预设的“待机”（第 {a + 1}–{b + 1} 帧）测量下来不像站着的循环（脚底起伏 {m.get('bottom')} px、相邻轮廓重合 {m.get('iou')}），"
+                     "改标“待辨认”，看总图后再命名。")
+    elif (rest and rest.get("standing") and rest["stance"] < NARROW_STANCE and rest["height"] > m["height"] and "战斗待机" not in core
+          and ((m["stance"] >= WIDE_STANCE and rest["stance"] < 0.75 * m["stance"])
+               or (m["stance"] >= 2 * rest["stance"] and m["height"] <= CROUCH * rest["height"]))):
+        core["战斗待机"] = [a, b]
+        core["待机"] = [0, end]
+        notes.append(f"推断：第 1–{end + 1} 帧是休闲待机（两脚距离/身高 {rest['stance']}，身高 {rest['height']} px，站着不动），"
+                     f"第 {a + 1}–{b + 1} 帧是战斗站姿（{m['stance']}，{m['height']} px，脚分得开、人更矮），所以前者叫“待机”，后者叫“战斗待机”。"
+                     "预设原来把后者叫“待机”；看总图确认。")
+    else:
+        notes.append(f"预设的“待机”（第 {a + 1}–{b + 1} 帧）测量像站着的循环（两脚距离/身高 {m['stance']}）。没有手写指南，仍要看总图确认。")
+    return core, notes, checks
+
+
 def class_clips(skel, source, clips=None):
     """(clips, info). The preset's clips when it has them; else new_character.py's split; or a project's own clips."""
     preset = _preset(skel.id, skel.short, skel.frames)
@@ -320,12 +392,13 @@ def class_clips(skel, source, clips=None):
         name = "fslayer_246.json" if skel.id == "swordman_at" else f"character_motions.json[{skel.short}]"
         return [dict(c) for c in preset["clips"]], dict(source="preset", file=name, version="preset:" + _sha(preset["clips"]),
                                                        note="随工具发布的已核对分段")
-    from new_character import plan_for
+    from new_character import plan_for, mark_inferred
     segments = auto_segments(skel, source)
-    out = plan_for(dict(frames=skel.frames), preset, segments)
-    return out, dict(source="auto+core" if preset.get("core") else "auto", version="auto:" + _sha(dict(core=preset.get("core"),
-                     segments=segments)), core=preset.get("core"),
-                     note="待机/走路/跑步/跳跃按随工具发布的常用段，其余按画面连续性自动初分（“待辨认”），要看总图确认")
+    core, notes, checks = refine_core(skel, source, preset.get("core"), segments)
+    out = mark_inferred(plan_for(dict(frames=skel.frames), dict(preset, core=core) if core else preset, segments), core)
+    return out, dict(source="auto+core" if preset.get("core") else "auto", version="auto:" + _sha(dict(core=core, segments=segments)),
+                     core=core, preset_core=preset.get("core"), core_notes=notes, core_checks=checks,
+                     note="没有手写指南：常用段（待机/走路/跑步/跳跃）是随工具发布的预设加画面测量的推断，其余按画面连续性自动初分（“待辨认”），要看总图确认")
 
 
 def groups_of(clips):
@@ -554,6 +627,26 @@ def _phases(slots, steps, delays):
                 speed=[round(v, 1) for v in speed], candidates=out)
 
 
+STAND_PART_PX = 6   # TRIAL px: head and torso of an unnamed standing group move at most this much
+
+
+def _standing_like(parts, support):
+    """Feet on the ground in every frame, the torso (and the head where it is seen) within STAND_PART_PX, the figure height
+    within 8 px. A face hidden in some frame is no evidence either way."""
+    if not support or any(s.get("state") != "ground" for s in support):
+        return False
+    for key in ("torso", "head"):
+        p = parts.get(key) or {}
+        if p.get("code") == "unknown":
+            if key == "torso":
+                return False
+            continue
+        if max(p.get("range") or [99]) > STAND_PART_PX:
+            return False
+    h = parts.get("height") or {}
+    return h.get("code") != "unknown" and max(h.get("range") or [99]) <= 8
+
+
 def _timing_label(sources):
     have = {s for s in sources if s}
     if not have:
@@ -671,6 +764,9 @@ def analyse_group(name, slots, frames, images, rule, ground, timing):
                 v += float(np.hypot(b[0] - a[0], b[1] - a[1]))
         speed.append(v)
     phases = None if loop else _phases(slots, speed, delays)
+    if phases and str(name).startswith("待辨认") and _standing_like(parts, support):
+        # An unnamed group that stands and barely moves (an idle or a gesture) is not an attack: no wind-up/strike labels.
+        phases = dict(note="整组站着、只有小幅动作（像待机类循环或站姿小动作，推断），不按攻击分起手/挥击/收招", candidates=[])
     half = None
     if rule["family"] in ("walk", "run") and len(slots) >= 4 and len(slots) % 2 == 0:
         h = len(slots) // 2

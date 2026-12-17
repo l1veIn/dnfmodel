@@ -165,7 +165,8 @@ def _actions_of(design):
 def resolve_slots(design, data, actions=(), slots=()):
     """Frame numbers for these action names and/or explicit numbers, in the order given. Defaults to the pilot."""
     groups = _actions_of(design)
-    index = {p["action"]: p["slots"] for p in plans.reference_index(design, data) if p.get("action")}
+    # The reference index only without clips.json: it keeps the groups of the day `dnfmodel new` ran (plan._candidates).
+    index = {} if groups else {p["action"]: p["slots"] for p in plans.reference_index(design, data) if p.get("action")}
     out, names = [], []
     for name in actions:
         hit = groups.get(name) or index.get(name)
@@ -301,6 +302,16 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
         identity = "(write the character's look here from the visual bible before drawing)"
     style = _style_line(design)
     warnings, notes = split_groups(design, data, chosen, groups)
+    guessed = [n for n in names if n in plans.inferred_actions(design)]
+    if guessed:
+        warnings.append(f"这个职业没有手写指南：「{'、'.join(guessed)}」的分段是工具按预设和画面测量推断的，没有逐帧核实。"
+                        "先看原版总图（materials/<工程>_source 里的 contact 图或 dnfmodel classdb --project 的说明）确认这几帧确实是这个动作，"
+                        "不对就改 clips.json 再出表。")
+    stale = {n: v for n, v in plans.stale_reference(design, data).items() if n in names or set(v[0]) & set(chosen)}
+    if stale:
+        warnings.append("小样参考图（pilot/index.json）是建工程时的旧分段：" + "；".join(
+            f"「{n}」当时是第 {frames_text([s + 1 for s in old])} 帧，现在 clips.json " + (f"是第 {frames_text([s + 1 for s in new])} 帧" if new else "没有这一组")
+            for n, (old, new) in stale.items()) + "。这次按 clips.json 出表，别再拿旧的 clean/gear 参考图对照。")
     motion, rules_text, rule_rows = _motion_lines(data, cells, groups)
     refs = [p for p in (env.DESIGN / design).glob("front.*")]
     alerts = "".join(f"\n> 注意：{w}\n" for w in warnings) + "".join(f"\n> 说明：{n}\n" for n in notes)
