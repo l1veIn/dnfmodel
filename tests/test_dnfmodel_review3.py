@@ -17,7 +17,8 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_dnfmodel import ROOT  # noqa: E402
-from test_dnfmodel_flow import Base, Sheet  # noqa: E402
+import test_dnfmodel_flow  # noqa: E402  (module import: its Sheet tests are not collected again here)
+from test_dnfmodel_flow import Base  # noqa: E402
 
 SCRIPTS = ROOT / "scripts"
 PID = "flowchar"
@@ -349,7 +350,7 @@ cli.main(["sheet", "import", "flowchar", sys.argv[2], "--order", "4,5,6,7", "--b
 class KilledImportLeftovers(Review):
     """L7 and L8: an import killed at the end, and the snapshot taken by the import that finishes a killed one."""
 
-    sheet = Sheet.sheet
+    sheet = test_dnfmodel_flow.Sheet.sheet
 
     def kill(self, where):
         image = self.sheet(self.base / "表.png")
