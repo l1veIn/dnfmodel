@@ -387,7 +387,10 @@ class GripConfirm(Review):
 class ExportLabel(Review):
 
     export = ExportPackage.export
-    setUp = ExportPackage.setUp
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=range(20))
 
     def test_a_label_cannot_leave_the_exports_folder(self):
         for label in ("../../escaped", "..\\..\\escaped", "a/b"):
