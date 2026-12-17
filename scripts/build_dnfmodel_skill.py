@@ -57,9 +57,9 @@ SCRIPTS = [
 KIT_FILES = [
     "scripts/patch.py",
     *(f"scripts/kit/{n}.py" for n in ("__init__", "art", "config", "grip_check", "grips", "handfix", "hands", "holds", "motion",
-                                       "motion_tracks", "process", "release", "review", "review_page", "rig", "sheets", "source", "video")),
+                                       "motion_tracks", "class_survey", "process", "release", "review", "review_page", "rig", "sheets", "source", "video")),
     "assets/preview.html", "assets/review_page.html", "assets/fslayer_246.json", "assets/character_motions.json",
-    "assets/motion_rules.json",
+    "assets/motion_rules.json", "assets/class_checks.json",
 ]
 KIT_DOCS = ["acceptance", "costume_layers", "effects", "motion_review", "patch_json", "production", "prompts", "targeted_release"]
 OTHER = {"requirements-workbench.txt": "requirements-workbench.txt",
