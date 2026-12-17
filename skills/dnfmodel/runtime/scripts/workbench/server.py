@@ -417,9 +417,9 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError) as error:
             return self._json(dict(error=str(error)), 400)
         except urllib.error.HTTPError as error:
-            if error.code == 409:
+            if error.code in (409, 500):  # 500: the worker's own plain-Chinese diagnostic, passed on as is
                 with error:
-                    return self._send(error.read(), code=409)
+                    return self._send(error.read(), code=error.code)
             return self._json(dict(error=str(error)), 502)
         except (RuntimeError, urllib.error.URLError) as error:
             return self._json(dict(error=str(error)), 502)

@@ -46,6 +46,16 @@ TEMPLATE = """# {name} · 视觉设定
 """
 
 
+def _label(key, value):
+    """The option's words for a stored value: dnf_pixel -> 贴近 DNF 原版像素风."""
+    if value is None:
+        return None
+    for q in briefs.interview()["questions"]:
+        if q["key"] == key:
+            return next((o["label"].replace("（推荐）", "") for o in q.get("options", []) if o["value"] == value), value)
+    return value
+
+
 def _row(pid):
     row = project(pid)
     return row, row.get("current") or row["designs"][0]
@@ -73,7 +83,8 @@ def init(pid):
         identity = ""
     text = TEMPLATE.format(name=answers.get("character.name") or row.get("character") or row["name"],
                            work=answers.get("character.work") or "未填写", refs="、".join(refs) or "聊天附件（尚未存入工程）",
-                           style=answers.get("style.preset") or "待定", style_notes=answers.get("style.notes") or "",
+                           style=_label("style.preset", answers.get("style.preset")) or "待定",
+                           style_notes="" if answers.get("style.notes") in (None, "", "none") else answers["style.notes"],
                            identity=identity or "（一段话写清发型、脸、服装和配色。）", t=now())
     path.write_text(text, "utf-8", newline="\n")
     return path

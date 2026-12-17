@@ -26,7 +26,7 @@
 | 当前 Agent 自带的视频或 MCP 能力 | 生成后存成文件再 `video import` |
 | 什么都没有 | 只出分镜、关键帧和提示词（下面的 plan），玩家以后再做 |
 
-付费方式先说清时长和费用，玩家同意后加 `--confirm-paid`。
+**收费检查是统一的。** 只要视频方式被标为 `--paid`（命令行工具、ComfyUI 或以后加的任何方式），`generate` 在发请求、启动进程之前都要先通过同一道检查：先说清时长和费用，玩家同意后加 `--confirm-paid`（可加 `--estimate-usd <美元>` 记录估算）。需求记录里 `budget.paid=none` 时即使加了 `--confirm-paid` 也拒绝，玩家亲口改主意后才运行 `dnfmodel brief set <ID> budget.paid=ask`。`budget.paid=cap` 时已记录的估算加本次估算超过 `budget.cap_usd` 会拒绝。取消付费标记用 `dnfmodel video provider --free`。这些用本机假 ComfyUI 和计数命令测过，没有调用真实付费服务。
 
 ## 流程
 
@@ -43,8 +43,11 @@ dnfmodel video list <ID>
 - `process` 抠背景（默认按四角颜色自动判断）、去溢色、按所有帧的并集裁切、按规格缩放和对齐、重采样帧率，生成透明帧序列和预览（WebP/GIF），预览会出现在工作台工程页。抠图前后都要看：头发边缘、半透明特效、和背景同色的衣服。
 - 切入动画的帧数不对时，按提示用 `--frames <原版帧数>` 重新抽帧。
 - Buff 编码需要 RAD Video Tools（玩家自行从 RAD 官网获取）。没有时 `build` 准备好帧序列和清单，状态为“等待编码器”。玩家装好后 `dnfmodel video provider --bink <radvideo64.exe>` 再 `build`。编码后会解码回读比对。
+- 进度只按真实文件算：Buff 要有编码好的 `.bk2`，切入和插图要有打出来的 NPK，文件被删了就不算完成。只备好帧、还在等编码器的 Buff 显示“缺少条件”。
 - 官方文件名用 `dnfmodel video official --class gunner_at` 查（以本机客户端为准），工作台“游戏资源”页也有列表。
 
 ## 说清楚
+
+**验证到哪一步（2026-12，本机女鬼剑客户端，只读）：** 从命令行用带空格的中文文件名导入 Buff、切入（MP4）和插图（PNG）三种素材，再 process 和 build。Buff 19 帧 470×668 用 RAD Video Tools 编码并解码回读通过；`atsword_blade_neo.img` 切入 11 帧、`ghostf_blade.img` 一觉插图 1 帧打包回读像素一致。测试素材是程序生成的色块，不是角色美术，也没有实机测试或 ComfyUI 真机联调。
 
 mock 视频是测试用的彩色动画，不能说成生成结果。“已打包、离线回读通过”和“玩家在游戏里看过”是两回事；安装前请玩家备份原文件。

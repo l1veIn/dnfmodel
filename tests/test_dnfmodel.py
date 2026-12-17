@@ -172,7 +172,7 @@ class AudioTests(Workspace):
         source = self.base / "台词.wav"
         _sine(source)
         slot = "sounds/char/fighter/ft_1punch.ogg"
-        self.run_cli("audio", "import", "testchar", str(source), "--slot", slot)
+        self.run_cli("audio", "import", "testchar", str(source), "--slot", slot, "--custom-path")  # no client in this test
         rows = self.json_cli("audio", "process", "testchar", "--no-match")
         processed = rows[0]["processed"]
         self.assertLess(processed["seconds"], 0.75, "leading and trailing silence trimmed")
@@ -184,7 +184,7 @@ class AudioTests(Workspace):
             stream = container.streams.audio[0]
             self.assertEqual(stream.codec_context.name, "vorbis")
             self.assertEqual(stream.codec_context.sample_rate, 44100)
-        built = self.json_cli("audio", "build", "testchar")
+        built = self.json_cli("audio", "build", "testchar", "--custom-path")
         self.assertTrue(built["readback_identical"])
         self.assertFalse(built["ingame_verified"])
         from dnf_resources import read_npk
@@ -218,7 +218,7 @@ class AudioTests(Workspace):
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.shutdown)
         env = dict(ELEVENLABS_API_KEY=key, DNFMODEL_ELEVENLABS_BASE_URL=f"http://127.0.0.1:{server.server_port}")
-        args = ("audio", "generate", "testchar", "--slot", "sounds/char/fighter/ft_1punch.ogg", "--text", "我来了",
+        args = ("audio", "generate", "testchar", "--slot", "sounds/char/fighter/ft_1punch.ogg", "--custom-path", "--text", "我来了",
                 "--provider", "elevenlabs", "--voice", "licensed-voice-id")
         refused = self.run_cli(*args, ok=False, env=env)
         self.assertNotEqual(refused.returncode, 0)
@@ -236,13 +236,15 @@ class AudioTests(Workspace):
 
     def test_missing_key_gives_terminal_instructions(self):
         self.fake_project()
-        r = self.run_cli("audio", "generate", "testchar", "--slot", "sounds/char/fighter/ft_1punch.ogg", "--text", "x",
-                         "--provider", "elevenlabs", "--confirm-paid", ok=False)
+        r = self.run_cli("audio", "generate", "testchar", "--slot", "sounds/char/fighter/ft_1punch.ogg", "--custom-path", "--text", "x",
+                         "--provider", "elevenlabs", "--confirm-paid", ok=False,
+                         env=dict(DNFMODEL_ELEVENLABS_BASE_URL="http://127.0.0.1:9"))  # never the real service, even with a stored key
         self.assertIn("dnfmodel secret set elevenlabs", r.stdout + r.stderr)
 
     def test_mock_is_labelled(self):
         self.fake_project()
-        r = self.json_cli("audio", "generate", "testchar", "--slot", "sounds/char/fighter/ft_1punch.ogg", "--text", "测试", "--provider", "mock")
+        r = self.json_cli("audio", "generate", "testchar", "--slot", "sounds/char/fighter/ft_1punch.ogg", "--custom-path", "--text", "测试",
+                           "--provider", "mock")
         self.assertTrue(r["mock"])
         listing = self.json_cli("audio", "list", "testchar")
         self.assertTrue(all(i["mock"] for i in listing["items"]))

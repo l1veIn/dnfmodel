@@ -21,7 +21,7 @@ dnfmodel bible <ID> show
 ## 从一张图出发
 
 - 一张正面图就够。侧面、背面按服装结构推断，不要求玩家补三视图。
-- 只有文字时，先画一张整身设定图请玩家确认，存进 `design/<ID>/refs/`，并在 `patch.json` 的 `character.license_note` 记录来源。
+- 只有文字时，先画一张整身设定图请玩家确认，存进 `design/<ID>/refs/`，并在 `patch.json` 顶层的 `license_note` 记录来源和使用范围。
 - 原作有多套服装时只做玩家选的那套。
 - 武器**不画进人物**。人物空手绘制，武器由工作台和游戏叠加原版装备（玩家可以在游戏里换任何武器）。要自定义武器外观走 [effects.md](effects.md)。
 

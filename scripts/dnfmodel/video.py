@@ -15,6 +15,7 @@ scope: this tool replaces pictures, never game logic.
 
 Providers share one interface: command (any local CLI), comfyui (a local workflow), mock (synthetic clip for tests).
 Without any, `plan` writes a storyboard, keyframe list and prompts for any web tool, and `import` takes the result.
+A provider marked paid (`video provider --paid`) passes secrets.require_paid_ok before its adapter runs, whatever it is.
 """
 from __future__ import annotations
 
@@ -28,6 +29,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from . import secrets
 from .common import UserError, append_jsonl, env, now, out_dir, patch_data, project, read_json, sha256, write_json
 
 SPECS = {
@@ -156,27 +158,35 @@ def providers_config():
     return read_json(env.STATE / "providers.json", {}).get("video", {})
 
 
-def generate(pid, kind, prompt=None, provider_name=None, image=None, seconds=4, confirm_paid=False):
+def is_paid(name, cfg=None):
+    """Mock never costs money. Any other provider costs money when the player marked the video setting as paid."""
+    cfg = providers_config() if cfg is None else cfg
+    return name != "mock" and (name in INHERENTLY_PAID or bool(cfg.get("paid")))
+
+
+def generate(pid, kind, prompt=None, provider_name=None, image=None, seconds=4, confirm_paid=False, estimate_usd=None):
     row, design = _design(pid)
     s = spec(kind)
     cfg = providers_config()
     name = provider_name or cfg.get("provider") or "mock"
+    adapter = ADAPTERS.get(name)
+    if adapter is None:
+        raise UserError("未知的视频方式。可用：command、comfyui、mock；也可以在网页生成后用 video import 导入。")
+    paid = is_paid(name, cfg)
+    policy = None
+    if paid:  # one guard before any adapter: no request, subprocess or file is touched when it refuses
+        policy = secrets.require_paid_ok(design, row["id"], name, confirm_paid, estimate_usd, f"{s['label']} {seconds:g} 秒")
     prompt = prompt or read_json(folder(design) / f"{kind}_plan.json", {}).get("prompt") or f"{row['name']} {s['label']}"
     out = folder(design) / "sources" / f"{kind}_{name}_{time.strftime('%Y%m%d-%H%M%S')}.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
-    if name == "mock":
-        meta = _mock_clip(out, s, seconds)
-    elif name == "command":
-        if cfg.get("paid") and not confirm_paid:
-            raise UserError("配置的视频命令标记为付费。玩家同意并确认预算后加 --confirm-paid。")
-        meta = _run_command(cfg, prompt, image, out, seconds)
-    elif name == "comfyui":
-        meta = _run_comfyui(cfg, prompt, image, out, seconds)
-    else:
-        raise UserError("未知的视频方式。可用：command、comfyui、mock；也可以在网页生成后用 video import 导入。")
-    if cfg.get("paid") and name != "mock":
-        append_jsonl(env.DESIGN / design / "costs.jsonl", dict(kind="video", provider=name, seconds=seconds, estimate_only=True,
-                                                              note="以服务商账单为准"))
+    meta = adapter(cfg, prompt, image, out, seconds, s)
+    if paid:
+        cost = dict(kind="video", provider=name, seconds=seconds, estimate_only=True, note="以服务商账单为准")
+        if estimate_usd is not None:
+            cost["estimate_usd"] = float(estimate_usd)
+        append_jsonl(env.DESIGN / design / "costs.jsonl", cost)
+        if policy and policy.get("note"):
+            meta = dict(meta, budget_note=policy["note"])
     return _register(design, kind, out, name, dict(meta, prompt=prompt))
 
 
@@ -204,7 +214,7 @@ def _mock_clip(out, s, seconds):
     return dict(mock=True, note="模拟视频，只用于测试流程，不是真实生成")
 
 
-def _run_command(cfg, prompt, image, out, seconds):
+def _run_command(cfg, prompt, image, out, seconds, s=None):
     template = cfg.get("command")
     if not template:
         raise UserError("还没有配置视频命令。用 dnfmodel video provider --command \"工具 --prompt {prompt} --image {image} --out {out}\"。")
@@ -216,7 +226,7 @@ def _run_command(cfg, prompt, image, out, seconds):
     return dict(command=args[0])
 
 
-def _run_comfyui(cfg, prompt, image, out, seconds):
+def _run_comfyui(cfg, prompt, image, out, seconds, s=None):
     """Queue a saved API-format workflow on a local ComfyUI. Text fields equal to {{prompt}} / {{image}} are filled in."""
     url = (cfg.get("comfyui_url") or "http://127.0.0.1:8188").rstrip("/")
     host = urllib.parse.urlparse(url).hostname
@@ -246,6 +256,12 @@ def _run_comfyui(cfg, prompt, image, out, seconds):
             raise UserError("ComfyUI 任务完成，但没有输出视频文件。")
         time.sleep(3)
     raise UserError("ComfyUI 一小时内没有完成。")
+
+
+# Every way to make a clip. generate() runs the paid guard before calling any of these; add new ones here only.
+ADAPTERS = {"mock": lambda cfg, prompt, image, out, seconds, s: _mock_clip(out, s, seconds),
+            "command": lambda *a: _run_command(*a), "comfyui": lambda *a: _run_comfyui(*a)}
+INHERENTLY_PAID = frozenset()  # hosted video APIs added later belong here
 
 
 # ---------------------------------------------------------------- processing
@@ -507,3 +523,57 @@ def official_names(class_id=None):
 def listing(pid):
     row, design = _design(pid)
     return dict(project=row["id"], design=design, specs={k: dict(v, size=list(v["size"])) for k, v in SPECS.items()}, items=manifest(design)["items"])
+
+
+# ---------------------------------------------------------------- progress
+
+MODULE_KINDS = {"buff": ("buff",), "awakening_video": ("cutin", "awakening"), "awakening_art": ("still", "awakening_art")}
+
+
+def _output_exists(item):
+    """True when the item's game file was written and is still on disk: an encoded .bk2 or a built NPK."""
+    built = item.get("built") or {}
+    path = built.get("file") if item.get("kind") == "buff" else built.get("package")
+    if item.get("kind") == "buff" and built.get("status") != "encoded":
+        return False
+    return bool(path) and (env.WORK / path).is_file()
+
+
+def _workbench_buffs(design):
+    """Buff assets registered in the workbench (design/<id>/workbench/buff.json) whose encode report exists."""
+    assets = read_json(env.DESIGN / design / "workbench" / "buff.json", {}) or {}
+    done = []
+    for asset in assets.get("assets") or []:
+        report = asset.get("encoding_report")
+        if not report or (env.WORK / report).is_file():
+            done.append(asset)
+    return done
+
+
+def module_status(design):
+    """{module: (status, detail)} for buff, awakening_video and awakening_art, from files that exist on disk.
+
+    done: a game file was produced (.bk2 encoded, NPK built) or a workbench Buff is registered with its encode report.
+    blocked: frames are ready but the Buff still waits for the RAD encoder. in_progress: material imported or processed.
+    """
+    items = manifest(design).get("items") or []
+    result = {}
+    for module, kinds in MODULE_KINDS.items():
+        mine = [i for i in items if i.get("kind") in kinds]
+        ready = [i for i in mine if _output_exists(i)]
+        extra = _workbench_buffs(design) if module == "buff" else []
+        waiting = [i for i in mine if (i.get("built") or {}).get("status") == "needs_encoder"]
+        processed = [i for i in mine if i.get("processed")]
+        if ready or extra:
+            status = "done"
+            detail = f"{len(ready) + len(extra)} 项已生成游戏文件" + (f"，共 {len(mine) + len(extra)} 项素材。" if mine else "。")
+        elif waiting:
+            status = "blocked"
+            detail = f"{len(waiting)} 项帧序列已准备好，等 RAD Video Tools 编码成 .bk2（dnfmodel video provider --bink）。"
+        elif mine:
+            status = "in_progress"
+            detail = f"{len(mine)} 项素材，处理好 {len(processed)} 项，还没打包。"
+        else:
+            status, detail = "todo", ""
+        result[module] = (status, detail)
+    return result

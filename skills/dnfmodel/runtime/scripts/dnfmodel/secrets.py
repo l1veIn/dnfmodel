@@ -1,6 +1,9 @@
-"""API keys for optional paid services. Never printed, logged, written to a project or packed.
+"""API keys and the spending guard for optional paid services. Keys are never printed, logged, written to a project or packed.
 
-Lookup order: environment variable, then the operating system's credential store (Windows Credential Manager through
+Every audio and video adapter goes through ``require_paid_ok`` before it runs: a provider that costs money needs the
+player's --confirm-paid, and the saved interview decision (design/<id>/brief.json, budget.paid) wins over that flag.
+
+Key lookup order: environment variable, then the operating system's credential store (Windows Credential Manager through
 advapi32; elsewhere the ``keyring`` package when installed). ``dnfmodel secret set <service>`` reads the key from a hidden
 prompt in the player's own terminal, so it never has to be pasted into a chat.
 """
@@ -11,7 +14,7 @@ import getpass
 import os
 import sys
 
-from .common import UserError
+from .common import UserError, env, read_json, read_jsonl
 
 SERVICES = {"elevenlabs": "ELEVENLABS_API_KEY", "video": "DNFMODEL_VIDEO_API_KEY", "image": "DNFMODEL_IMAGE_API_KEY"}
 TARGET = "dnfmodel:{}"
@@ -130,3 +133,42 @@ def set_interactive(service, from_env=None):
 def delete(service):
     _env_name(service)
     return dict(service=service, deleted=_store_delete(service))
+
+
+# ---------------------------------------------------------------- paid-service guard
+
+
+def paid_policy(design):
+    """The player's saved decision about paid services: none, ask, cap or None (never asked), with the cap and spend."""
+    brief = read_json(env.DESIGN / design / "brief.json", {}) or {}
+    answers = brief.get("answers") or {}
+    policy = (answers.get("budget.paid") or {}).get("value")
+    cap = (answers.get("budget.cap_usd") or {}).get("value")
+    spent = 0.0
+    for row in read_jsonl(env.DESIGN / design / "costs.jsonl"):
+        try:
+            spent += float(row.get("usd") or row.get("estimate_usd") or 0)
+        except (TypeError, ValueError):
+            continue
+    return dict(policy=policy, cap_usd=float(cap) if cap not in (None, "") else None, spent_usd=round(spent, 4))
+
+
+def require_paid_ok(design, project_id, provider, confirm_paid, estimate_usd=None, what=""):
+    """Refuse a paid call before any request, subprocess or key lookup. Returns the policy for the cost log."""
+    state = paid_policy(design)
+    if state["policy"] == "none":
+        raise UserError(f"玩家在需求里选了“不用付费服务”，所以不会调用 {provider}（{what or '付费生成'}）。"
+                        f"--confirm-paid 不能代替这个决定。如果玩家亲口改主意，先运行 dnfmodel brief set {project_id} budget.paid=ask，"
+                        "再在每次调用前说明费用并加 --confirm-paid。也可以不花钱：导入玩家自己的文件、用本机工具，或先做分镜和提示词。")
+    cost = f"，本次估计 {estimate_usd:g} 美元" if estimate_usd is not None else "，费用以服务商账单为准"
+    if not confirm_paid:
+        raise UserError(f"{provider} 是付费方式{cost}{('（' + what + '）') if what else ''}。"
+                        "先告诉玩家预计花费，玩家同意后加 --confirm-paid 再运行。")
+    if state["policy"] == "cap" and state["cap_usd"] is not None:
+        spent, cap = state["spent_usd"], state["cap_usd"]
+        if spent >= cap or (estimate_usd is not None and spent + estimate_usd > cap):
+            raise UserError(f"已记录的付费估算 {spent:g} 美元{('，加上本次 ' + format(estimate_usd, 'g') + ' 美元') if estimate_usd is not None else ''}"
+                            f"会超过玩家设的上限 {cap:g} 美元。请玩家决定是否提高上限：dnfmodel brief set {project_id} budget.cap_usd=<新上限>。")
+        if estimate_usd is None:
+            state["note"] = f"没有本次费用估算，无法核对上限 {cap:g} 美元。下次可以加 --estimate-usd。"
+    return state

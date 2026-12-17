@@ -115,7 +115,9 @@ class StartupTests(unittest.TestCase):
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / rel, self.root / rel)
         env = dict(os.environ, PATH="", DNF_WORKBENCH_OFFLINE="1")
-        cmd = [os.environ["COMSPEC"], "/d", "/c", app, "--check"]
+        # An explicit .\ path: with NoDefaultCurrentDirectoryInExePath set (as agent shells do), cmd.exe does not look in the
+        # current folder, so a bare name with an empty PATH is "not recognized" before the launcher even runs.
+        cmd = [os.environ["COMSPEC"], "/d", "/c", ".\\" + app, "--check"]
         fail = subprocess.run(cmd, cwd=self.root, env=env, timeout=15, capture_output=True)
         self.assertEqual(fail.returncode, 3)
         self.assertFalse((self.root / ".local").exists())

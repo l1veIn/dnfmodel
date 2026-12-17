@@ -85,16 +85,55 @@ function sameDir(a, b) {
   try { return fs.realpathSync(a).toLowerCase() === fs.realpathSync(b).toLowerCase(); } catch { return false; }
 }
 
-function backupInstalled(agent, dir) {
+// Backups live in STATE/skill-backups/<agent>-<version>-<time>, one per agent and version (the newest copy wins), at most
+// KEEP_BACKUPS per agent. Both install routes get them: `npx dnfmodel setup` backs up before it replaces a version, and every
+// run of the launcher snapshots an installed version it has not seen yet, which covers `npx skills add` (it overwrites the
+// folder without a backup). So rollback can go back to any version that ran on this machine at least once.
+const KEEP_BACKUPS = 3;
+function backupsOf(agent) {
+  const folder = path.join(STATE, "skill-backups");
+  if (!fs.existsSync(folder)) return [];
+  return fs.readdirSync(folder).filter(n => n.startsWith(agent + "-")).map(name => {
+    const dir = path.join(folder, name);
+    const marker = JSON.parse(readText(path.join(dir, MARKER)) || "{}");
+    const version = readText(path.join(dir, "runtime", "VERSION")).trim() || marker.version || "unknown";
+    let time = Date.parse(marker.backed_up || "");
+    if (Number.isNaN(time)) { try { time = fs.statSync(dir).mtimeMs; } catch { time = 0; } }
+    return { name, dir, version, time };
+  }).sort((a, b) => a.time - b.time || a.name.localeCompare(b.name));
+}
+
+function backupInstalled(agent, dir, reason = "replaced") {
   const old = JSON.parse(readText(path.join(dir, MARKER)) || "{}");
   const version = readText(path.join(dir, "runtime", "VERSION")).trim() || old.version || "unknown";
-  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..+/, "");
-  const target = path.join(STATE, "skill-backups", `${agent}-${version}-${stamp}`);
-  copyTree(dir, target);
-  fs.writeFileSync(path.join(target, MARKER), JSON.stringify({ ...old, version, agent, backed_up: new Date().toISOString(), from: dir }, null, 2));
-  const all = fs.readdirSync(path.dirname(target)).filter(n => n.startsWith(agent + "-")).sort();
-  for (const name of all.slice(0, Math.max(0, all.length - 3))) fs.rmSync(path.join(path.dirname(target), name), { recursive: true, force: true });
+  const now = new Date();
+  const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\..+/, "");
+  const folder = path.join(STATE, "skill-backups");
+  const target = path.join(folder, `${agent}-${version}-${stamp}`);
+  const tmp = path.join(folder, `.partial-${agent}-${process.pid}`);  // not "<agent>-…", so backupsOf never lists it
+  fs.rmSync(tmp, { recursive: true, force: true });
+  copyTree(dir, tmp);
+  fs.writeFileSync(path.join(tmp, MARKER), JSON.stringify({ ...old, version, agent, backed_up: now.toISOString(), reason, from: dir }, null, 2));
+  for (const row of backupsOf(agent)) if (row.version === version && row.dir !== target) fs.rmSync(row.dir, { recursive: true, force: true });
+  fs.rmSync(target, { recursive: true, force: true });
+  fs.renameSync(tmp, target);
+  const all = backupsOf(agent);
+  for (const row of all.slice(0, Math.max(0, all.length - KEEP_BACKUPS))) fs.rmSync(row.dir, { recursive: true, force: true });
   return { version, path: target };
+}
+
+// First run of an installed version (whatever put it there): keep a copy so a later overwrite can be rolled back.
+function snapshotInstalled() {
+  try {
+    for (const [agent, dir] of Object.entries(agentDirs())) {
+      if (!fs.existsSync(path.join(dir, "SKILL.md")) || !isOurSkill(dir)) continue;
+      const version = readText(path.join(dir, "runtime", "VERSION")).trim();
+      if (!version || backupsOf(agent).some(row => row.version === version)) continue;
+      backupInstalled(agent, dir, "first-run");
+    }
+  } catch (error) {
+    if (process.env.DNFMODEL_DEBUG) say(`dnfmodel：没能保存当前版本的备份（${error.message}），不影响本次命令。`);
+  }
 }
 
 function installSkill(agents, force) {
@@ -147,15 +186,21 @@ function uninstall(agents, purge) {
 }
 
 function rollback(agent) {
-  const folder = path.join(STATE, "skill-backups");
-  const rows = fs.existsSync(folder) ? fs.readdirSync(folder).filter(n => n.startsWith(agent + "-")).sort() : [];
-  if (!rows.length) throw new Error(`没有 ${agent} 的旧版本备份。也可以用 npx -y dnfmodel@<版本号> setup 安装指定版本。`);
-  const source = path.join(folder, rows[rows.length - 1]);
   const dir = agentDirs()[agent];
+  if (!dir) throw new Error(`未知的 Agent：${agent}（可选 codex、claude）`);
+  const current = fs.existsSync(dir) ? readText(path.join(dir, "runtime", "VERSION")).trim() : "";
+  // The newest backup of a different version: the current version's own snapshot is not a step back.
+  const rows = backupsOf(agent).filter(row => row.version !== current);
+  if (!rows.length) {
+    throw new Error(`没有 ${agent} 的其他版本备份${current ? `（当前 ${current}）` : ""}。只有在这台电脑上运行过的版本才有备份；`
+      + "也可以用 npx -y dnfmodel@<版本号> setup 安装指定版本。");
+  }
+  const source = rows[rows.length - 1].dir;
   if (fs.existsSync(dir)) {
     if (!isOurSkill(dir)) throw new Error(`${dir} 不是 dnfmodel，未覆盖。`);
     backupInstalled(agent, dir);
-    fs.rmSync(dir, { recursive: true, force: true });
+    const lstat = fs.lstatSync(dir);
+    if (lstat.isSymbolicLink()) fs.unlinkSync(dir); else fs.rmSync(dir, { recursive: true, force: true });
   }
   copyTree(source, dir);
   const marker = JSON.parse(readText(path.join(source, MARKER)) || "{}");
@@ -274,6 +319,10 @@ async function ensureUv() {
   return exe;
 }
 
+// Setup tools (uv, venv, pip) print progress; it goes to stderr so stdout carries only the forwarded command's output
+// (`dnfmodel projects --json` must parse as JSON even on the very first run).
+const SETUP_STDIO = ["ignore", 2, 2];
+
 async function ensurePython() {
   if (process.env.DNFMODEL_PYTHON) return process.env.DNFMODEL_PYTHON;
   const env = path.join(STATE, `venv-${requirementsHash()}`);
@@ -285,20 +334,20 @@ async function ensurePython() {
   if (!base) {
     const uv = await ensureUv();
     const uvEnv = { ...process.env, UV_PYTHON_INSTALL_DIR: path.join(STATE, "python"), UV_CACHE_DIR: path.join(STATE, "cache"), UV_NO_CONFIG: "1" };
-    const r = run(uv, ["python", "install", "3.12", "--no-bin"], { env: uvEnv, stdio: "inherit" });
+    const r = run(uv, ["python", "install", "3.12", "--no-bin"], { env: uvEnv, stdio: SETUP_STDIO });
     if (r.status !== 0) throw new Error("uv 安装 Python 3.12 失败。请检查网络，或手动安装 64 位 Python 3.12。");
     base = findBasePython();
     if (!base) throw new Error("Python 安装后仍不可用。");
   }
   fs.mkdirSync(STATE, { recursive: true });
   if (!fs.existsSync(py)) {
-    const r = run(base.exe, [...base.args, "-I", "-m", "venv", env], { stdio: "inherit" });
+    const r = run(base.exe, [...base.args, "-I", "-m", "venv", env], { stdio: SETUP_STDIO });
     if (r.status !== 0) throw new Error(`创建 Python 虚拟环境失败（${base.exe}：${r.error ? r.error.message : "退出码 " + r.status}）。`);
   }
   // --isolated keeps the player's pip config out; a mirror is opted into explicitly with DNFMODEL_PIP_INDEX_URL.
   const index = process.env.DNFMODEL_PIP_INDEX_URL ? ["--index-url", process.env.DNFMODEL_PIP_INDEX_URL] : [];
   const pip = run(py, ["-I", "-X", "utf8", "-m", "pip", "--isolated", "--disable-pip-version-check", "--no-input", "install",
-    "--only-binary=:all:", "--timeout", "60", "--retries", "2", ...index, "-r", REQUIREMENTS], { stdio: "inherit" });
+    "--only-binary=:all:", "--timeout", "60", "--retries", "2", ...index, "-r", REQUIREMENTS], { stdio: SETUP_STDIO });
   if (pip.status !== 0) throw new Error("安装 Python 依赖失败。请检查网络和 PyPI 访问，然后重试。");
   const check = run(py, ["-I", "-c", DEPS_PROBE]);
   if (check.status !== 0) throw new Error("依赖安装后仍无法导入：" + (check.stderr || "").slice(-400));
@@ -337,6 +386,7 @@ async function main() {
   const command = args[0] || "setup";
   if (command === "--version" || command === "-v") { console.log(VERSION); return 0; }
   if (command === "--help" || command === "-h") { console.log(HELP); return 0; }
+  snapshotInstalled();
   if (command === "setup") {
     args.shift();
     const agents = agentsFrom(flag(args, "--agent"));

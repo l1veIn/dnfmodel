@@ -17,6 +17,7 @@ import os
 import sys
 import threading
 import time
+import traceback
 from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -35,6 +36,15 @@ from frame_edit import FrameEditConflict, FrameEditor  # noqa: E402
 IDLE = 3600
 EDIT_LIMIT = 200_000
 last_request = [time.monotonic()]
+
+
+def problem(label, error):
+    """A plain-Chinese line for the page and the API when an optional part of the build cannot be read. The traceback goes to
+    design/<id>/workbench/worker.log for the agent; the character review keeps working."""
+    traceback.print_exception(error)
+    detail = f"{type(error).__name__}: {error}"[:300]
+    return (f"{label}没能读出来（{detail}）。人物动作不受影响，照常可以复核；"
+            "这部分请让 Agent 运行 dnfmodel doctor 并查看工程的 workbench/worker.log。")
 
 
 # ---------------------------------------------------------------- character (the main rig)
@@ -203,18 +213,28 @@ class ImgAsset:
         self.paths = {p: names.get(p) or p.rsplit("/", 2)[-2] for p in sorted(paths, key=lambda p: (names.get(p) or p.rsplit("/", 2)[-2], p))}
         self.version = int(Path(self.npk).stat().st_mtime)
         self._units = None
+        self.error = None
 
     def units(self):
         if self._units is not None:  # bound to one NPK; refresh() makes new assets for a new build
             return list(self._units.values())
-        out = []
+        out, failed = [], []
         for path, group in self.paths.items():
-            official = render.official_npk(path)
-            box, count, _ = render.unit_box([self.npk, official], path, self.screen)
+            try:
+                official = render.official_npk(path)
+                box, count, _ = render.unit_box([self.npk, official], path, self.screen)
+            except Exception as error:  # noqa: BLE001 - one unreadable IMG must not hide the others or the character
+                failed.append((path, error))
+                continue
             out.append(dict(id=path, label=path.rsplit("/", 1)[1][:-4], group=group, box=box, frames=list(range(count)), meta=[{}] * count,
                             version=self.version, player="screen" if self.screen else "sprite", official=bool(official),
                             npk=Path(official).name if official else None, atlas=render.layout(box[2] - box[0], box[3] - box[1], count, self.screen)))
         self._units = {u["id"]: u for u in out}
+        self.error = None
+        if failed:
+            path, error = failed[0]
+            more = f"等 {len(failed)} 个文件" if len(failed) > 1 else ""
+            self.error = problem(f"{self.label}（{path.rsplit('/', 1)[-1]}{more}）", error)
         return out
 
     def unit(self, unit_id):
@@ -273,18 +293,33 @@ class Project:
     def __init__(self, ident):
         self.id = ident
         self.assets = {}
+        self.problems = []
         self._listing = None
         self.refresh()
 
     def listing(self):
         # Rebuilt each time from the assets' own caches, which notice changed frames; only the dicts are new.
-        self._listing = None
-        if self._listing is None:
-            self._listing = [dict(id=a.id, label=a.label, kind=a.kind, weapon=getattr(a, "weapon", None),
-                                  weapon_options=getattr(a, "weapon_options", []),
-                                  weapon_default=getattr(a, "weapon_default", None),
-                                  preview_signature=getattr(a, "preview_signature", None),
-                                  weapon_note=getattr(a, "weapon_note", None), units=a.units()) for a in self.assets.values()]
+        # An optional asset that cannot be read becomes an empty tab with "error" (plain Chinese), never a dropped connection.
+        rows = []
+        for a in self.assets.values():
+            try:
+                units, error = a.units(), getattr(a, "error", None)
+            except Exception as failure:  # noqa: BLE001
+                if a.kind == "character":
+                    raise
+                units, error = [], problem(a.label, failure)
+            row = dict(id=a.id, label=a.label, kind=a.kind, weapon=getattr(a, "weapon", None),
+                       weapon_options=getattr(a, "weapon_options", []),
+                       weapon_default=getattr(a, "weapon_default", None),
+                       preview_signature=getattr(a, "preview_signature", None),
+                       weapon_note=getattr(a, "weapon_note", None), units=units)
+            if error:
+                row["error"] = error
+            rows.append(row)
+        for key, label, error in self.problems:
+            rows.append(dict(id=key, label=label, kind="img", weapon=None, weapon_options=[], weapon_default=None,
+                             preview_signature=None, weapon_note=None, units=[], error=error))
+        self._listing = rows
         return self._listing
 
     def refresh(self):
@@ -297,18 +332,26 @@ class Project:
         if character is not None:
             character.invalidate_units()
             assets[character.id] = character
-        npk = built_npk(self.id)
-        if npk and npk.exists():
-            paths = list(render.npk_entries(str(npk)))
-            by_key = {}
-            for path in paths:
-                by_key.setdefault(categories.classify(path), []).append(path)
-            names = group_names(self.id, paths)
-            for key, _, _ in categories.CATEGORIES:
-                if key != "avatar" and by_key.get(key):
-                    assets[key] = ImgAsset(key, npk, by_key[key], names)
-        assets.update(illustration_drafts.load(ROOT, self.id))
+        problems = []
+        try:
+            npk = built_npk(self.id)
+            if npk and npk.exists():
+                paths = list(render.npk_entries(str(npk)))
+                by_key = {}
+                for path in paths:
+                    by_key.setdefault(categories.classify(path), []).append(path)
+                names = group_names(self.id, paths)
+                for key, _, _ in categories.CATEGORIES:
+                    if key != "avatar" and by_key.get(key):
+                        assets[key] = ImgAsset(key, npk, by_key[key], names)
+        except Exception as error:  # noqa: BLE001 - the exported NPK is optional for reviewing the character
+            problems.append(("build", "导出的补丁", problem("已导出的补丁里的附加外观", error)))
+        try:
+            assets.update(illustration_drafts.load(ROOT, self.id))
+        except Exception as error:  # noqa: BLE001
+            problems.append(("drafts", "插图草稿", problem("插图草稿", error)))
         self.assets = assets
+        self.problems = problems
         self._listing = None
 
 
@@ -385,6 +428,8 @@ def make_handler(project):
                     return self._send(body, "image/webp")
             except (KeyError, IndexError, ValueError) as error:
                 return self._json(dict(error=f"{type(error).__name__}: {error}"), 404)
+            except Exception as error:  # noqa: BLE001 - answer in words instead of dropping the connection
+                return self._json(dict(error=problem("这一组画面", error)), 500)
             return self._json(dict(error="not found"), 404)
 
         def do_POST(self):

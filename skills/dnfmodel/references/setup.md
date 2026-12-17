@@ -44,7 +44,16 @@ dnfmodel doctor --project <ID>         按这个工程选了的模块检查
 
 ## 安装方式（给玩家或排查用）
 
-- `npx -y skills add l1veIn/dnfmodel --skill dnfmodel -g -a codex -y`：Skills CLI 装到 `~/.agents/skills/dnfmodel`。
-- `npx -y dnfmodel`：npm 包，安装 Skill（自动识别 Codex 和 Claude Code）、准备环境并检查。
-- 升级：重新运行上面任一命令。旧版本自动备份，`npx -y dnfmodel rollback` 可以回退。
+两条路线装出来的 Skill 一样，前提和升级、回退的方式不同：
+
+| | npm 路线 `npx -y dnfmodel` | Skills CLI 路线 `npx -y skills add l1veIn/dnfmodel --skill dnfmodel -g -a codex -y` |
+|---|---|---|
+| 需要 | Node.js 18 以上 | Node.js 22.20 以上（skills 1.11.0 的要求）和 **Git**（从 GitHub 克隆）。没有 Git 会报 `spawn git ENOENT` |
+| 装到哪 | Codex `~/.agents/skills/dnfmodel`、Claude Code `~/.claude/skills/dnfmodel`（自动识别，`--agent` 可指定） | `-a codex` 时 `~/.agents/skills/dnfmodel` |
+| 运行环境 | 安装时就准备 Python 和依赖并检查 | 第一次运行 dnfmodel 命令时才准备 |
+| 升级 | `npx -y dnfmodel@latest`：替换前先把旧版复制到 `%LOCALAPPDATA%\dnfmodel\skill-backups` | 重跑 `skills add`：直接覆盖文件夹，Skills CLI 自己不备份 |
+| 回退 | `npx -y dnfmodel rollback`（Claude Code 加 `--agent claude`） | 同左（需要 Node 18 以上），或 `node ~/.agents/skills/dnfmodel/bin/dnfmodel.cjs rollback` |
+
+回退靠启动器保存的副本：每个版本**第一次在这台电脑上运行任何 dnfmodel 命令时**，启动器会把它复制一份到 `skill-backups`（每个 Agent 最多保留 3 个不同版本）。所以用 `skills add` 升级后也能回退到之前用过的版本；装上后一次都没运行过的版本没有副本，这时用 `npx -y dnfmodel@<版本号> setup` 装回指定版本。回退只处理上面两个全局目录，项目内的 `.agents/skills` 不管。
+
 - 卸载：`npx -y dnfmodel uninstall`，工作区保留。

@@ -9,7 +9,14 @@ Not verified here: how the client orders a patch NPK against the official SoundP
 the player confirms it in game. Every manifest keeps "generated", "built" and "ingame_verified" apart.
 
 Providers share one interface (generate -> a file on disk). ElevenLabs is optional; local files, a command template and a
-mock for tests work without any account. Paid calls need --confirm-paid and are logged to design/<id>/costs.jsonl.
+mock for tests work without any account. Paid calls (ElevenLabs, or a command marked --paid) pass
+secrets.require_paid_ok before the provider is even created, and are logged to design/<id>/costs.jsonl.
+
+A sound path is checked against the local client's SoundPacks. A path the client does not have is only accepted with
+--custom-path, kept as path_verified=False in the manifest, and packing refuses it unless --custom-path is given again.
+
+Ogg Vorbis needs a working encoder: FFmpeg with libvorbis (DNFMODEL_FFMPEG, `audio provider --ffmpeg`, PATH or the WinGet
+link folder), else PyAV's own vorbis encoder if a real 0.1 s encode works. `encoder()` probes by encoding, not by listing.
 """
 from __future__ import annotations
 
@@ -105,8 +112,12 @@ def classify(path, kind):
 
 def catalog(class_id, with_duration=True):
     """Every sound file of a class in the local client with its tag, category and duration."""
+    from dnf_paths import GamePathError
     folder = sound_folder(class_id)
-    root = _game_root()
+    try:
+        root = _game_root()
+    except GamePathError as exc:
+        raise _client_error(exc) from exc
     packs = sorted((root / "SoundPacks").glob(f"sounds_char_{folder}*.npk"))
     packs = [p for p in packs if re.fullmatch(rf"sounds_char_{re.escape(folder)}(_effect|_weapon)?\.npk", p.name, re.I)]
     if not packs:
@@ -134,19 +145,37 @@ def catalog(class_id, with_duration=True):
     return dict(class_id=class_id, folder=folder, packs=[p.name for p in packs], audio_xml=(root / "audio.xml").is_file(), items=rows)
 
 
-def original_bytes(path):
-    """The official bytes of one sound path, read from SoundPacks."""
+def _client_error(exc):
+    return UserError(f"没有找到可用的游戏客户端，无法核对音效路径：{exc}")
+
+
+def official_entry(path):
+    """The SoundPacks entry for a full sound path, or None. Raises UserError when no client is available."""
     from dnf_resources import read_npk
-    root = _game_root() / "SoundPacks"
+    from dnf_paths import GamePathError
+    try:
+        root = _game_root() / "SoundPacks"
+    except GamePathError as exc:
+        raise _client_error(exc) from exc
+    if not root.is_dir():
+        raise UserError(f"客户端里没有 SoundPacks 目录（{root}），无法核对音效路径。")
     parts = path.lower().split("/")
     folder = parts[2] if len(parts) > 3 else ""
     for pack in sorted(root.glob(f"sounds_char_{folder}*.npk")):
         for entry in read_npk(pack):
             if entry["path"].lower() == path.lower():
-                with pack.open("rb") as stream:
-                    stream.seek(entry["offset"])
-                    return stream.read(entry["length"])
-    raise UserError(f"客户端里没有 {path}。")
+                return entry
+    return None
+
+
+def original_bytes(path):
+    """The official bytes of one sound path, read from SoundPacks."""
+    entry = official_entry(path)
+    if not entry:
+        raise UserError(f"客户端里没有 {path}。")
+    with (_game_root() / "SoundPacks" / entry["npk"]).open("rb") as stream:
+        stream.seek(entry["offset"])
+        return stream.read(entry["length"])
 
 
 # ---------------------------------------------------------------- project audio
@@ -185,45 +214,66 @@ def class_of(design):
     return cls + ("_at" if eq == "atequipment" else "")
 
 
-def _slot(design, slot):
-    """A full sound path from a file name, tag or path of the project's class."""
-    cid = class_of(design)
+CUSTOM_HINT = ("如果玩家确定要用客户端里没有的自定义路径，加 --custom-path：清单会标为“未核对”，打包时也要再加 --custom-path，"
+               "进游戏不一定会播放。")
+
+
+def _slot(design, slot, custom_path=False):
+    """A full sound path from a file name, tag or path of the project's class, checked against the client.
+
+    Returns (path, catalog row or None, verified). An unknown full path needs custom_path and comes back unverified.
+    """
     if "/" in slot:
-        return slot.replace("\\", "/").lower(), None
+        path = slot.replace("\\", "/").lower().lstrip("/")
+        if not path.startswith("sounds/") or not path.endswith(".ogg") or ".." in path.split("/"):
+            raise UserError(f"{slot} 不是游戏音效路径。应类似 sounds/char/swordman_f/sw_1atk_01.ogg。")
+        try:
+            entry = official_entry(path)
+        except UserError as exc:
+            if custom_path:
+                return path, None, False
+            raise UserError(f"{exc} {CUSTOM_HINT}") from exc
+        if entry:
+            return path, None, True
+        if custom_path:
+            return path, None, False
+        raise UserError(f"客户端里没有 {path}，替换它不会有效果。用 dnfmodel audio catalog 查看可替换的条目。{CUSTOM_HINT}")
+    cid = class_of(design)
     items = catalog(cid, with_duration=False)["items"]
     key = slot.lower().removesuffix(".ogg")
     hit = next((i for i in items if i["path"].lower().rsplit("/", 1)[-1].removesuffix(".ogg") == key
                 or key in (t.lower() for t in i["tags"])), None)
     if not hit:
         raise UserError(f"职业 {cid} 没有音效 {slot}。用 dnfmodel audio catalog 查看可替换的条目。")
-    return hit["path"].lower(), hit
+    return hit["path"].lower(), hit, True
 
 
-def _register(design, slot, source_file, provider, meta, category=None, text=None, license_note=None):
-    path, hit = _slot(design, slot)
+def _register(design, resolved, source_file, provider, meta, category=None, text=None, license_note=None):
+    path, hit, verified = resolved
     data = load_manifest(design)
     group = (hit or {}).get("group") or category or ("voice" if "/effect/" not in path and "/weapon/" not in path else "sfx")
     items = [i for i in data["items"] if i["slot"] != path]
     item = dict(slot=path, category=group, label=(hit or {}).get("label"), provider=provider, source=env.rel(source_file),
                 text=text, meta=meta, generated=now(), processed=None, built=None, ingame_verified=False,
                 license=license_note or ("玩家提供，使用权由玩家确认" if provider == "local" else f"{provider} 生成，遵守服务条款"),
-                mock=provider == "mock")
+                mock=provider == "mock", path_verified=verified, custom_path=not verified)
     items.append(item)
     data["items"] = sorted(items, key=lambda i: i["slot"])
     save_manifest(design, data)
     return item
 
 
-def import_file(pid, file, slot, note=None):
+def import_file(pid, file, slot, note=None, custom_path=False):
     row, design = _design(pid)
     file = Path(file)
     if not file.is_file():
         raise UserError(f"找不到音频文件 {file}")
+    resolved = _slot(design, slot, custom_path)
     dest = env.DESIGN / design / "audio" / "sources" / f"{Path(slot).stem}_{file.name}"
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(file, dest)
     decode(dest)  # fail early on unsupported files
-    return _register(design, slot, dest, "local", dict(original_name=file.name), license_note=note)
+    return _register(design, resolved, dest, "local", dict(original_name=file.name), license_note=note)
 
 
 # ---------------------------------------------------------------- providers
@@ -315,7 +365,10 @@ class ElevenLabsProvider(Provider):
 
 
 class CommandProvider(Provider):
-    """Any local tool: a command template with {text}, {out}, {voice}, {seconds} placeholders."""
+    """Any local tool: a command template with {text}, {out}, {voice}, {seconds} placeholders.
+
+    {out} always ends in .wav, so tools like ffmpeg can pick the format from the name. Marked paid with --paid.
+    """
     name = "command"
 
     def __init__(self, template=None):
@@ -333,31 +386,48 @@ class CommandProvider(Provider):
         return dict(command=args[0])
 
 
-def provider(name):
+PROVIDERS = {"mock": MockProvider, "elevenlabs": ElevenLabsProvider, "command": CommandProvider}
+OUTPUT_SUFFIX = {"mock": ".wav", "elevenlabs": ".mp3", "command": ".wav"}
+
+
+def provider_class(name):
     name = name or providers_config().get("audio", {}).get("provider") or "mock"
-    if name == "mock":
-        return MockProvider()
-    if name == "elevenlabs":
-        return ElevenLabsProvider()
-    if name == "command":
-        return CommandProvider()
-    raise UserError(f"未知的音频服务 {name}。可用：elevenlabs、command、mock，或用 dnfmodel audio import 导入文件。")
+    if name not in PROVIDERS:
+        raise UserError(f"未知的音频服务 {name}。可用：elevenlabs、command、mock，或用 dnfmodel audio import 导入文件。")
+    return PROVIDERS[name]
 
 
-def generate(pid, slot, text, provider_name=None, mode="voice", confirm_paid=False, **opts):
+def provider(name):
+    return provider_class(name)()
+
+
+def is_paid(name):
+    """ElevenLabs always costs money; a command tool does when the player marked it with `audio provider --paid`."""
+    cls = provider_class(name)
+    return cls.paid or (cls.name != "mock" and bool(providers_config().get("audio", {}).get("paid")))
+
+
+def generate(pid, slot, text, provider_name=None, mode="voice", confirm_paid=False, custom_path=False, estimate_usd=None, **opts):
     row, design = _design(pid)
-    p = provider(provider_name)
-    if p.paid and not confirm_paid:
-        raise UserError(f"{p.name} 是付费服务。本次约 {len(text or '')} 个字符。玩家同意后加 --confirm-paid 再运行。")
+    cls = provider_class(provider_name)
+    resolved = _slot(design, slot, custom_path)  # an invalid target never costs a call
+    paid = is_paid(cls.name)
+    policy = None
+    if paid:  # before the provider exists: no key lookup, request or subprocess when this refuses
+        policy = secrets.require_paid_ok(design, row["id"], cls.name, confirm_paid, estimate_usd, f"约 {len(text or '')} 个字符")
+    p = cls()
     folder = env.DESIGN / design / "audio" / "sources"
     folder.mkdir(parents=True, exist_ok=True)
-    suffix = ".wav" if p.name == "mock" else ".mp3" if p.name == "elevenlabs" else Path(opts.get("ext") or ".wav").suffix
-    out = folder / f"{Path(slot).stem}_{p.name}_{now()[:19].replace(':', '').replace('-', '')}{suffix}"
+    out = folder / f"{Path(resolved[0]).stem}_{p.name}_{now()[:19].replace(':', '').replace('-', '')}{OUTPUT_SUFFIX[p.name]}"
     meta = p.generate(mode, text, out, **opts)
-    if p.paid:
-        append_jsonl(env.DESIGN / design / "costs.jsonl", dict(kind="audio", provider=p.name, slot=slot, characters=len(text or ""),
-                                                              estimate_only=True, note="以服务商账单为准"))
-    return _register(design, slot, out, p.name, meta, category="sfx" if mode == "sfx" else "voice", text=text)
+    if paid:
+        cost = dict(kind="audio", provider=p.name, slot=resolved[0], characters=len(text or ""), estimate_only=True, note="以服务商账单为准")
+        if estimate_usd is not None:
+            cost["estimate_usd"] = float(estimate_usd)
+        append_jsonl(env.DESIGN / design / "costs.jsonl", cost)
+        if policy and policy.get("note"):
+            meta = dict(meta, budget_note=policy["note"])
+    return _register(design, resolved, out, p.name, meta, category="sfx" if mode == "sfx" else "voice", text=text)
 
 
 # ---------------------------------------------------------------- processing
@@ -431,32 +501,52 @@ def level(samples, target_rms_db, ceiling_db=-1.0):
     return samples * gain, 20 * __import__("math").log10(gain) if gain > 0 else -120.0
 
 
-def encoder():
-    ffmpeg = shutil.which("ffmpeg")
-    if ffmpeg:
-        listing = subprocess.run([ffmpeg, "-hide_banner", "-encoders"], capture_output=True, text=True, errors="replace").stdout
-        if "libvorbis" in listing:
-            return dict(name="ffmpeg-libvorbis", path=ffmpeg, channels=1)
-    return dict(name="pyav-vorbis", path=None, channels=2,
-                note="FFmpeg 自带的 vorbis 编码器只支持双声道，输出为两路相同的立体声。装有带 libvorbis 的 ffmpeg 时改为单声道。")
+ENCODER_FIX = ("没有能用的 Ogg Vorbis 编码器，配音和音效还不能转成游戏格式（角色制作不受影响）。"
+               "请安装带 libvorbis 的 FFmpeg：在 PowerShell 运行 winget install Gyan.FFmpeg，装好后重新打开终端；"
+               "或从 gyan.dev 下载 FFmpeg 的 essentials/full 版解压，然后运行 dnfmodel audio provider --ffmpeg <ffmpeg.exe 的完整路径>，"
+               "也可以设置环境变量 DNFMODEL_FFMPEG 指向 ffmpeg.exe。装好后运行 dnfmodel doctor --for audio 确认。")
+_PROBES = {}
 
 
-def encode_ogg(samples, dest):
-    """Ogg Vorbis at 44.1 kHz like the client's files. Returns the encoder used."""
+def ffmpeg_candidates():
+    """Where FFmpeg may be, in order: DNFMODEL_FFMPEG, the saved setting, PATH, the WinGet link folder."""
+    seen = []
+    links = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local") / "Microsoft" / "WinGet" / "Links"
+    for value in (os.environ.get("DNFMODEL_FFMPEG"), providers_config().get("audio", {}).get("ffmpeg"), shutil.which("ffmpeg"),
+                  links / "ffmpeg.exe" if os.name == "nt" else None):
+        if not value or not str(value).strip():
+            continue
+        path = Path(str(value).strip().strip('"'))
+        if path.is_dir():
+            path = next((c for c in (path / "ffmpeg.exe", path / "bin" / "ffmpeg.exe", path / "ffmpeg") if c.is_file()), path)
+        if path.is_file() and path not in seen:
+            seen.append(path)
+    return seen
+
+
+def _probe_samples():
     import numpy as np
-    enc = encoder()
-    dest = Path(dest)
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if enc["path"]:
-        tmp = dest.with_suffix(".tmp.wav")
-        _write_wav(tmp, samples, SAMPLE_RATE)
-        result = subprocess.run([enc["path"], "-hide_banner", "-loglevel", "error", "-y", "-i", str(tmp), "-ac", "1", "-ar", str(SAMPLE_RATE),
-                                 "-c:a", "libvorbis", "-q:a", "4", str(dest)], capture_output=True, text=True, errors="replace")
+    t = np.arange(int(SAMPLE_RATE * 0.1)) / SAMPLE_RATE
+    return (np.sin(2 * np.pi * 440 * t) * 0.3).astype("float32")
+
+
+def _ffmpeg_ogg(ffmpeg, samples, dest):
+    tmp = Path(dest).with_suffix(".tmp.wav")
+    _write_wav(tmp, samples, SAMPLE_RATE)
+    try:
+        result = subprocess.run([str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y", "-i", str(tmp), "-ac", "1", "-ar", str(SAMPLE_RATE),
+                                 "-c:a", "libvorbis", "-q:a", "4", "-f", "ogg", str(dest)],
+                                capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
+    finally:
         tmp.unlink(missing_ok=True)
-        if result.returncode:
-            raise UserError(f"ffmpeg 编码失败：{result.stderr[-300:]}")
-        return enc
+    if result.returncode:
+        raise UserError(f"ffmpeg 编码失败：{(result.stderr or result.stdout)[-300:]}")
+
+
+def _pyav_ogg(samples, dest):
+    """PyAV's built-in vorbis encoder: stereo only, and refused as experimental by recent FFmpeg builds."""
     import av
+    import numpy as np
     with av.open(str(dest), "w", format="ogg") as out:
         stream = out.add_stream("vorbis", rate=SAMPLE_RATE, layout="stereo")
         stream.codec_context.bit_rate = 96000
@@ -469,6 +559,82 @@ def encode_ogg(samples, dest):
                 out.mux(packet)
         for packet in stream.encode(None):
             out.mux(packet)
+
+
+def _check_probe(dest, channels):
+    data = Path(dest).read_bytes()
+    info = ogg_info(data)
+    if not info or info["rate"] != SAMPLE_RATE or info["channels"] != channels:
+        raise UserError(f"试编码的结果不是 {SAMPLE_RATE} Hz {channels} 声道 Ogg Vorbis：{info}")
+
+
+def _probe(kind, ffmpeg=None):
+    """Encode 0.1 s of mono 44.1 kHz audio for real. Returns (ok, reason)."""
+    import tempfile
+    try:
+        with tempfile.TemporaryDirectory(prefix="dnfmodel-vorbis-") as folder:
+            dest = Path(folder) / "probe.ogg"
+            if kind == "ffmpeg":
+                _ffmpeg_ogg(ffmpeg, _probe_samples(), dest)
+                _check_probe(dest, 1)
+            else:
+                _pyav_ogg(_probe_samples(), dest)
+                _check_probe(dest, 2)
+        return True, None
+    except Exception as exc:  # noqa: BLE001  any failure means "cannot encode here"
+        return False, f"{type(exc).__name__}: {str(exc)[-200:]}"
+
+
+def _probe_ffmpeg(ffmpeg):
+    key = ("ffmpeg", str(ffmpeg))
+    if key not in _PROBES:
+        _PROBES[key] = _probe("ffmpeg", ffmpeg)
+    return _PROBES[key]
+
+
+def _probe_pyav():
+    if ("pyav",) not in _PROBES:
+        _PROBES[("pyav",)] = _probe("pyav")
+    return _PROBES[("pyav",)]
+
+
+def encoder():
+    """The first Vorbis encoder that really works here, found by encoding a 0.1 s test tone."""
+    tried = []
+    for ffmpeg in ffmpeg_candidates():
+        ok, reason = _probe_ffmpeg(ffmpeg)
+        if ok:
+            return dict(name="ffmpeg-libvorbis", path=str(ffmpeg), channels=1, ok=True)
+        tried.append(f"{ffmpeg}：{reason}")
+    ok, reason = _probe_pyav()
+    if ok:
+        return dict(name="pyav-vorbis", path=None, channels=2, ok=True, tried=tried,
+                    note="FFmpeg 自带的 vorbis 编码器只支持双声道，输出为两路相同的立体声。装有带 libvorbis 的 ffmpeg 时改为单声道。")
+    try:
+        import av
+        version = av.__version__
+    except Exception:  # noqa: BLE001
+        version = "?"
+    tried.append(f"PyAV {version} 内置 vorbis：{reason}")
+    return dict(name="none", path=None, channels=0, ok=False, tried=tried, fix=ENCODER_FIX)
+
+
+def require_encoder():
+    enc = encoder()
+    if not enc["ok"]:
+        raise UserError(ENCODER_FIX + " 已尝试：" + "；".join(enc["tried"]))
+    return enc
+
+
+def encode_ogg(samples, dest, enc=None):
+    """Ogg Vorbis at 44.1 kHz like the client's files. Returns the encoder used."""
+    enc = enc or require_encoder()
+    dest = Path(dest)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if enc["path"]:
+        _ffmpeg_ogg(enc["path"], samples, dest)
+    else:
+        _pyav_ogg(samples, dest)
     return enc
 
 
@@ -476,6 +642,7 @@ def process(pid, slots=None, match_original=True, target_db=None):
     """Trim silence, match the original's loudness, convert to the client's format. Keeps the source untouched."""
     row, design = _design(pid)
     data = load_manifest(design)
+    enc = require_encoder()  # before touching anything: a missing encoder is an install step, not a crash
     done = []
     for item in data["items"]:
         if slots and item["slot"] not in slots and Path(item["slot"]).stem not in slots:
@@ -492,7 +659,7 @@ def process(pid, slots=None, match_original=True, target_db=None):
         target = target_db if target_db is not None else (rms_db(trim(reference)) if reference is not None and len(reference) else -18.0)
         leveled, gain = level(samples, target)
         dest = env.DESIGN / design / "audio" / "processed" / item["slot"].rsplit("/", 1)[-1]
-        enc = encode_ogg(leveled, dest)
+        encode_ogg(leveled, dest, enc)
         check = decode(dest)
         item["processed"] = dict(file=env.rel(dest), seconds=round(len(check) / SAMPLE_RATE, 3), rms_db=round(rms_db(check), 1),
                                  peak_db=round(peak_db(check), 1), gain_db=round(gain, 1), target_rms_db=round(target, 1),
@@ -506,14 +673,29 @@ def process(pid, slots=None, match_original=True, target_db=None):
     return done
 
 
-def build(pid):
-    """Pack processed sounds into one NPK under their official paths, then read it back."""
+def build(pid, allow_custom=False):
+    """Pack processed sounds into one NPK under their official paths, then read it back.
+
+    Paths that were not found in the client (custom_path) are refused unless allow_custom; older manifests without
+    path_verified are checked against the client now.
+    """
     from dnf_resources import read_npk, write_npk
     row, design = _design(pid)
     data = load_manifest(design)
     ready = [i for i in data["items"] if i.get("processed")]
     if not ready:
         raise UserError("还没有处理好的音频。先运行 dnfmodel audio process。")
+    for item in ready:
+        if "path_verified" not in item:  # recorded before paths were checked
+            try:
+                item["path_verified"] = bool(official_entry(item["slot"]))
+            except UserError:
+                item["path_verified"] = False
+            item["custom_path"] = not item["path_verified"]
+    unverified = sorted(i["slot"] for i in ready if not i.get("path_verified"))
+    if unverified and not allow_custom:
+        raise UserError("这些路径在本机客户端里没有核对到，打包后游戏不一定会用：" + "、".join(unverified) +
+                        "。确认是有意的自定义路径再加 --custom-path 打包，否则用 dnfmodel audio catalog 换成原版条目。")
     meta = patch_data(design) or {}
     out = out_dir(design, meta) if meta else env.OUTPUT / f"{design}_audio"
     stem = (meta.get("npk_stem") or f"A_{design}") + "_Sound"
@@ -536,6 +718,7 @@ def build(pid):
     from .common import sha256
     report = dict(package=env.rel(package), sha256=sha256(package), entries=len(entries), built=now(),
                   readback_identical=True, ingame_verified=False, mock_items=[i["slot"] for i in ready if i.get("mock")],
+                  unverified_paths=unverified,
                   install_hint="社区补丁通常放入游戏的 SoundPacks 目录。客户端如何排列补丁与原版音效未在本项目实机验证，请先备份、进游戏试听。")
     write_json(package.with_suffix(".validation.json"), report)
     for item in ready:
@@ -548,3 +731,25 @@ def listing(pid):
     row, design = _design(pid)
     data = load_manifest(design)
     return dict(project=row["id"], design=design, encoder=encoder()["name"], items=data["items"])
+
+
+def module_status(design):
+    """{"voice": (status, detail), "sfx": (...)} from the manifest and the packed NPK on disk.
+
+    done: every item of the group is processed and inside a built package that still exists.
+    """
+    items = load_manifest(design).get("items") or []
+    result = {}
+    for module in ("voice", "sfx"):
+        mine = [i for i in items if i.get("category") == module]
+        ready = [i for i in mine if i.get("processed")]
+        packed = [i for i in ready if (i.get("built") or {}).get("package") and (env.WORK / i["built"]["package"]).is_file()]
+        unverified = [i for i in mine if i.get("path_verified") is False]
+        if not mine:
+            result[module] = ("todo", "")
+            continue
+        detail = f"已有 {len(mine)} 条，处理好 {len(ready)} 条，已打包 {len(packed)} 条。"
+        if unverified:
+            detail += f"{len(unverified)} 条是客户端里没有的自定义路径。"
+        result[module] = ("done" if len(packed) == len(mine) else "in_progress", detail)
+    return result

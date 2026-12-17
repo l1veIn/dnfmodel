@@ -17,7 +17,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-from .common import env, projects
+from .common import env, projects, read_json
 
 CORE_MODULES = ("PIL", "numpy", "scipy", "av")
 
@@ -118,9 +118,12 @@ def run(focus=(), project_id=None):
     focus = set(focus)
     if focus & {"audio", "all"} or wanted & {"voice", "sfx"}:
         from . import audio, secrets
-        enc = audio.encoder()
-        checks.append(_check("音频编码", True, enc["name"] + ("" if enc["channels"] == 1 else "（双声道兼容模式）"),
-                             enc.get("note"), level="audio"))
+        enc = audio.encoder()  # a real 0.1 s Ogg Vorbis encode, not a feature list
+        if enc["ok"]:
+            detail = enc["name"] + (f" {enc['path']}" if enc.get("path") else "") + ("" if enc["channels"] == 1 else "（双声道兼容模式）")
+        else:
+            detail = "没有能用的 Ogg Vorbis 编码器。已尝试：" + "；".join(enc["tried"])
+        checks.append(_check("音频编码", enc["ok"], detail, enc.get("fix") or enc.get("note"), level="audio"))
         st = secrets.status("elevenlabs")
         cfg = audio.providers_config().get("audio", {})
         checks.append(_check("ElevenLabs", st["configured"], f"已配置（{st['source']}）" if st["configured"] else "未配置",
@@ -148,10 +151,18 @@ def run(focus=(), project_id=None):
     core_failed = [c for c in checks if c["level"] == "core" and c["ok"] is False]
     game_missing = not game
     code = 3 if any(c["name"] in ("Python", "依赖", "工作区") for c in core_failed) else 2 if game_missing else 0
+    # Optional capabilities never change the exit code (basic character work does not need them), but they are not
+    # reported as ready when their own check failed.
+    # An unconfigured ElevenLabs key only matters when the player chose ElevenLabs; their own files need no key.
+    chosen_audio = (read_json(env.STATE / "providers.json", {}) or {}).get("audio", {}).get("provider")
+    optional = [c["name"] for c in checks if c["level"] in ("audio", "video") and c["ok"] is False
+                and (c["name"] != "ElevenLabs" or chosen_audio == "elevenlabs")]
+    summary = "环境就绪" if code == 0 else "需要游戏路径" if code == 2 else "运行环境有问题"
+    if optional:
+        summary += f"；{'、'.join(optional)}还没就绪（基础角色制作不受影响）"
     return dict(version=env.tool_version(), tool=str(env.TOOL), workspace=str(env.WORK), workspace_source=env.WORK_SOURCE,
                 state=str(env.STATE), python=sys.executable, game=str(game) if game else None, game_candidates=candidates,
-                modules_wanted=sorted(wanted), checks=checks, exit_code=code,
-                summary="环境就绪" if code == 0 else "需要游戏路径" if code == 2 else "运行环境有问题")
+                modules_wanted=sorted(wanted), checks=checks, exit_code=code, optional_not_ready=optional, summary=summary)
 
 
 def as_text(r):

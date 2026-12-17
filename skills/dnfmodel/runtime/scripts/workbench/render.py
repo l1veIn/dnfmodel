@@ -37,7 +37,7 @@ def npk_entries(path_text):
 
 @lru_cache(maxsize=128)
 def load_img(path_text, img_path):
-    from survey_gunner_effects import reader
+    from dnf_img import reader
     entry = npk_entries(path_text)[img_path]
     with open(path_text, "rb") as stream:
         stream.seek(entry["offset"])

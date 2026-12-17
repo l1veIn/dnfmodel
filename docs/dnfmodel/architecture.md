@@ -70,6 +70,12 @@ skills/dnfmodel/                  ← Skills CLI 和 npm 都只发这个目录
 | `audio.py` | 原版音效目录、导入、生成（mock/ElevenLabs/命令模板）、处理（44.1 kHz 单声道、去静音、按原版响度）、打包回读 | `dnf_resources.read_npk/write_npk` |
 | `video.py` | 分镜和提示词、导入、生成（mock/命令模板/本机 ComfyUI）、抠像裁切重采样、切入/插图打 V2 IMG 并逐像素回读、Buff 暂存并调 RAD 编码 | `dnf_resources.write_v2`、`encode_buff.py` |
 | `migrate.py` | 检查旧工作区，可选为旧工程补 brief | — |
+| `plan.py` | 制作计划 `design/<id>/production.json`：小样用哪些动作和帧（记录一次，status、resume、动作表工具、工作台都读它；没记录时按已画完的待机/跑步组推断，不再按第一个含“待机”的名字猜）、玩家是否确认小样、已冻结的动作 | `clips.json`、`materials/<id>_source/pilot/index.json` |
+| `sheet.py` | 动作表工艺：`plan` 生成原版姿势参考（灰底、品红握点、带帧号对照）和提示词；`import` 去背景、去杂点和抠图描边、在不规则网格里找人物、整张表统一缩放（按原版可见身高中位数）、脚底对地面并按轮廓微调，或按 Agent 给的拳头位置对握点（`grip-feet` 最多 ±8% 统一缩放），写入前快照、冻结动作不覆盖；`check` 量身高、脚底、半透明杂点并出带武器和握点放大的检查图 | `reference_composite/frames`、`workbench/character_preview.py` 叠武器 |
+
+访谈里“小样之后怎么办”是 `scope.after_pilot`（`full` / `ask` / `stop`）。`brief.modules()` 把“快速体验 + 满意后继续”展开成完整角色的模块；`status.py` 在玩家确认小样前把这些模块显示为“等小样确认”（`waiting`），确认后才进入制作。玩家原话用 `brief note` 保存，`resume --json` 的 `decisions` 带回每个决定的值和来源（user / default / agent），`new` 不会把玩家说过的职业改成 Agent 来源。
+
+音频和视频的模块状态由 `audio.module_status()`、`video.module_status()` 按真实产物判断（已编码的 .bk2、仍存在的已打包 NPK），`status.py` 只汇总。所有可能收费的调用（ElevenLabs、标记为收费的命令模板或 ComfyUI）在任何适配器运行前统一经过 `secrets.require_paid_ok()`：缺 `--confirm-paid` 拒绝；brief 里 `budget.paid=none` 时即使确认也拒绝；`cap` 时按 `costs.jsonl` 估算累计。
 
 工作台新增 `scripts/workbench/product.py`，提供 `/api/projects/<id>/product`（进度、需求、快照、导出、音频、视频）、`/media`（只限该工程 `design/<id>/audio|video` 下的文件）、`/sound`（只限 `sounds/char/*.ogg` 的原版条目）。`dash.js` 在工程页顶部异步加一节“制作内容”，不改原有布局和审核页。服务器仍只监听 127.0.0.1，POST 仍校验 Origin。
 

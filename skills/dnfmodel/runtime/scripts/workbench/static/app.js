@@ -54,10 +54,12 @@ async function openProject(pid, assetId, unitId, refresh = false) {
     $("unitSub").textContent = error.message;
     return;
   }
+  // An optional part that could not be read comes as an empty asset with a plain-Chinese "error"; the rest stays reviewable.
+  S.problems = S.data.assets.filter(a => a.error).map(a => a.error);
   S.data.assets = S.data.assets.filter(a => a.units.length);
   if (!S.data.assets.length) {
     $("unitTitle").textContent = "这个项目还没有可审核的内容";
-    $("unitSub").textContent = "先让 Codex 做完一组动作，再刷新。可以只看待机和跑步。";
+    $("unitSub").textContent = S.problems.length ? S.problems.join(" ") : "先让 Codex 做完一组动作，再刷新。可以只看待机和跑步。";
     $("assets").replaceChildren(); $("list").replaceChildren();
     return;
   }
@@ -70,7 +72,7 @@ async function openProject(pid, assetId, unitId, refresh = false) {
 function summary() {
   const all = S.data.issues;
   const n = s => all.filter(i => i.status === s).length;
-  $("summary").textContent = `待修 ${n("open")} · 待复核 ${n("fixed")} · 已复核 ${n("verified")}`;
+  $("summary").textContent = `待修 ${n("open")} · 待复核 ${n("fixed")} · 已复核 ${n("verified")}` + ((S.problems || []).length ? ` · ⚠ ${S.problems.join(" ")}` : "");
 }
 
 // ---------------------------------------------------------------- unit list

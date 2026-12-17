@@ -103,9 +103,21 @@
       "hint": "先选快速体验看效果，满意了随时可以追加，不用重来。",
       "recommend": "quick",
       "options": [
-        {"value": "quick", "label": "快速体验（推荐）", "detail": "角色设定，待机和跑步小样，在工作台和原版对比。"},
-        {"value": "full", "label": "完整角色", "detail": "全部动作、武器贴合、常用动作精修、NPK 打包和对比 GIF。"},
-        {"value": "deluxe", "label": "豪华定制", "detail": "完整角色，再加自定义武器、Buff、技能特效、觉醒插图与动画、配音和音效。"}
+        {"value": "quick", "label": "快速体验（推荐）", "detail": "先做角色设定和待机、跑步小样，在工作台和原版对比。看完再决定要不要做全套。"},
+        {"value": "full", "label": "完整角色", "detail": "同样先给你看待机和跑步小样，你确认后再做全部动作、武器贴合、NPK 打包和对比 GIF。"},
+        {"value": "deluxe", "label": "豪华定制", "detail": "完整角色，再加自定义武器、Buff、技能特效、觉醒插图与动画、配音和音效。同样先确认小样。"}
+      ]
+    },
+    {
+      "key": "scope.after_pilot", "stage": "scope", "type": "choice",
+      "when": {"scope.preset": "quick"},
+      "ask": "小样看完满意的话，要接着做全部动作吗？",
+      "hint": "玩家说“先做两组，满意后继续全部动作”就选 full：现在只画小样，确认后自动接着做全套，不用再问。",
+      "recommend": "ask",
+      "options": [
+        {"value": "ask", "label": "看完再决定（推荐）", "detail": "小样确认后再问你要不要做全套。"},
+        {"value": "full", "label": "满意就继续做全套", "detail": "小样确认后直接做全部动作、握点检查、NPK 和 GIF。"},
+        {"value": "stop", "label": "只要小样", "detail": "只做待机和跑步，不做全套。"}
       ]
     },
     {

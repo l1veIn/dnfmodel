@@ -15,6 +15,10 @@ dnfmodel workbench <ID> --no-browser --verify
 - 看到问题可以直接在聊天里说（“跑步第 3 帧左手不对”），也可以在页面上点帧、框出位置、写一句话提交问题单。
 - 首页（`/`）是工程列表，点进去能看到制作进度、需求记录、版本、配音试听和演出预览。
 
+## 玩家确认小样
+
+玩家看完说“可以”“满意”“继续”：`dnfmodel pilot <ID> approve --note "玩家原话"`。这两组动作冻结，之后的批次不会覆盖。接下来做什么看 `dnfmodel status <ID>` 的“下一步”（它按玩家在访谈里说的条件决定直接做全套还是先问）。
+
 ## 复查顺序
 
 先看播放，再挑要修的帧。顺序和每组的重点见 [motion-review.md](motion-review.md)。简要版：
@@ -46,7 +50,9 @@ dnfmodel issues <ID>                       读问题：动作、帧号、文件�
 dnfmodel issue-fix <ID> <单号> "改了什么"     改完标“已修待复核”
 ```
 
-复核通过或退回由玩家在工作台决定。工作台关掉、对话关掉，问题单都还在；下次 `dnfmodel resume <ID>` 会列出未处理的问题。
+复核通过或退回由玩家在工作台决定，你不要替玩家点通过。工作台关掉、对话关掉，问题单都还在；下次 `dnfmodel resume <ID>` 会列出待修和待复核的问题（动作、工作台帧号、说明）。有待复核的问题时，先请玩家复核那几帧（“叉腰待机第 10 帧已经改好了，请在工作台看一下”），**不要重画别的动作，也不要重复画小样**。
+
+修改用的出图同样走 `dnfmodel sheet plan <ID> --slots 9 --batch 修第10帧` → 出图 → `sheet import` → `sheet check`，见 [production.md](production.md)。
 
 ## 版本和回退
 

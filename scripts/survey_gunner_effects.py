@@ -1,18 +1,16 @@
 """Read-only survey of the gunner skill-effect packs: size, colors, blend hints and a thumbnail per pack.
 
-Effect IMGs are almost all V5 (DXT atlases), which dnf_resources.ImgArchive does not read.
-Layout from tools/vendor/ExtractorSharp (MIT), FifthHandler.cs. Never writes into the game folder.
+Effect IMGs are almost all V5 (DXT atlases). The IMG reader lives in dnf_img.py (shipped with the dnfmodel runtime);
+V5 and reader are re-exported here so older scripts that import them from this module keep working.
+Never writes into the game folder.
 """
 from __future__ import annotations
 
 import colorsys
-import io
 import json
 import re
-import struct
 import sys
 import time
-import zlib
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -22,95 +20,11 @@ from PIL import Image, ImageDraw
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from dnfmodel_env import WORK as ROOT  # noqa: E402
 from dnf_paths import GAME, require_game  # noqa: E402
-from dnf_resources import ImgArchive, read_npk  # noqa: E402
+from dnf_resources import ImgArchive, read_npk  # noqa: E402,F401  re-exported for older scripts
+from dnf_img import V5, reader  # noqa: E402,F401  re-exported for older scripts
 
 OUT = ROOT / "output" / "gunner_fx_survey"
 EXTRA = ("sprite_character_common_3rdrare_effect_gunner", "sprite_character_common_3th_awake_gunner")
-
-
-class V5:
-    """Frame table and DXT atlases of one V5 IMG."""
-
-    def __init__(self, data: bytes):
-        self.data = data
-        _, version, self.count = struct.unpack_from("<QII", data, 16)
-        if version != 5:
-            raise ValueError(f"not V5: {version}")
-        off = 32
-        table_count, _ = struct.unpack_from("<ii", data, off)
-        off += 8
-        palette = struct.unpack_from("<i", data, off)[0]
-        off += 4 + palette * 4
-        self.textures = []
-        for _ in range(table_count):
-            _, kind, _, length, full, w, h = struct.unpack_from("<7i", data, off)
-            off += 28
-            self.textures.append(dict(kind=kind, length=length, full=full, w=w, h=h))
-        self.frames = []
-        for i in range(self.count):
-            kind = struct.unpack_from("<i", data, off)[0]
-            off += 4
-            if kind == 17:
-                self.frames.append(dict(index=i, link=struct.unpack_from("<i", data, off)[0]))
-                off += 4
-                continue
-            comp, w, h, length, x, y, cw, ch = struct.unpack_from("<8i", data, off)
-            off += 32
-            frame = dict(index=i, kind=kind, comp=comp, w=w, h=h, length=length, x=x, y=y, cw=cw, ch=ch)
-            if kind < 17 and length != 0:
-                frame["inline"] = True
-            else:
-                _, tex, x0, y0, x1, y1, top = struct.unpack_from("<7i", data, off)
-                off += 28
-                frame.update(tex=tex, rect=(x0, y0, x1, y1), rotated=top != 0)
-            self.frames.append(frame)
-        for tex in self.textures:
-            tex["offset"] = off
-            off += tex["length"]
-        for frame in self.frames:
-            if frame.get("inline"):
-                frame["offset"] = off
-                off += frame["length"]
-        self._cache = {}
-
-    def _atlas(self, index):
-        if index not in self._cache:
-            tex = self.textures[index]
-            raw = zlib.decompress(self.data[tex["offset"]:tex["offset"] + tex["length"]])
-            self._cache[index] = Image.open(io.BytesIO(raw)).convert("RGBA")
-        return self._cache[index]
-
-    def resolve(self, index):
-        frame = self.frames[index]
-        seen = set()
-        while "link" in frame:
-            if frame["index"] in seen:
-                raise ValueError("cyclic link")
-            seen.add(frame["index"])
-            frame = self.frames[frame["link"]]
-        return frame
-
-    def image(self, index):
-        frame = self.resolve(index)
-        if frame["w"] <= 1 and frame["h"] <= 1:
-            return None
-        if frame.get("inline"):
-            raw = zlib.decompress(self.data[frame["offset"]:frame["offset"] + frame["length"]]) if frame["comp"] == 6 else self.data[frame["offset"]:frame["offset"] + frame["length"]]
-            if frame["kind"] == 16:
-                return Image.frombytes("RGBA", (frame["w"], frame["h"]), raw, "raw", "BGRA")
-            return None
-        crop = self._atlas(frame["tex"]).crop(frame["rect"])
-        return crop.transpose(Image.ROTATE_270) if frame["rotated"] else crop
-
-
-def reader(data, version):
-    if version == 5:
-        return V5(data)
-    img = ImgArchive(data)
-    for frame in img.frames:
-        if "link" not in frame:
-            frame["w"], frame["h"] = frame["width"], frame["height"]
-    return img
 
 
 def frame_size(img, version):

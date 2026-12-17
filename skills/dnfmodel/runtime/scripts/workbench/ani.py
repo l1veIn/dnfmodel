@@ -904,7 +904,7 @@ def _reader(package, path):
         raise ValueError("Package does not contain the referenced IMG")
     if not 0 < entry["length"] <= MAX_PAYLOAD:
         raise ValueError("IMG payload exceeds the 128 MiB per-request limit")
-    from survey_gunner_effects import reader
+    from dnf_img import reader
     with package.open("rb") as stream:
         stream.seek(entry["offset"])
         data = stream.read(entry["length"])
@@ -958,7 +958,7 @@ def _v5_atlas(archive, index):
 
 @lru_cache(maxsize=1)
 def _v5_type():
-    from survey_gunner_effects import V5
+    from dnf_img import V5
 
     class V5WithRawAtlas(V5):
         def _atlas(self, index):

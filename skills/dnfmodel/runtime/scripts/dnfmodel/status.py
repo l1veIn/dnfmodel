@@ -10,7 +10,10 @@ from pathlib import Path
 from . import brief as briefs
 from .common import env, last_activity, out_dir, patch_data, read_json, read_jsonl
 
-LABEL = {"done": "已完成", "in_progress": "进行中", "todo": "未开始", "skipped": "未选择", "blocked": "缺少条件", "check": "待检查"}
+LABEL = {"done": "已完成", "in_progress": "进行中", "todo": "未开始", "skipped": "未选择", "blocked": "缺少条件", "check": "待检查",
+         "waiting": "等小样确认"}
+AFTER_PILOT = ("full_motion", "weapon_fit", "npk_export", "showcase", "custom_weapon", "buff", "skill_fx", "awakening_art",
+               "awakening_video", "voice", "sfx")
 
 
 def _frames(out):
@@ -21,25 +24,9 @@ def _frames(out):
 
 
 def pilot_slots(design, data):
-    """Idle and run slots from the project's reference index, else its standing frames."""
-    index = env.MATERIALS / (data.get("materials") or f"{design}_source") / "pilot" / "index.json"
-    slots = []
-    try:
-        parts = read_json(index)
-        idle = next((p for p in parts if "待机" in p["action"]), None)
-        run = next((p for p in parts if re.search("跑|奔", p["action"])), None)
-        for part in (idle, run):
-            if part:
-                slots += part["slots"]
-    except (OSError, ValueError, KeyError, TypeError):
-        pass
-    if not slots and data.get("class") == "swordman" and data.get("frames") == 246:
-        slots = list(range(9, 13)) + list(range(151, 159))
-    if not slots:
-        standing = data.get("standing_frames")
-        if isinstance(standing, list) and len(standing) == 2:
-            slots = list(range(standing[0], standing[1] + 1))
-    return sorted(set(slots))
+    """The pilot's frame numbers: as recorded in production.json, else the idle and run groups that are most complete."""
+    from . import plan
+    return plan.pilot(design, data)["slots"]
 
 
 def _issues(design):
@@ -49,9 +36,12 @@ def _issues(design):
         rows = state["issues"]
     except Exception:  # noqa: BLE001 - a broken log must not hide the rest of the status
         rows = []
+    brief_rows = [dict(issue=i["issue"], unit=i.get("unit"), frames=i.get("frames", []), note=i.get("note", "")) for i in rows]
     return dict(open=[i["issue"] for i in rows if i["status"] == "open"],
                 fixed=[i["issue"] for i in rows if i["status"] == "fixed"],
-                verified=sum(1 for i in rows if i["status"] == "verified"))
+                verified=sum(1 for i in rows if i["status"] == "verified"),
+                open_rows=[b for b, i in zip(brief_rows, rows) if i["status"] == "open"],
+                fixed_rows=[b for b, i in zip(brief_rows, rows) if i["status"] == "fixed"])
 
 
 def _grip(out):
@@ -87,13 +77,18 @@ def project_status(row):
         enabled = ["base_design", "pilot", "full_motion", "weapon_fit", "npk_export", "showcase"]
     have = _frames(out)
     total = data.get("frames")
-    pilot = pilot_slots(design, data) if data else []
+    from . import plan as plans
+    pilot_info = plans.pilot(design, data) if data else dict(actions=[], slots=[], source="", recorded=False, approved=None)
+    pilot = pilot_info["slots"]
+    after = (brief and briefs.answer(brief, "scope.after_pilot")) or None
     grip = _grip(out)
     builds = _builds(row)
-    issues = _issues(design) if data else dict(open=[], fixed=[], verified=0)
+    issues = _issues(design) if data else dict(open=[], fixed=[], verified=0, open_rows=[], fixed_rows=[])
     mods = {}
 
     def put(module, status, detail):
+        if module in enabled and module in AFTER_PILOT and status == "todo" and data and not pilot_info["approved"] and pilot:
+            status, detail = "waiting", "玩家确认小样后开始。" + (detail or "")
         mods[module] = dict(status=status if module in enabled else ("skipped" if status != "done" else "done"), detail=detail)
 
     identity = (data.get("character") or {}).get("identity", "")
@@ -109,11 +104,14 @@ def project_status(row):
         put("pilot", "todo", "还没建立职业工程。")
     else:
         got = [s for s in pilot if s in have]
+        names = "、".join(pilot_info["actions"])
         if not pilot and total and len(have) >= total:
             put("pilot", "done", "动作已全部完成。")
+        elif pilot and len(got) == len(pilot):
+            put("pilot", "done", f"小样 {len(got)}/{len(pilot)} 帧（{names}），" +
+                ("玩家已确认。" if pilot_info["approved"] else "等玩家在工作台确认。"))
         else:
-          put("pilot", "done" if pilot and len(got) == len(pilot) else "in_progress" if got else "todo",
-              f"小样 {len(got)}/{len(pilot)} 帧。")
+            put("pilot", "in_progress" if got else "todo", f"小样 {len(got)}/{len(pilot)} 帧" + (f"（{names}）" if names else "") + "。")
     if total:
         put("full_motion", "done" if len(have) >= total else "in_progress" if len(have) > len(pilot) else "todo",
             f"已画 {len(have)}/{total} 帧。")
@@ -133,44 +131,73 @@ def project_status(row):
         put("npk_export", "todo", "动作补齐后打包。" if total and len(have) < total else "可以打包。" if total else "")
     gif = out / "preview" / "hero_compare.gif" if out else None
     put("showcase", "done" if gif and gif.exists() else "todo", "对比 GIF 已生成。" if gif and gif.exists() else "")
-    audio = read_json(env.DESIGN / design / "audio" / "manifest.json", {"items": []}).get("items", [])
-    for module, kinds in (("voice", ("voice",)), ("sfx", ("sfx",))):
-        mine = [a for a in audio if a.get("category") in kinds]
-        ready = [a for a in mine if a.get("processed")]
-        put(module, "done" if mine and len(ready) == len(mine) and any(a.get("built") for a in mine) else "in_progress" if mine else "todo",
-            f"已有 {len(mine)} 条，处理好 {len(ready)} 条。" if mine else "")
-    video = read_json(env.DESIGN / design / "video" / "manifest.json", {"items": []}).get("items", [])
-    buff_reg = read_json(env.DESIGN / design / "workbench" / "buff.json", {"assets": []}).get("assets", [])
-    for module, kinds in (("buff", ("buff",)), ("awakening_video", ("awakening", "cutin")), ("awakening_art", ("awakening_art",))):
-        mine = [v for v in video if v.get("kind") in kinds]
-        extra = len(buff_reg) if module == "buff" else 0
-        state = "done" if any(v.get("built") for v in mine) or extra else "in_progress" if mine else "todo"
-        put(module, state, f"{len(mine) + extra} 项素材。" if mine or extra else "")
+    for module, (state, detail) in _media(design).items():
+        put(module, state, detail)
     for module in ("custom_weapon", "skill_fx"):
         put(module, "todo", "")
     catalog = {m["id"]: m for m in briefs.module_catalog()}
     ordered = [dict(id=m, label=catalog[m]["label"], support=catalog[m]["support"], **mods[m],
                     status_text=LABEL[mods[m]["status"]]) for m in catalog if m in mods]
+    complete = plans.groups_complete(design, data) if data else []
+    pilot_view = dict(actions=pilot_info["actions"], slots=pilot, drawn=len([s for s in pilot if s in have]),
+                      recorded=pilot_info["recorded"], source=pilot_info["source"], approved=pilot_info["approved"],
+                      after=after or ("full" if "full_motion" in enabled else "ask"))
     return dict(id=row["id"], name=row.get("name"), character=row.get("character"), cls=row.get("class"), design=design,
-                stage={"interview": "访谈中"}.get(row.get("stage"), row.get("stage")) or ("制作中" if data else "访谈中" if brief else "仅登记"), frames=dict(done=len(have), total=total, pilot=len(pilot)),
-                issues=issues, grip=grip, builds=[dict(name=b["name"], built=b["built"], installed=b["installed"]) for b in builds[:5]],
-                modules=ordered, brief_pending=pending, last_activity=last_activity(row), next=next_step(ordered, issues, pending, data))
+                stage={"interview": "访谈中"}.get(row.get("stage"), row.get("stage")) or ("制作中" if data else "访谈中" if brief else "仅登记"),
+                frames=dict(done=len(have), total=total, pilot=len(pilot), pilot_drawn=pilot_view["drawn"], actions_complete=len(complete),
+                            actions_total=len(plans.clips(design)) if data else 0),
+                pilot=pilot_view, issues=issues, grip=grip,
+                builds=[dict(name=b["name"], built=b["built"], installed=b["installed"]) for b in builds[:5]],
+                modules=ordered, brief_pending=pending, last_activity=last_activity(row),
+                next=next_step(ordered, issues, pending, data, pilot_view, design))
 
 
-def next_step(mods, issues, pending, data):
+def _media(design):
+    """Audio and video module states from their own modules, which know which files are finished outputs."""
+    out = {}
+    for name in ("audio", "video"):
+        try:
+            from importlib import import_module
+            module = import_module(f".{name}", __package__)
+            fn = getattr(module, "module_status", None)
+            if fn:
+                out.update(fn(design))
+        except Exception as exc:  # noqa: BLE001 - a broken media manifest must not hide the character's status
+            out.setdefault("voice" if name == "audio" else "buff", ("blocked", f"读取{name}记录失败：{exc}"))
+    return out
+
+
+def _issue_where(i):
+    frames = "、".join(str(f + 1) for f in i.get("frames", [])[:6])
+    return f"#{i['issue']} {i.get('unit', '')}" + (f" 第 {frames} 帧" if frames else "")
+
+
+def next_step(mods, issues, pending, data, pilot=None, design=None):
     by = {m["id"]: m for m in mods}
+    pilot = pilot or {}
     if not data:
         return "继续需求访谈：dnfmodel brief next" if pending else "建立职业工程：dnfmodel new"
     if issues["open"]:
-        return f"处理工作台里的 {len(issues['open'])} 个待修问题：dnfmodel issues"
-    for module in ("base_design", "pilot"):
-        if by.get(module, {}).get("status") in ("todo", "in_progress"):
-            return f"完成{by[module]['label']}，再请玩家在工作台看小样。" + ("（其余需求可以在用到时再问。）" if pending else "")
+        where = "；".join(_issue_where(i) for i in issues.get("open_rows", [])[:3])
+        return f"处理工作台里的 {len(issues['open'])} 个待修问题（{where or 'dnfmodel issues'}），只改相关动作。"
     if issues["fixed"]:
-        return f"{len(issues['fixed'])} 个已修问题等玩家复核。"
+        where = "；".join(_issue_where(i) for i in issues.get("fixed_rows", [])[:3])
+        return f"{len(issues['fixed'])} 个问题已修，请玩家在工作台复核（{where or 'dnfmodel issues'}）。不要重画其他动作。"
+    if by.get("base_design", {}).get("status") in ("todo", "in_progress"):
+        return "完成角色设定（dnfmodel bible），再画小样。" + ("（其余需求可以在用到时再问。）" if pending else "")
+    if by.get("pilot", {}).get("status") in ("todo", "in_progress"):
+        names = "、".join(pilot.get("actions") or []) or "待机和跑步"
+        return (f"画小样：{names}，已画 {pilot.get('drawn', 0)}/{len(pilot.get('slots') or [])} 帧。"
+                "用 dnfmodel sheet plan 准备动作表，画好后 sheet import 放进工程，再请玩家在工作台看。")
+    if pilot.get("slots") and not pilot.get("approved"):
+        follow = {"full": "确认后直接接着做全部动作（玩家已同意）。", "stop": "玩家只要小样，确认后即可导出小样或结束。",
+                  "ask": "确认后问玩家要不要做全套。"}.get(pilot.get("after"), "")
+        return f"小样已画完，请玩家在工作台看待机和跑步并确认（确认后运行 dnfmodel pilot <工程> approve）。{follow}"
     for m in mods:
-        if m["status"] in ("todo", "in_progress", "check") and m["id"] not in ("custom_weapon", "skill_fx"):
+        if m["status"] in ("todo", "in_progress", "check", "waiting") and m["id"] not in ("custom_weapon", "skill_fx"):
             return f"下一步：{m['label']}。{m['detail']}"
+    if pilot.get("approved") and pilot.get("after") == "ask" and by.get("full_motion", {}).get("status") == "skipped":
+        return "小样已确认。问玩家要不要继续做全部动作（dnfmodel brief set <工程> scope.after_pilot=full）。"
     if pending:
         return "继续需求访谈：dnfmodel brief next"
     return "需要的内容都已完成。可以导出或追加新模块。"
@@ -180,7 +207,10 @@ def as_text(s):
     lines = [f"{s['name']}（{s['id']}）  {s['stage']}"]
     f = s["frames"]
     if f["total"]:
-        lines.append(f"动作帧 {f['done']}/{f['total']}，小样 {f['pilot']} 帧。")
+        p = s.get("pilot") or {}
+        lines.append(f"动作帧 {f['done']}/{f['total']}，完整动作 {f.get('actions_complete', 0)}/{f.get('actions_total', 0)} 组。"
+                     f"小样 {f.get('pilot_drawn', 0)}/{f['pilot']} 帧" + (f"（{'、'.join(p.get('actions') or [])}）" if p.get("actions") else "")
+                     + ("，玩家已确认。" if p.get("approved") else "。"))
     if s["issues"]["open"] or s["issues"]["fixed"]:
         lines.append(f"问题单：待修 {len(s['issues']['open'])}，已修待复核 {len(s['issues']['fixed'])}。")
     for m in s["modules"]:

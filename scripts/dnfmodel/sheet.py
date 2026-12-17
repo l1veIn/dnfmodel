@@ -1,0 +1,812 @@
+"""From one AI-drawn action sheet to frames in the project, the same way for every class and every character.
+
+The agent's session draws the art. This module does the repeatable, measurable part around it, so a new session does not have
+to write its own cutting and placing script each time:
+
+    sheet plan    original poses of the chosen frames as a reference board (plain, with grip dots, and a numbered key for the
+                  agent), and a generation prompt built from the visual bible, the style and each action's review notes.
+    sheet import  the generated sheet -> one figure per frame: background and fringe removal, near-transparent noise
+                  dropped, figures found even on irregular grids and different sizes, one scale per sheet from the original
+                  poses' visible heights, feet and silhouette registered to the original frame (or the fist onto the grip
+                  when the agent gives where the fist is), written to native_frames/ after a snapshot. Actions the player
+                  approved are never overwritten unless asked.
+    sheet check   per frame: visible height against the original and the rest of the batch, feet against the original
+                  ground line, stray pixels, and a board with the weapon on, zoomed at each grip, for the agent to LOOK at.
+
+What the eye decides (is that the fist, which hand is in front, is the pose right) stays with the agent: it can pass boxes,
+the reading order, a fist or foot point per frame and small corrections. Nothing here stretches limbs, warps a pose or copies
+the original character into a frame. A frame that does not fit is reported for redrawing, never forced.
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from .common import UserError, env, now, out_dir, patch_data, read_json, stamp, write_json
+from . import plan as plans
+
+CANVAS = 500
+VISIBLE = 128          # a pixel counts as part of the figure from this alpha on; fainter pixels are matting noise
+NOISE = 40             # below this alpha a generated pixel is dropped before anything else
+GRAY = (128, 128, 128)
+
+
+# ---------------------------------------------------------------- helpers
+
+
+def _design(pid):
+    from .common import resolve_project
+    row = resolve_project(pid)
+    design = row.get("current") or row["designs"][0]
+    data = patch_data(design)
+    if not data:
+        raise UserError(f"工程 {row['id']} 还没有建立职业工程（dnfmodel new）。")
+    return row, design, data
+
+
+def folder(design, batch=None):
+    base = env.DESIGN / design / "sheets"
+    return base / batch if batch else base
+
+
+def _reference_dir(design, data):
+    return env.MATERIALS / (data.get("materials") or f"{design}_source") / "reference_composite" / "frames"
+
+
+def original(design, data, slot):
+    """The original character at this frame in world coordinates (500x500), as prepared by `new`."""
+    path = _reference_dir(design, data) / f"{slot:04d}.png"
+    if not path.is_file():
+        raise UserError(f"缺原版参考帧 {path.name}。先运行 dnfmodel patch {design} composites 重新整理原版（需要游戏客户端）。")
+    return Image.open(path).convert("RGBA")
+
+
+def visible_box(alpha, threshold=VISIBLE):
+    """Bounding box of pixels that are really there; near-transparent noise is ignored."""
+    ys, xs = np.nonzero(np.asarray(alpha) >= threshold)
+    if not len(xs):
+        return None
+    return int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1
+
+
+def _feet_x(mask, box):
+    """Horizontal centre of the lowest fifth of the figure: where it stands."""
+    x0, y0, x1, y1 = box
+    band = mask[max(y0, y1 - max(3, (y1 - y0) // 5)):y1, x0:x1]
+    xs = np.nonzero(band.any(0))[0]
+    return x0 + (xs.min() + xs.max() + 1) / 2 if len(xs) else (x0 + x1) / 2
+
+
+def _grips(data, slot):
+    """Grip points of the original frame from patch.json review_frames: [[x, y], ...] (may be estimates)."""
+    meta = (data.get("review_frames") or {}).get(str(slot), {})
+    grip = meta.get("grip")
+    if not grip:
+        return [], bool(meta.get("no_grip"))
+    points = grip if isinstance(grip[0], (list, tuple)) else [grip]
+    return [list(map(int, p)) for p in points], False
+
+
+def _actions_of(design):
+    return plans.clips(design)
+
+
+def resolve_slots(design, data, actions=(), slots=()):
+    """Frame numbers for these action names and/or explicit numbers, in the order given. Defaults to the pilot."""
+    groups = _actions_of(design)
+    index = {p["action"]: p["slots"] for p in plans.reference_index(design, data) if p.get("action")}
+    out, names = [], []
+    for name in actions:
+        hit = groups.get(name) or index.get(name)
+        if not hit:
+            raise UserError(f"没有动作“{name}”。可选：" + "、".join(groups or index))
+        names.append(name)
+        out += [i for i in hit if i not in out]
+    out += [int(i) for i in slots if int(i) not in out]
+    if not out:
+        p = plans.pilot(design, data)
+        out, names = list(p["slots"]), list(p["actions"])
+    total = data.get("frames")
+    if total and any(not 0 <= i < total for i in out):
+        raise UserError(f"帧号要在 0–{total - 1} 之间。")
+    return out, names
+
+
+# ---------------------------------------------------------------- plan
+
+
+PROMPT = """# 动作表出图说明：{title}
+
+把下面这段连同两张图一起交给当前会话的出图能力。图 1：角色设定（{identity_source}）。图 2：`{pose_file}`（原版姿势，{cols} 列 × {rows} 行，共 {count} 格，从左到右、从上到下）。
+
+---
+
+A clean sprite animation sheet for a 2D side-view action game (Dungeon Fighter style).
+
+Image 1 is the only authority for the character: {identity}
+Keep the same face, hair, costume, colors and body proportions as Image 1 in every cell. {style}
+
+Image 2 shows {count} poses of a game sprite in a grid of {cols} columns and {rows} rows. It decides only the pose, never the
+costume. Redraw every cell with the character from Image 1, in the same cell, in the same order, at the same size:
+- Same head position and tilt, same torso lean, same facing (facing right unless the pose clearly faces left).
+- Each arm exactly as in that cell, shoulder to elbow to hand; each hand where the sprite's hand is. A magenta dot marks where a
+  closed bare fist goes (the game draws the weapon into that fist): put the centre of the fist on the dot. No weapon, no props.
+- Feet exactly where the sprite's feet are. Every cell shares one scale: the character is the same height in every cell
+  of this sheet, measured standing.
+- Long hair, scarves, sleeves and hems follow the motion: they trail behind and lag a little, never lead.
+{motion}
+Draw the whole figure in every cell with nothing cut off, and leave clear empty space between cells so no two figures touch.
+Background: one flat uniform color, RGB 128 128 128 (or real transparency), no gradient, no floor, no shadow, no grid lines,
+no frames, no numbers, no text, no effects. Clean pixel-art friendly shapes with clear dark outlines.
+
+---
+
+拿到图后保存为 PNG，然后运行：
+
+    dnfmodel sheet import {project} <图片路径> --batch {batch}
+
+如果模型改了格子顺序、漏格或多画了，先看 `{key_file}`（带帧号的对照），用 `--order` 或 `--boxes` 告诉工具每个人物对应哪一帧。
+"""
+
+
+def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pilot=None):
+    """Reference boards and the prompt for drawing these frames as one sheet."""
+    row, design, data = _design(pid)
+    chosen, names = resolve_slots(design, data, actions, slots)
+    pilot = plans.pilot(design, data)
+    is_pilot = not (actions or slots) or bool(record_pilot)
+    if is_pilot and (record_pilot or not pilot["recorded"]):
+        plans.set_pilot(design, names, () if names else chosen, source="agent")
+    batch = batch or ("pilot" if is_pilot else f"batch_{stamp()}")
+    target = folder(design, batch)
+    target.mkdir(parents=True, exist_ok=True)
+    frames = [original(design, data, i) for i in chosen]
+    boxes = [visible_box(f.getchannel("A")) for f in frames]
+    if any(b is None for b in boxes):
+        raise UserError("有原版帧是空的，先核对动作分段。")
+    left = min(b[0] for b in boxes) - 14
+    top = min(b[1] for b in boxes) - 14
+    right = max(b[2] for b in boxes) + 14
+    bottom = max(b[3] for b in boxes) + 14
+    cw, ch = right - left, bottom - top
+    cols = cols or min(4, len(chosen))
+    rows = (len(chosen) + cols - 1) // cols
+    zoom = zoom or max(2, min(6, int(1400 / (cols * cw))))
+    gap = max(24, cw // 3) * zoom // 2
+    width, height = cols * cw * zoom + (cols - 1) * gap, rows * ch * zoom + (rows - 1) * gap
+    boards = {k: Image.new("RGBA", (width, height), GRAY + (255,)) for k in ("pose", "pose_grip", "key")}
+    cells = []
+    for k, (slot, image) in enumerate(zip(chosen, frames)):
+        x, y = (k % cols) * (cw * zoom + gap), (k // cols) * (ch * zoom + gap)
+        crop = image.crop((left, top, right, bottom)).resize((cw * zoom, ch * zoom), Image.Resampling.NEAREST)
+        grips, _ = _grips(data, slot)
+        for name, board in boards.items():
+            board.alpha_composite(crop, (x, y))
+            draw = ImageDraw.Draw(board)
+            if name in ("pose_grip", "key"):
+                for gx, gy in grips:
+                    cx, cy = x + (gx - left) * zoom, y + (gy - top) * zoom
+                    r = max(3, zoom * 2)
+                    draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 0, 255, 255))
+            if name == "key":
+                draw.rectangle((x, y, x + cw * zoom - 1, y + ch * zoom - 1), outline=(255, 230, 120, 255))
+                draw.text((x + 4, y + 4), f"#{slot + 1} f{slot:04d}", fill=(255, 255, 255, 255))
+        cells.append(dict(slot=slot, cell=[x, y, x + cw * zoom, y + ch * zoom], grips=grips))
+    for name, board in boards.items():
+        board.convert("RGB").save(target / f"{name}.png")
+    anchor = None if is_pilot else _anchor_board(design, data, target / "anchor.png")
+    identity = (data.get("character") or {}).get("identity") or ""
+    if not identity or "TODO" in identity:
+        identity = "(write the character's look here from the visual bible before drawing)"
+    style = _style_line(design)
+    motion = _motion_lines(design, chosen)
+    refs = [p for p in (env.DESIGN / design).glob("front.*")]
+    prompt = PROMPT.format(title=f"{row['name']} · {'、'.join(names) or '指定帧'}", identity=identity, style=style, motion=motion,
+                           count=len(chosen), cols=cols, rows=rows, pose_file=env.rel(target / "pose_grip.png"),
+                           key_file=env.rel(target / "key.png"), project=row["id"], batch=batch,
+                           identity_source=env.rel(refs[0]) if refs else "玩家给的参考图或已确认的小样")
+    if anchor:
+        prompt = prompt.replace("Image 1 is the only authority for the character:",
+                                "Image 3 shows frames of this character the player already approved: match their size, palette, "
+                                "line weight and pixel density exactly. Image 1 is the authority for the character:")
+        prompt = prompt.replace("拿到图后保存为 PNG", f"另附图 3：`{env.rel(anchor)}`（玩家确认过的小样帧，保证跨批次一致）。\n\n拿到图后保存为 PNG")
+    (target / "prompt.md").write_text(prompt, "utf-8", newline="\n")
+    record = dict(schema=1, batch=batch, actions=names, slots=chosen, cols=cols, rows=rows, zoom=zoom, cell=[cw, ch],
+                  world_window=[left, top, right, bottom], cells=cells, created=now(), pilot=is_pilot)
+    write_json(target / "batch.json", record)
+    return dict(batch=batch, folder=env.rel(target), slots=chosen, actions=names, pose=env.rel(target / "pose_grip.png"),
+                anchor=env.rel(anchor) if anchor else None,
+                pose_plain=env.rel(target / "pose.png"), key=env.rel(target / "key.png"), prompt=env.rel(target / "prompt.md"),
+                pilot=is_pilot)
+
+
+def _anchor_board(design, data, path, limit=6):
+    """The player's approved frames side by side on gray, as the style anchor for later sheets. None before approval."""
+    approved = plans.load(design).get("approved_actions") or {}
+    groups = plans.clips(design)
+    native = out_dir(design, data) / "native_frames"
+    slots = [s for name in approved for s in groups.get(name, []) if (native / f"{s:04d}.png").is_file()]
+    if not slots:
+        return None
+    step = max(1, len(slots) // limit)
+    images = [Image.open(native / f"{s:04d}.png").convert("RGBA") for s in slots[::step][:limit]]
+    boxes = [visible_box(im.getchannel("A")) for im in images]
+    boxes = [b for b in boxes if b]
+    if not boxes:
+        return None
+    left, top = min(b[0] for b in boxes) - 8, min(b[1] for b in boxes) - 8
+    right, bottom = max(b[2] for b in boxes) + 8, max(b[3] for b in boxes) + 8
+    zoom = 3
+    w, h = (right - left) * zoom, (bottom - top) * zoom
+    board = Image.new("RGBA", (w * len(images), h), GRAY + (255,))
+    for k, im in enumerate(images):
+        board.alpha_composite(im.crop((left, top, right, bottom)).resize((w, h), Image.Resampling.NEAREST), (k * w, 0))
+    board.convert("RGB").save(path)
+    return path
+
+
+def _style_line(design):
+    from . import brief as briefs
+    try:
+        data = briefs.load(design)
+    except UserError:
+        return "Style: Dungeon Fighter-like pixel sprite, readable at small size."
+    preset = briefs.answer(data, "style.preset") or "dnf_pixel"
+    notes = briefs.answer(data, "style.notes")
+    words = {"dnf_pixel": "Style: Dungeon Fighter-like pixel sprite, limited palette, crisp dark outlines, readable at small size.",
+             "faithful": "Style: as close to Image 1's own rendering as a small sprite allows, crisp outlines.",
+             "anime_pixel": "Style: fine anime pixel art, bright colors, clean thin outlines.",
+             "chibi": "Style: chibi proportions as in Image 1, keep them identical in every cell.",
+             "custom": "Style: as described by the player below."}.get(preset, "")
+    return words + (f" Player's notes: {notes}." if notes and notes != "none" else "")
+
+
+def _motion_lines(design, slots):
+    """One line per action in this sheet: what the player will look at in it (from the shared review priorities)."""
+    try:
+        sys.path.insert(0, str(env.KIT_SCRIPTS))
+        from kit.motion import review_for
+    except Exception:  # noqa: BLE001 - only wording
+        return ""
+    lines = []
+    for name, frames in _actions_of(design).items():
+        mine = [i for i in frames if i in slots]
+        if mine:
+            r = review_for(name)
+            lines.append(f"- Cells of '{name}' (frames {mine[0] + 1}-{mine[-1] + 1}): {_HINTS_EN.get(r['tier'], '')}")
+    return "\n".join(lines)
+
+
+_HINTS_EN = {
+    "core": "seen all the time: same face, same height, steady shoulders and feet, natural looping cloth and hair, and for a walk "
+            "the free arm swings against the leg on the same side.",
+    "standard": "a clean start and end pose, the whole figure readable, hands on the dots.",
+    "fast": "a quick move seen for an instant: keep the figure complete and the fist on the dot; small proportion drift is fine.",
+}
+
+
+# ---------------------------------------------------------------- import: matting and figures
+
+
+def _load_sheet(path, background="auto"):
+    """RGBA float arrays (premultiplied colour, alpha 0..1) with the background removed and matting noise dropped."""
+    image = Image.open(path)
+    rgba = np.asarray(image.convert("RGBA"), np.float32) / 255
+    alpha = rgba[..., 3].copy()
+    rgb = rgba[..., :3].copy()
+    transparent = (alpha < 0.06).mean() > 0.05
+    info = dict(size=list(image.size), background="transparent" if transparent else None)
+    if background == "auto":
+        background = "transparent" if transparent else "flat"
+    if background != "transparent":
+        if background == "flat":
+            border = np.concatenate([rgb[:6].reshape(-1, 3), rgb[-6:].reshape(-1, 3), rgb[:, :6].reshape(-1, 3), rgb[:, -6:].reshape(-1, 3)])
+            key = np.median(border, 0)
+        else:
+            text = background.lstrip("#")
+            key = np.array([int(text[i:i + 2], 16) for i in (0, 2, 4)], np.float32) / 255
+        distance = np.abs(rgb - key).max(2)
+        soft = np.clip((distance - 0.05) / 0.10, 0, 1)
+        alpha = np.minimum(alpha, soft)
+        # Unmix the key colour from soft edge pixels so no grey or green halo survives.
+        a = np.maximum(alpha, 1e-3)[..., None]
+        rgb = np.clip((rgb - (1 - a) * key) / a, 0, 1)
+        info["background"] = "#%02x%02x%02x" % tuple(int(round(v * 255)) for v in key)
+    noise = (alpha > 0) & (alpha < NOISE / 255)
+    info["noise_pixels_dropped"] = int(noise.sum())
+    alpha[alpha < NOISE / 255] = 0
+    fringe = _fringe(rgb, alpha)
+    info["fringe_pixels_dropped"] = int(fringe.sum())
+    alpha[fringe] = 0
+    return rgb, alpha, info
+
+
+def _fringe(rgb, alpha):
+    """A matting halo: vivid pixels of one hue along the figure's outer edge that the inside of the figure never uses.
+
+    AI matting often leaves a red, magenta or green rim (the colour of the background it was cut from). It sits on the
+    outermost two or three pixels and its hue is absent from the costume, so a hue the costume does use is never touched.
+    """
+    from scipy import ndimage
+    mask = alpha >= 0.16
+    if mask.sum() < 200:
+        return np.zeros_like(mask)
+    inner = ndimage.binary_erosion(mask, iterations=3)
+    edge = mask & ~inner
+    mx, mn = rgb.max(2), rgb.min(2)
+    sat = (mx - mn) / np.maximum(mx, 1e-3)
+    d = np.maximum(mx - mn, 1e-6)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    hue = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    vivid = (sat > 0.55) & (mx > 0.4)
+    candidates = edge & vivid
+    if candidates.sum() < max(30, 0.003 * edge.sum()):
+        return np.zeros_like(mask)
+    bins = (hue // 15).astype(int) % 24
+    hist = np.bincount(bins[candidates], minlength=24)
+    top = int(hist.argmax())
+    band = [(top + k) % 24 for k in (-1, 0, 1)]
+    in_band = np.isin(bins, band)
+    if hist[band].sum() < 0.4 * candidates.sum():
+        return np.zeros_like(mask)
+    solid = inner & (alpha >= 0.9)  # a halo is half transparent even where it fills a gap between limbs
+    costume = (solid & in_band & vivid).sum() / max(solid.sum(), 1)
+    if costume > 0.004:  # the costume itself uses this colour: never erase it
+        return np.zeros_like(mask)
+    return edge & in_band & (sat > 0.4)
+
+
+def _components(mask, link):
+    from scipy import ndimage
+    grown = ndimage.binary_dilation(mask, iterations=link) if link else mask
+    labels, count = ndimage.label(grown, structure=np.ones((3, 3)))
+    labels = labels * mask
+    boxes = ndimage.find_objects(labels)
+    rows = []
+    for k, sl in enumerate(boxes, 1):
+        if sl is None:
+            continue
+        area = int((labels[sl] == k).sum())
+        if area:
+            rows.append(dict(box=[sl[1].start, sl[0].start, sl[1].stop, sl[0].stop], area=area))
+    return rows
+
+
+def _gap(a, b):
+    dx = max(0, max(a[0], b[0]) - min(a[2], b[2]))
+    dy = max(0, max(a[1], b[1]) - min(a[3], b[3]))
+    return max(dx, dy)
+
+
+def find_figures(alpha, expected, link=None):
+    """Boxes of the figures on a sheet in reading order (rows top to bottom, left to right). Irregular grids are fine."""
+    h, w = alpha.shape
+    mask = alpha >= VISIBLE / 255
+    link = link if link is not None else max(3, int(round(0.008 * max(h, w))))
+    rows = _components(mask, link)
+    if not rows:
+        raise UserError("图里没有找到人物。检查背景是否纯色或透明。")
+    big = max(r["area"] for r in rows)
+    rows = [r for r in rows if r["area"] >= 0.02 * big]  # specks and stray strokes
+    # Detached pieces (a hair strand, a ribbon) join the nearest figure while there are more pieces than frames.
+    while len(rows) > expected:
+        rows.sort(key=lambda r: r["area"])
+        small = rows.pop(0)
+        target = min(rows, key=lambda r: _gap(r["box"], small["box"]))
+        if _gap(target["box"], small["box"]) > 6 * link and small["area"] > 0.25 * big:
+            rows.append(small)
+            break
+        b = target["box"]
+        target["box"] = [min(b[0], small["box"][0]), min(b[1], small["box"][1]), max(b[2], small["box"][2]), max(b[3], small["box"][3])]
+        target["area"] += small["area"]
+    rows.sort(key=lambda r: (r["box"][1] + r["box"][3]) / 2)
+    heights = sorted(r["box"][3] - r["box"][1] for r in rows)
+    median_h = heights[len(heights) // 2]
+    lines, current = [], []
+    for r in rows:
+        cy = (r["box"][1] + r["box"][3]) / 2
+        if current and cy - np.mean([(c["box"][1] + c["box"][3]) / 2 for c in current]) > 0.5 * median_h:
+            lines.append(current)
+            current = []
+        current.append(r)
+    lines.append(current)
+    ordered = [r for line in lines for r in sorted(line, key=lambda r: r["box"][0])]
+    return [r["box"] for r in ordered], len(lines)
+
+
+def _segments_board(rgb, alpha, boxes, slots, path, problems=()):
+    h, w = alpha.shape
+    show = np.dstack([rgb, alpha])
+    base = Image.new("RGBA", (w, h), (60, 66, 80, 255))
+    base.alpha_composite(Image.fromarray((show * 255).astype(np.uint8), "RGBA"))
+    draw = ImageDraw.Draw(base)
+    for k, box in enumerate(boxes):
+        bad = k in problems
+        draw.rectangle(box, outline=(255, 80, 80, 255) if bad else (255, 230, 120, 255), width=3)
+        label = f"{k + 1}: #{slots[k] + 1}" if k < len(slots) else f"{k + 1}: ?"
+        draw.rectangle((box[0], box[1], box[0] + 8 * len(label) + 6, box[1] + 14), fill=(0, 0, 0, 200))
+        draw.text((box[0] + 3, box[1] + 1), label, fill=(255, 255, 255, 255))
+    scale = min(1.0, 1600 / max(w, h))
+    if scale < 1:
+        base = base.resize((int(w * scale), int(h * scale)), Image.Resampling.LANCZOS)
+    base.convert("RGB").save(path)
+
+
+# ---------------------------------------------------------------- import: one figure to one frame
+
+
+def _downscale(rgb, alpha, scale, line_keep=0.35):
+    """Premultiplied box downscale that keeps thin dark lines, then hard alpha and no specks: a crisp sprite."""
+    from scipy import ndimage
+    h, w = alpha.shape
+    size = (max(1, int(round(w * scale))), max(1, int(round(h * scale))))
+    pre = np.dstack([rgb * alpha[..., None], alpha]).astype(np.float32)
+    small = np.stack([np.asarray(Image.fromarray(pre[..., c], "F").resize(size, Image.Resampling.BOX)) for c in range(4)], 2)
+    a = small[..., 3]
+    color = np.clip(small[..., :3] / np.maximum(a, 1e-4)[..., None], 0, 1)
+    cell = max(1, int(round(1 / scale)))
+    lum = np.where(alpha > 0.5, rgb.mean(2), 1.0).astype(np.float32)
+    dark = ndimage.minimum_filter(lum, size=cell)
+    small_dark = np.asarray(Image.fromarray(dark, "F").resize(size, Image.Resampling.BOX))
+    current = color.mean(2)
+    pull = np.clip(current - small_dark, 0, 1) * line_keep
+    color = np.clip(color * (1 - pull / np.maximum(current, 1e-3))[..., None], 0, 1)
+    solid = a >= 0.5
+    labels, count = ndimage.label(solid, structure=np.ones((3, 3)))
+    removed = 0
+    if count > 1:
+        sizes = np.bincount(labels.ravel())
+        sizes[0] = 0
+        main = sizes.argmax()
+        near = ndimage.binary_dilation(labels == main, iterations=2)
+        keep_ids = set(np.unique(labels[near])) | {i for i in range(1, count + 1) if sizes[i] >= 12}
+        keep = np.isin(labels, list(keep_ids - {0}))
+        removed = int((solid & ~keep).sum())
+        solid &= keep
+    out = np.zeros((size[1], size[0], 4), np.uint8)
+    out[..., :3] = (color * 255).round().astype(np.uint8)
+    out[..., 3] = solid * 255
+    return Image.fromarray(out, "RGBA"), removed
+
+
+def _place(sprite, origin_mask, feet, search=(14, 3)):
+    """Offset of the sprite on the 500x500 canvas: feet on the original's ground line and feet centre, then a small search
+    for the best silhouette overlap with the original pose. Returns (x, y, overlap)."""
+    alpha = np.asarray(sprite.getchannel("A")) >= VISIBLE
+    box = visible_box(sprite.getchannel("A"))
+    if box is None:
+        raise UserError("这一格切出来是空的。")
+    ox, oy = feet
+    fx = _feet_x(alpha, box)
+    base_x, base_y = int(round(ox - fx)), int(round(oy - box[3]))
+    best = (-1.0, base_x, base_y)
+    h, w = alpha.shape
+    total = alpha.sum() + origin_mask.sum()
+    for dy in range(-search[1], search[1] + 1):
+        for dx in range(-search[0], search[0] + 1):
+            x, y = base_x + dx, base_y + dy
+            x0, y0, x1, y1 = max(0, x), max(0, y), min(CANVAS, x + w), min(CANVAS, y + h)
+            if x0 >= x1 or y0 >= y1:
+                continue
+            inter = (alpha[y0 - y:y1 - y, x0 - x:x1 - x] & origin_mask[y0:y1, x0:x1]).sum()
+            iou = inter / max(total - inter, 1)
+            score = iou - 0.012 * abs(dy) - 0.001 * abs(dx)
+            if score > best[0]:
+                best = (score, x, y)
+    _, x, y = best
+    inter = 0
+    x0, y0, x1, y1 = max(0, x), max(0, y), min(CANVAS, x + w), min(CANVAS, y + h)
+    if x0 < x1 and y0 < y1:
+        inter = (alpha[y0 - y:y1 - y, x0 - x:x1 - x] & origin_mask[y0:y1, x0:x1]).sum()
+    return x, y, float(inter / max(total - inter, 1))
+
+
+def _load_overrides(value):
+    if not value:
+        return {}
+    path = Path(value)
+    data = json.loads(path.read_text("utf-8")) if path.is_file() else json.loads(value)
+    return {int(k): v for k, v in data.items()}
+
+
+def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, background="auto", scale=None, align="auto",
+                 replace_approved=False, dry_run=False, link=None):
+    """Cut the generated sheet into this batch's frames and write them. Returns the per-frame report."""
+    row, design, data = _design(pid)
+    image = Path(image)
+    if not image.is_file():
+        raise UserError(f"找不到图片 {image}。")
+    if batch and (folder(design, batch) / "batch.json").is_file():
+        record = read_json(folder(design, batch) / "batch.json")
+        slots = list(record["slots"])
+    else:
+        record = None
+        slots = plans.pilot(design, data)["slots"]
+        batch = batch or "pilot"
+    if order:
+        slots = [int(x) for x in str(order).replace("，", ",").split(",") if x.strip()] if isinstance(order, str) else list(order)
+    if not slots:
+        raise UserError("不知道这张图对应哪些帧。先运行 dnfmodel sheet plan，或用 --order 列出帧号（文件序号）。")
+    target = folder(design, batch)
+    target.mkdir(parents=True, exist_ok=True)
+    rgb, alpha, info = _load_sheet(image, background)
+    manual = json.loads(Path(boxes).read_text("utf-8")) if boxes and Path(str(boxes)).is_file() else (json.loads(boxes) if boxes else None)
+    if manual:
+        found = [list(map(int, b)) for b in manual]
+        line_count = None
+    else:
+        found, line_count = find_figures(alpha, len(slots), link)
+    if len(found) != len(slots):
+        board = target / "segments.png"
+        _segments_board(rgb, alpha, found, slots, board)
+        raise UserError(f"图里找到 {len(found)} 个人物，这批要 {len(slots)} 帧。看 {env.rel(board)}：人物粘在一起时用 --boxes 给出每格的框，"
+                        "漏画或多画时重出这张图，或用 --order 只导入画好的那几帧。")
+    overrides = _load_overrides(anchors)
+    protected = plans.protected_slots(design)
+    blocked = [s for s in slots if s in protected]
+    if blocked and not replace_approved and not dry_run:
+        names = sorted({protected[s] for s in blocked})
+        raise UserError(f"{'、'.join(names)} 已经由玩家确认，这次导入会覆盖第 {', '.join(str(s + 1) for s in blocked[:8])} 帧。"
+                        "只有玩家要求重画时才加 --replace-approved；只改别的帧请用 --order 去掉这些帧。")
+    # Per-frame measurements of the figure on the sheet and the original pose.
+    rows = []
+    for k, (slot, box) in enumerate(zip(slots, found)):
+        x0, y0, x1, y1 = box
+        a = alpha[y0:y1, x0:x1].copy()
+        # A neighbouring figure reaching into this box is not part of this frame.
+        from scipy import ndimage
+        labels, count = ndimage.label(a >= VISIBLE / 255, structure=np.ones((3, 3)))
+        if count > 1:
+            sizes = np.bincount(labels.ravel())
+            sizes[0] = 0
+            main = sizes.argmax()
+            near = ndimage.binary_dilation(labels == main, iterations=max(3, int(0.03 * max(a.shape))))
+            keep = np.isin(labels, list(set(np.unique(labels[near])) - {0}))
+            a[~ndimage.binary_dilation(keep, iterations=2)] = 0
+        vb = visible_box(a * 255)
+        if vb is None:
+            raise UserError(f"第 {k + 1} 格是空的。")
+        src = original(design, data, slot)
+        ob = visible_box(src.getchannel("A"))
+        if ob is None:
+            raise UserError(f"原版第 {slot + 1} 帧是空的，这一帧不该出现在动作表里。")
+        rows.append(dict(slot=slot, box=box, crop_alpha=a, height=vb[3] - vb[1], original_box=ob, original=src,
+                         ratio=(ob[3] - ob[1]) / max(1, vb[3] - vb[1])))
+    factor = float(plans.load(design).get("height_factor", 1.0))
+    ratios = sorted(r["ratio"] for r in rows)
+    sheet_scale = float(scale) if scale else float(np.median(ratios)) * factor
+    notes = []
+    if align == "grip-feet":
+        # One scale for the whole sheet from fist-to-ground distances, so the fists reach the grips with the feet on the
+        # ground. Bounded: a bigger difference means the arms are drawn wrong and must be redrawn, not scaled away.
+        solved = []
+        for r in rows:
+            o = overrides.get(r["slot"], {})
+            grips, _ = _grips(data, r["slot"])
+            if o.get("hand") and grips:
+                vb = visible_box(r["crop_alpha"] * 255)
+                reach = (r["box"][1] + vb[3]) - o["hand"][1]
+                if reach > 0:
+                    solved.append((r["original_box"][3] - grips[int(o.get("grip", 0))][1]) / reach)
+        if not solved:
+            raise UserError("--align grip-feet 需要在 --anchors 里给出拳头位置（图片像素坐标）。")
+        want = float(np.median(solved))
+        limit = 0.08
+        bounded = min(max(want, sheet_scale * (1 - limit)), sheet_scale * (1 + limit))
+        if bounded != want:
+            notes.append(f"拳头到脚底的距离要求缩放 {round(want / sheet_scale * 100)}%，超出 ±8%，已限制在 {round(bounded / sheet_scale * 100)}%。"
+                         "手臂和原版差得太多，应该重画手臂。")
+        else:
+            notes.append(f"按拳头和脚底统一缩放为身高匹配值的 {round(want / sheet_scale * 100)}%。")
+        sheet_scale = bounded
+    report, frames = [], []
+    for k, r in enumerate(rows):
+        slot = r["slot"]
+        o = overrides.get(slot, {})
+        x0, y0, x1, y1 = r["box"]
+        s = sheet_scale * float(o.get("scale", 1.0))
+        if abs(s / sheet_scale - 1) > 0.10:
+            raise UserError(f"第 {slot + 1} 帧的 scale 修正超过 10%。比例差这么多应该重画这一帧，而不是缩放。")
+        sprite, specks = _downscale(rgb[y0:y1, x0:x1], r["crop_alpha"], s)
+        o_alpha = np.asarray(r["original"].getchannel("A")) >= VISIBLE
+        ob = r["original_box"]
+        feet = (_feet_x(o_alpha, ob), ob[3])
+        grips, no_grip = _grips(data, slot)
+        mode = o.get("align") or (align if align != "auto" else ("grip" if o.get("hand") and grips else "fit"))
+        if mode == "grip-feet":
+            mode = "grip" if o.get("hand") and grips else "fit"
+        if mode == "grip":
+            if not (o.get("hand") and grips):
+                raise UserError(f"第 {slot + 1} 帧要按握点对齐，需要在 --anchors 里给出这一格拳头的位置（图片像素坐标）。")
+            hx, hy = o["hand"]
+            gx, gy = grips[int(o.get("grip", 0))]
+            px, py = int(round(gx - (hx - x0) * s)), int(round(gy - (hy - y0) * s))
+            overlap = None
+        elif mode == "feet":
+            sb = visible_box(sprite.getchannel("A"))
+            fx = _feet_x(np.asarray(sprite.getchannel("A")) >= VISIBLE, sb)
+            px, py, overlap = int(round(feet[0] - fx)), int(round(feet[1] - sb[3])), None
+        else:
+            px, py, overlap = _place(sprite, o_alpha, feet)
+        px += int(o.get("dx", 0))
+        py += int(o.get("dy", 0))
+        world = Image.new("RGBA", (CANVAS, CANVAS))
+        _paste_clipped(world, sprite, px, py)
+        nb = visible_box(world.getchannel("A"))
+        if nb is None:
+            raise UserError(f"第 {slot + 1} 帧放到画布外面去了，检查 --anchors 的偏移。")
+        flags = []
+        rel = (nb[3] - nb[1]) / max(1, ob[3] - ob[1])
+        if abs(r["ratio"] / np.median(ratios) - 1) > 0.12:
+            flags.append(f"高度和本批其他帧差 {round((np.median(ratios) / r['ratio'] - 1) * 100)}%：姿势或比例可能不对，看图决定是否重画")
+        foot_delta = nb[3] - ob[3]
+        if abs(foot_delta) > 4:
+            flags.append(f"脚底比原版{'低' if foot_delta > 0 else '高'} {abs(foot_delta)} px")
+        if nb[0] <= 0 or nb[1] <= 0 or nb[2] >= CANVAS or nb[3] >= CANVAS:
+            flags.append("人物碰到画布边缘，可能被裁切")
+        if mode == "grip" and abs(foot_delta) > 6:
+            flags.append("按握点对齐后脚底偏离：手臂长度和原版不同，应局部重画手臂，不要拉伸")
+        frames.append((slot, world))
+        report.append(dict(slot=slot, frame=slot + 1, sheet_box=r["box"], scale=round(s, 4), offset=[px, py], align=mode,
+                           height_vs_original=round(rel, 3), foot_delta=int(foot_delta), overlap=None if overlap is None else round(overlap, 3),
+                           grips=grips, no_grip=no_grip, specks_removed=specks, flags=flags))
+    result = dict(project=row["id"], design=design, batch=batch, image=str(image), sheet=info, sheet_scale=round(sheet_scale, 4),
+                  height_factor=factor, frames=report, dry_run=dry_run, notes=notes,
+                  flagged=[f["frame"] for f in report if f["flags"]])
+    seg = target / "segments.png"
+    _segments_board(rgb, alpha, found, slots, seg, [k for k, f in enumerate(report) if f["flags"]])
+    result["segments"] = env.rel(seg)
+    if dry_run:
+        preview = target / "dry_run"
+        preview.mkdir(exist_ok=True)
+        for slot, world in frames:
+            world.save(preview / f"{slot:04d}.png")
+        result["preview_folder"] = env.rel(preview)
+        result["check"] = check(pid, [s for s, _ in frames], batch=batch, frames_dir=preview)["board"]
+        return result
+    from . import history
+    snap = history.snapshot(row["id"], f"导入前_{batch}", quiet=True)
+    native = out_dir(design, data) / "native_frames"
+    native.mkdir(parents=True, exist_ok=True)
+    kept = target / "sources"
+    kept.mkdir(exist_ok=True)
+    source_copy = kept / f"{stamp()}_{image.name}"
+    shutil.copy2(image, source_copy)
+    for slot, world in frames:
+        world.save(native / f"{slot:04d}.png")
+    result.update(snapshot_before=snap["name"], source_copy=env.rel(source_copy))
+    record_path = target / "placement.json"
+    history_rows = read_json(record_path, {"imports": []}) if record_path.is_file() else {"imports": []}
+    history_rows["imports"].append(dict({k: v for k, v in result.items() if k != "frames"}, t=now(),
+                                        frames=[{k: v for k, v in f.items()} for f in report]))
+    write_json(record_path, history_rows)
+    result["check"] = check(pid, [s for s, _ in frames], batch=batch)["board"]
+    return result
+
+
+def _paste_clipped(world, sprite, x, y):
+    """Paste even when part of the sprite falls outside the canvas (that part is lost and reported)."""
+    x0, y0 = max(0, -x), max(0, -y)
+    x1, y1 = min(sprite.width, CANVAS - x), min(sprite.height, CANVAS - y)
+    if x0 < x1 and y0 < y1:
+        world.alpha_composite(sprite.crop((x0, y0, x1, y1)), (x + x0, y + y0))
+
+
+# ---------------------------------------------------------------- check
+
+
+def _armed(design):
+    """A function adding the project's default weapon to a frame, or None without a game client."""
+    try:
+        os.environ["PATCH_ID"] = design
+        for p in (str(env.KIT_SCRIPTS), str(env.HERE)):
+            if p not in sys.path:
+                sys.path.insert(0, p)
+        from kit import source
+        from kit.config import P
+        from workbench.character_preview import load
+        overlay = load(design, env.WORK, P, source)
+        return (lambda image, slot, side="new": overlay.compose(image, slot, side, overlay.default)), None
+    except SystemExit as exc:
+        return None, str(exc)
+    except Exception as exc:  # noqa: BLE001 - the board is still useful without the weapon
+        return None, f"{type(exc).__name__}: {exc}"
+
+
+def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
+    """Measure drawn frames against the original and each other, and draw a board to look at. Writes nothing else."""
+    row, design, data = _design(pid)
+    native = Path(frames_dir) if frames_dir else out_dir(design, data) / "native_frames"
+    have = sorted(int(p.stem) for p in native.glob("[0-9][0-9][0-9][0-9].png")) if native.is_dir() else []
+    slots = [s for s in (slots or have) if s in have]
+    missing = [s for s in (slots or []) if s not in have]
+    if not slots:
+        raise UserError("还没有画好的帧可以检查。")
+    armed, why = _armed(design)
+    rows, cells = [], []
+    groups = {s: name for name, frames in plans.clips(design).items() for s in frames}
+    for slot in slots:
+        new = Image.open(native / f"{slot:04d}.png").convert("RGBA")
+        old = original(design, data, slot)
+        a = np.asarray(new.getchannel("A"))
+        nb, ob = visible_box(a), visible_box(old.getchannel("A"))
+        faint = int(((a > 0) & (a < VISIBLE)).sum())
+        loose = visible_box(a, 1)
+        flags = []
+        if nb is None:
+            rows.append(dict(slot=slot, frame=slot + 1, flags=["空帧"]))
+            continue
+        ratio = (nb[3] - nb[1]) / max(1, ob[3] - ob[1])
+        if faint:
+            flags.append(f"{faint} 个半透明杂点（{'会把轮廓高度量大' if loose and (loose[3] - loose[1]) > (nb[3] - nb[1]) + 4 else '不影响轮廓'}）")
+        foot = nb[3] - ob[3]
+        if abs(foot) > 4:
+            flags.append(f"脚底比原版{'低' if foot > 0 else '高'} {abs(foot)} px")
+        if nb[0] <= 0 or nb[1] <= 0 or nb[2] >= CANVAS or nb[3] >= CANVAS:
+            flags.append("碰到画布边缘")
+        grips, no_grip = _grips(data, slot)
+        rows.append(dict(slot=slot, frame=slot + 1, action=groups.get(slot), height_vs_original=round(ratio, 3), foot_delta=int(foot),
+                         faint_pixels=faint, grips=grips, flags=flags))
+        cells.append((slot, old, new, grips))
+    # Height consistency within each action and across the batch.
+    ratios = [r["height_vs_original"] for r in rows if "height_vs_original" in r]
+    if ratios:
+        mid = float(np.median(ratios))
+        for r in rows:
+            if "height_vs_original" in r and abs(r["height_vs_original"] / mid - 1) > 0.10:
+                r["flags"].append(f"身高比本批中位数{'高' if r['height_vs_original'] > mid else '矮'} {abs(round((r['height_vs_original'] / mid - 1) * 100))}%")
+    board = _check_board(design, data, cells, armed, batch, board_name)
+    return dict(project=row["id"], batch=batch, board=env.rel(board), weapon=None if armed is None else "default",
+                weapon_note=why, frames=rows, missing=missing, flagged=[r["frame"] for r in rows if r["flags"]],
+                note="自动数字只是线索。打开检查图逐帧看拳头是否握住武器、手肘肩膀是否连贯、头发飘带方向；常用动作要在工作台带武器播放复查。")
+
+
+def _check_board(design, data, cells, armed, batch, name=None):
+    """Per frame: original + weapon | new + weapon | new alone with grip and ground marks | both grips zoomed."""
+    pad = 10
+    boxes = [b for _, old, new, _ in cells for b in (visible_box(old.getchannel("A")), visible_box(new.getchannel("A"))) if b]
+    left = max(0, min(b[0] for b in boxes) - 30)
+    top = max(0, min(b[1] for b in boxes) - 30)
+    right = min(CANVAS, max(b[2] for b in boxes) + 30)
+    bottom = min(CANVAS, max(b[3] for b in boxes) + 16)
+    w, h = right - left, bottom - top
+    zoom_side, zoom = 36, 4
+    zw = zoom_side * zoom
+    row_h = max(h, zw) + 18
+    width = pad + 3 * (w + pad) + 2 * (zw + pad)
+    board = Image.new("RGBA", (width, pad + len(cells) * (row_h + pad)), (52, 58, 72, 255))
+    draw = ImageDraw.Draw(board)
+    for k, (slot, old, new, grips) in enumerate(cells):
+        y = pad + k * (row_h + pad)
+        old_armed = armed(old, slot, "native") if armed else old
+        new_armed = armed(new, slot, "new") if armed else new
+        plain = new.copy()
+        d = ImageDraw.Draw(plain)
+        ob = visible_box(old.getchannel("A"))
+        d.line((0, ob[3], CANVAS, ob[3]), fill=(80, 220, 120, 255))
+        for gx, gy in grips:
+            d.ellipse((gx - 3, gy - 3, gx + 3, gy + 3), outline=(255, 0, 255, 255), width=1)
+        for col, image in enumerate((old_armed, new_armed, plain)):
+            board.alpha_composite(image.crop((left, top, right, bottom)), (pad + col * (w + pad), y + 16))
+        draw.text((pad, y), f"#{slot + 1} f{slot:04d}  original+weapon | new+weapon | new, grip(magenta) ground(green)", fill=(235, 235, 235, 255))
+        if grips:
+            gx, gy = grips[0]
+            box = (gx - zoom_side // 2, gy - zoom_side // 2, gx + zoom_side // 2, gy + zoom_side // 2)
+            for col, image in enumerate((old_armed, new_armed)):
+                patch = Image.new("RGBA", (zoom_side, zoom_side), (90, 98, 116, 255))
+                patch.alpha_composite(image.crop(box))
+                patch = patch.resize((zw, zw), Image.Resampling.NEAREST)
+                x = pad + 3 * (w + pad) + col * (zw + pad)
+                board.alpha_composite(patch, (x, y + 16))
+                draw.rectangle((x, y + 16, x + zw - 1, y + 16 + zw - 1), outline=(255, 0, 255, 255))
+    target = folder(design, batch) if batch else folder(design, "checks")
+    target.mkdir(parents=True, exist_ok=True)
+    path = target / (name or f"check_{stamp()}.png")
+    board.convert("RGB").save(path)
+    return path

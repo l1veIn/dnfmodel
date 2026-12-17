@@ -61,6 +61,8 @@ def answer(data, key):
 def modules(data):
     """Enabled module ids: the scope preset plus explicit additions and removals."""
     preset = answer(data, "scope.preset") or "quick"
+    if preset == "quick" and answer(data, "scope.after_pilot") == "full":
+        preset = "full"  # "先做两组，满意后继续全部动作": the full set is planned, gated by the pilot approval
     chosen = list(interview()["presets"].get(preset, interview()["presets"]["quick"]))
     for module, enabled in data.get("module_overrides", {}).items():
         if enabled and module not in chosen:
@@ -128,7 +130,8 @@ def _coerce(q, value):
     return value
 
 
-def set_answers(ident, pairs, source="user"):
+def set_answers(ident, pairs, source="user", keep_user=False):
+    """Record answers. keep_user: an agent or default value never replaces something the player said themselves."""
     if source not in SOURCES:
         raise UserError(f"来源只能是 {'、'.join(SOURCES)}")
     data = load(ident)
@@ -136,9 +139,12 @@ def set_answers(ident, pairs, source="user"):
     for key, value in pairs.items():
         q = _question(key)
         value = _coerce(q, value)
+        old = data["answers"].get(key)
+        if keep_user and old and old.get("source") == "user" and source != "user":
+            continue
         data["answers"][key] = {"value": value, "source": source, "t": now()}
         changed[key] = value
-    if "character.name" in changed:
+    if {"character.name", "target.class"} & set(changed):
         _sync_registry(ident, data)
     save(ident, data)
     return changed
@@ -182,17 +188,28 @@ def set_modules(ident, on=(), off=()):
     return modules(data)
 
 
+def add_note(ident, text, source="user"):
+    """The player's own words about conditions and limits ("满意后再做全套", "别用收费服务"), kept verbatim."""
+    data = load(ident)
+    data.setdefault("notes", []).append({"text": text, "source": source, "t": now()})
+    save(ident, data)
+    return data["notes"]
+
+
 def _sync_registry(ident, data):
     """An interview-stage project is listed in the workspace so later sessions and the workbench find it."""
     reg = registry()
     name = answer(data, "character.name") or ident
+    target = answer(data, "target.class")
+    info = class_info(target) if target else None
+    cls = info["name"] if info else (target or "待定")
     row = next((p for p in reg["projects"] if p["id"] == ident or ident in p.get("designs", [])), None)
     if row is None:
-        reg["projects"].insert(0, {"id": ident, "name": name, "character": name, "class": "待定",
+        reg["projects"].insert(0, {"id": ident, "name": f"{cls}改{name}" if target else name, "character": name, "class": cls,
                                    "designs": [ident], "current": ident, "npk": [], "exact_stem": True,
                                    "stage": "interview", "brief": f"design/{ident}/brief.json"})
     elif row.get("stage") == "interview":
-        row.update(name=name, character=name)
+        row.update(name=f"{cls}改{name}" if target else name, character=name, **{"class": cls})
     save_registry(reg)
 
 
@@ -385,8 +402,9 @@ def estimate(ident):
                                  note="语音按字符数计费，音效按次数计费，价格以你的账户页面为准。用自己的音频文件不产生费用。"))
     hours = None
     if frames:
+        # Setup, the visual bible and the player's review rounds dominate a pilot; drawing and checking scale with frames.
         total = frames if "full_motion" in chosen else pilot
-        hours = [round(total * 0.4 / 60, 1), round(total * 1.2 / 60, 1)]
+        hours = [round(0.3 + total * 0.4 / 60, 1), round(0.6 + total * 1.2 / 60, 1)]
     cap = answer(data, "budget.cap_usd")
     return dict(id=ident, target=target, rig=rig, modules=chosen, phases=phases,
                 model_calls=dict(images=calls["images"],

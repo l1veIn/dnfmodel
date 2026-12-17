@@ -10,6 +10,8 @@
 | 退出码 3：运行环境有问题 | 看 doctor 的 ✗ 项。依赖坏了可以删掉 `%LOCALAPPDATA%\dnfmodel\venv-*` 后重跑，工程不受影响。 |
 | 工作区不可写 | `dnfmodel workspace --set <可写目录>`。不要把工作区放在游戏目录或 Program Files。 |
 | 工作台打不开 | `dnfmodel workbench <ID> --no-browser --verify` 会返回实际端口；端口被占用会换一个。只监听 127.0.0.1，别的设备打不开是正常的。 |
+| `workbench --verify` 退出码 4 | 工作台已启动（`reachable: true`），但还没有可以给玩家看的动作（`ready: false`），原因在 `reason`。常见是小样还没画完一组动作，先把帧补齐再核对，别把链接当成小样发给玩家。退出码 0 才表示可以交小样。 |
+| 审核页顶部或 `--verify` 的 `problems` 出现“……没能读出来” | 导出的补丁里某类附加外观（转职附加外观、皮肤等）读取失败，人物动作照常可以复核。看工程的 `design/<ID>/workbench/worker.log`，把原因告诉玩家时只说哪部分暂时看不到。 |
 | 审核页没有动作 | `partial_review` 工程只显示帧齐的动作；检查 `native_frames` 里对应文件是否齐全。 |
 | 工作台看不到装备 | 工程缺 `workbench/character_preview.json`，用 `dnfmodel new` 建的工程会自动生成。 |
 | 帧号对不上 | 工作台帧号从 1 开始，文件序号和 IMG 索引从 0 开始。 |
@@ -18,7 +20,8 @@
 | Bink 编码器缺失 | Buff 动画需要 RAD Video Tools，见 [video.md](video.md)。其他工作不受影响。 |
 | 中文路径乱码 | 所有命令都按 UTF-8 运行。如果你自己写 PowerShell 命令，路径用单引号。 |
 | 升级后工程不见了 | 工程在工作区，不在 Skill 目录。`dnfmodel workspace` 看位置；`dnfmodel projects` 列出。 |
-| 想回到旧版 Skill | `npx -y dnfmodel rollback`，或 `npx -y dnfmodel@<版本> setup`。 |
+| 想回到旧版 Skill | `npx -y dnfmodel rollback`，或 `npx -y dnfmodel@<版本> setup`。只有在这台电脑上运行过的版本才有备份，见 [setup.md](setup.md) 的“安装方式”。 |
+| `--json` 命令第一次运行时输出里混着安装信息 | 不应发生：准备环境的进度都写到标准错误，标准输出只有命令结果。若仍出现，说明用的是旧版启动器，先升级。 |
 
 ## 绝不为省事做的事
 

@@ -122,6 +122,12 @@ def cmd_brief(a):
     if a.action == "modules":
         mods = brief.set_modules(a.id, a.on or (), a.off or ())
         return emit(dict(modules=mods), a.json, "当前模块：" + "、".join(mods))
+    if a.action == "note":
+        text = " ".join(a.pairs).strip()
+        if not text:
+            raise UserError("brief note 后面写玩家的原话，例如：先看两组，满意后做全套，不用额外收费服务")
+        r = brief.add_note(a.id, text, a.source)
+        return emit(r, a.json, f"已记下玩家的原话：{text}")
     if a.action == "show":
         s = brief.summary(a.id)
         text = [f"{a.id} 的需求"] + [f"- {v['ask']} {v['value']}{'（推荐值）' if v['source'] == 'default' else ''}" for v in s["answers"].values()]
@@ -163,7 +169,7 @@ def cmd_new(a):
         try:
             from . import brief
             brief.load(a.id)
-            brief.set_answers(a.id, {"target.class": a.role}, "agent")
+            brief.set_answers(a.id, {"target.class": a.role}, "agent", keep_user=True)
         except UserError:
             pass
         from .common import registry, save_registry
@@ -213,28 +219,134 @@ def cmd_status(a):
     emit(s, a.json, status.as_text(s))
 
 
+def _decisions(design):
+    """What the player decided in the interview, in their words, for the next session to honour."""
+    from . import brief
+    try:
+        s = brief.summary(design)
+    except UserError:
+        return None
+    pick = {k: v for k, v in s["answers"].items()}
+    def val(key):
+        item = pick.get(key)
+        return None if not item else dict(value=item["raw"], label=item["value"], source=item["source"])
+    return dict(character=val("character.name"), work=val("character.work"), target_class=val("target.class"),
+                mode=val("target.mode"), weapon=val("target.weapon"), refs=val("refs.kind"), style=val("style.preset"),
+                style_notes=val("style.notes"), scope=val("scope.preset"), after_pilot=val("scope.after_pilot"),
+                focus=val("priority.focus"), paid=val("budget.paid"), cap_usd=val("budget.cap_usd"),
+                modules=[m["label"] for m in s["modules"]], pending=s["pending"], notes=s.get("notes", []))
+
+
+def _decision_text(d):
+    if not d:
+        return []
+    def show(item, fallback="未定"):
+        if not item:
+            return fallback
+        label = item["label"] if not isinstance(item["label"], list) else "、".join(map(str, item["label"]))
+        label = str(label).replace("（推荐）", "")
+        return label + ("（玩家说的）" if item["source"] == "user" else "（推荐值）" if item["source"] == "default" else "（Agent 定的）")
+    lines = [f"玩家的决定：职业 {show(d['target_class'])}；画风 {show(d['style'])}；范围 {show(d['scope'])}"
+             + (f"，小样后 {show(d['after_pilot'])}" if d.get("after_pilot") else "") + f"；付费服务 {show(d['paid'])}。"]
+    if d.get("style_notes") and d["style_notes"]["value"] not in ("none", ""):
+        lines.append(f"画风要求：{d['style_notes']['label']}")
+    for note in d.get("notes") or []:
+        lines.append(f"备注：{note.get('text') if isinstance(note, dict) else note}")
+    return lines
+
+
 def cmd_resume(a):
     from . import status
     import issues
     row = resolve_project(a.project)
     s = status.project_status(row)
     state = issues.replay(s["design"]) if (env.DESIGN / s["design"] / "patch.json").exists() else {"issues": []}
-    open_rows = [dict(issue=i["issue"], unit=i["unit"], frames=[f + 1 for f in i.get("frames", [])], slots=i.get("frames", []),
-                      marks=i.get("marks", []), note=i.get("note", ""), status=i["status"])
-                 for i in state["issues"] if i["status"] in ("open",)]
-    s["open_issue_details"] = open_rows
+    def detail(i):
+        return dict(issue=i["issue"], unit=i["unit"], frames=[f + 1 for f in i.get("frames", [])], slots=i.get("frames", []),
+                    marks=i.get("marks", []), note=i.get("note", ""), status=i["status"])
+    s["open_issue_details"] = [detail(i) for i in state["issues"] if i["status"] == "open"]
+    s["review_issue_details"] = [detail(i) for i in state["issues"] if i["status"] == "fixed"]
+    s["decisions"] = _decisions(s["design"])
     from . import history, export
     snaps, outs = history.snapshots(row["id"]), export.exports(row["id"])
     s["last_snapshot"] = snaps[0] if snaps else None
     s["last_export"] = outs[0] if outs else None
-    lines = [status.as_text(s)]
+    lines = [status.as_text(s)] + _decision_text(s["decisions"])
     if s["last_snapshot"]:
         lines.append(f"最近快照：{s['last_snapshot']['name']}")
     if s["last_export"]:
         lines.append(f"最近导出：{s['last_export'].get('folder')}")
-    for i in open_rows:
-        lines.append(f"  #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧（文件序号 {i['slots']}）：{i['note']}")
+    for i in s["open_issue_details"]:
+        lines.append(f"  待修 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧（文件序号 {i['slots']}）：{i['note']}")
+    for i in s["review_issue_details"]:
+        lines.append(f"  待复核 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧：{i['note']}")
     emit(s, a.json, "\n".join(lines))
+
+
+def cmd_pilot(a):
+    from . import plan
+    row, design = _design_of(a.project)
+    if a.action == "set":
+        r = plan.set_pilot(design, a.clip or (), [int(x) for part in (a.slots or []) for x in _slots(part)], a.source)
+        return emit(r, a.json, f"小样定为：{'、'.join(r['actions']) or '指定帧'}，共 {len(r['slots'])} 帧。")
+    if a.action == "approve":
+        r = plan.approve_pilot(design, a.note or "", a.source)
+        return emit(r, a.json, "已记录：玩家确认小样。这些动作之后不会被覆盖，除非玩家要求重画。")
+    if a.action == "approve-action":
+        r = plan.approve_actions(design, a.clip or (), a.note or "", a.source)
+        return emit(r, a.json, "已冻结：" + "、".join(r))
+    if a.action == "unlock":
+        r = plan.unlock(design, a.clip or ())
+        return emit(r, a.json, "仍冻结：" + ("、".join(r) or "无"))
+    info = plan.pilot(design)
+    info["approved_actions"] = plan.load(design).get("approved_actions", {})
+    info["complete_actions"] = plan.groups_complete(design)
+    emit(info, a.json, f"小样：{'、'.join(info['actions'])}（{len(info['slots'])} 帧，{'已记录' if info['recorded'] else info['source']}）"
+                       f"{'，玩家已确认' if info['approved'] else ''}。已冻结：{'、'.join(info['approved_actions']) or '无'}。")
+
+
+def cmd_sheet(a):
+    from . import sheet
+    slots = [x for part in (a.slots or []) for x in _slots(part)]
+    if a.action == "plan":
+        r = sheet.plan(a.project, a.clip or (), slots, a.batch, a.cols, record_pilot=a.pilot)
+        return emit(r, a.json, f"动作表参考已准备（{'、'.join(r['actions']) or '指定帧'}，{len(r['slots'])} 帧）：\n"
+                               f"  给模型的姿势图 {r['pose']}\n  带帧号的对照 {r['key']}\n  提示词 {r['prompt']}")
+    if a.action == "import":
+        if not a.image:
+            raise UserError("sheet import 需要图片路径。")
+        r = sheet.import_sheet(a.project, a.image, a.batch, a.order, a.boxes, a.anchors, a.background, a.scale, a.align,
+                               a.replace_approved, a.dry_run, a.link)
+        lines = [f"{'试切' if r['dry_run'] else '已导入'} {len(r['frames'])} 帧（批次 {r['batch']}，缩放 {r['sheet_scale']}）。", *r["notes"],
+                 f"切分标记：{r['segments']}", f"检查图：{r['check']}"]
+        for f in r["frames"]:
+            if f["flags"]:
+                lines.append(f"  第 {f['frame']} 帧：" + "；".join(f["flags"]))
+        if not r["dry_run"]:
+            lines.append(f"导入前快照：{r['snapshot_before']}。先看检查图，再开工作台带武器复查。")
+        return emit(r, a.json, "\n".join(lines))
+    r = sheet.check(a.project, slots or None, a.batch)
+    lines = [f"检查图：{r['board']}" + ("" if r["weapon"] else f"（没有叠武器：{r['weapon_note']}）")]
+    for f in r["frames"]:
+        if f["flags"]:
+            lines.append(f"  第 {f['frame']} 帧：" + "；".join(f["flags"]))
+    lines.append(r["note"])
+    emit(r, a.json, "\n".join(lines))
+
+
+def _slots(text):
+    """'9-12,151' -> [9, 10, 11, 12, 151] (file numbers, from 0)."""
+    out = []
+    for part in str(text).replace("，", ",").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "-" in part:
+            lo, hi = part.split("-", 1)
+            out += list(range(int(lo), int(hi) + 1))
+        else:
+            out.append(int(part))
+    return out
 
 
 def cmd_issues(a):
@@ -249,6 +361,9 @@ def cmd_issue_fix(a):
     import issues
     row, design = _design_of(a.project)
     issues.cmd_fixed(design, a.number, a.note)
+
+
+VERIFY_NOT_READY = 4  # workbench --verify: the service answers, but there is nothing to show the player yet (see "reason")
 
 
 def cmd_workbench(a):
@@ -268,26 +383,66 @@ def cmd_workbench(a):
     text = [f"工作台：{base}"]
     if result.get("review"):
         text.append(f"审核页：{result['review']}")
-    if result.get("verify"):
-        v = result["verify"]
-        text.append(f"已核对：{v['units']} 组动作可看，带装备对照 {'正常' if v['armed_frame_ok'] else '异常'}。")
+    v = result.get("verify")
+    if v:
+        if v["ready"]:
+            text.append(f"已核对：{v['units']} 组动作可看，带装备对照正常。")
+        else:
+            text.append(f"工作台已启动，但还没有可看的动作：{v['reason']}")
+        text += [f"提示：{p}" for p in v["problems"]]
     emit(result, a.json, "\n".join(text))
+    return VERIFY_NOT_READY if v and not v["ready"] else 0
 
 
 def _verify_review(port, design):
+    """reachable: the workbench answered. ready: at least one group can be shown with the weapon overlay, i.e. the review link
+    can go to the player. units / first / armed_frame_ok keep their old meaning; problems are optional parts that failed to load."""
+    import urllib.error
     import urllib.parse
     import urllib.request
     base = f"http://127.0.0.1:{port}"
-    with urllib.request.urlopen(f"{base}/api/p/{design}/state?refresh=1", timeout=600) as r:
-        state = json.loads(r.read())
+    out = dict(reachable=True, ready=False, reason=None, units=0, first=None, armed_frame_ok=False, problems=[])
+
+    def fetch(url):
+        try:
+            with urllib.request.urlopen(url, timeout=600) as r:
+                return r.status, r.read()
+        except urllib.error.HTTPError as error:
+            with error:
+                body = error.read()
+            try:
+                message = json.loads(body).get("error")
+            except ValueError:
+                message = None
+            raise RuntimeError(message or f"HTTP {error.code}") from None
+        except OSError as error:  # the server dropped the connection: report it, do not crash
+            raise RuntimeError(f"工作台连接中断（{type(error).__name__}），请看工程的 workbench/worker.log") from None
+
+    try:
+        _, body = fetch(f"{base}/api/p/{design}/state?refresh=1")
+        state = json.loads(body)
+    except RuntimeError as error:
+        out["reason"] = f"读取这个工程失败：{error}"
+        return out
+    out["problems"] = [a["error"] for a in state.get("assets", []) if a.get("error")]
     units = [(a["id"], u) for a in state["assets"] for u in a["units"]]
-    ok = False
-    if units:
-        asset, unit = units[0]
-        query = urllib.parse.urlencode(dict(asset=asset, unit=unit["id"], side="new", k=0, weapon="1", v=unit.get("version", "")))
-        with urllib.request.urlopen(f"{base}/api/p/{design}/frame?{query}", timeout=600) as r:
-            ok = r.status == 200 and len(r.read()) > 100
-    return dict(units=len(units), first=units[0][1]["id"] if units else None, armed_frame_ok=ok)
+    out.update(units=len(units), first=units[0][1]["id"] if units else None)
+    if not units:
+        out["reason"] = "这个工程还没有画好的动作帧（小样至少要有一组动作的全部帧）。"
+        return out
+    asset, unit = units[0]
+    query = urllib.parse.urlencode(dict(asset=asset, unit=unit["id"], side="new", k=0, weapon="1", v=unit.get("version", "")))
+    try:
+        status, frame = fetch(f"{base}/api/p/{design}/frame?{query}")
+        out["armed_frame_ok"] = status == 200 and len(frame) > 100
+    except RuntimeError as error:
+        out["reason"] = f"带装备的对照画面没能生成：{error}"
+        return out
+    if not out["armed_frame_ok"]:
+        out["reason"] = "带装备的对照画面是空的。"
+        return out
+    out["ready"] = True
+    return out
 
 
 def cmd_patch(a):
@@ -309,16 +464,18 @@ def cmd_history(a):
         return emit(rows, a.json, "\n".join(f"{r['name']}  {r['frames']} 帧" for r in rows) or "还没有快照。")
     if a.cmd == "restore":
         r = history.restore(resolve_project(a.project)["id"], a.snapshot, a.frames_only)
-        return emit(r, a.json, f"已恢复 {r['restored']}，恢复前的状态另存为 {r['before']}。")
+        return emit(r, a.json, f"已恢复 {r['restored']}（放回 {r['files']} 个文件，移除之后新增的 {r['removed']} 个），"
+                               f"恢复前的状态另存为 {r['before']}。问题单和审核记录保持不变。")
     if a.cmd == "fork":
         r = history.fork(resolve_project(a.project)["id"], a.new_id, a.name)
         return emit(r, a.json, f"已另存为新工程 {r['name']}（{r['id']}）。")
     if a.cmd == "backup":
-        r = history.backup(resolve_project(a.project)["id"], a.to)
-        return emit(r, a.json, f"备份：{r['path']}（{r['files']} 个文件）")
+        r = history.backup(resolve_project(a.project)["id"], a.to, light=a.light, raw=a.raw)
+        kind = "精简备份（不含快照）" if r["kind"] == "light" else f"完整备份（含 {r['snapshots']} 个快照）"
+        return emit(r, a.json, f"{kind}：{r['path']}（{r['files']} 个文件）")
     if a.cmd == "import":
-        r = history.import_project(a.source, a.project, not a.no_builds)
-        return emit(r, a.json, "\n".join(f"{x['id']}：{x.get('skipped') or '已导入'}" for x in r))
+        r = history.import_project(a.source, a.project, not a.no_builds, not a.no_rebuild)
+        return emit(r, a.json, history.import_text(r))
     if a.cmd == "history":
         rows = history.history(resolve_project(a.project)["id"])
         return emit(rows, a.json, "\n".join(f"{r.get('t', '')} {r['op']} {r.get('snapshot') or r.get('folder') or ''}" for r in rows) or "没有记录。")
@@ -351,28 +508,38 @@ def cmd_audio(a):
             lines.append(f"- {label} {len(rows)} 条：{sample}{' …' if len(rows) > 6 else ''}")
         return print("\n".join(lines))
     if a.cmd == "provider":
-        if not any((a.set, a.voice, a.command)):
+        if not any((a.set, a.voice, a.audio_command, a.ffmpeg, a.paid, a.free)):
             return emit(audio.providers_config().get("audio", {}), True)
-        return emit(audio.save_provider("audio", provider=a.set, voice_id=a.voice, command=a.command), a.json, "已保存音频设置。")
+        values = dict(provider=a.set, voice_id=a.voice, command=a.audio_command)
+        if a.ffmpeg:
+            from pathlib import Path
+            if not Path(a.ffmpeg).is_file():
+                raise UserError(f"找不到 {a.ffmpeg}。需要 ffmpeg.exe 的完整路径。")
+            values["ffmpeg"] = str(Path(a.ffmpeg).resolve())
+        if a.paid or a.free:
+            values["paid"] = bool(a.paid)
+        return emit(audio.save_provider("audio", **values), a.json, "已保存音频设置。")
     if a.cmd == "voices":
         return emit(audio.ElevenLabsProvider().voices(), True)
     if a.cmd == "generate":
         if not a.slot or not a.text:
             raise UserError("需要 --slot 和 --text。")
         r = audio.generate(resolve_project(a.project)["id"], a.slot[0], a.text, a.provider, a.mode, a.confirm_paid,
+                           custom_path=a.custom_path, estimate_usd=a.estimate_usd,
                            voice=a.voice, seconds=a.seconds, language=a.language, stability=a.stability, speed=a.speed)
         return emit(r, a.json, f"已生成 {r['slot']}（{r['provider']}{'，模拟' if r.get('mock') else ''}），先 process 再试听。")
     if a.cmd == "import":
         if not a.slot or not a.file:
             raise UserError("需要音频文件和 --slot。")
-        r = audio.import_file(resolve_project(a.project)["id"], a.file, a.slot[0], a.note)
-        return emit(r, a.json, f"已导入 {r['slot']}。")
+        r = audio.import_file(resolve_project(a.project)["id"], a.file, a.slot[0], a.note, a.custom_path)
+        return emit(r, a.json, f"已导入 {r['slot']}" + ("（自定义路径，未在客户端核对）。" if r.get("custom_path") else "。"))
     if a.cmd == "process":
         rows = audio.process(resolve_project(a.project)["id"], a.slot or None, not a.no_match)
         return emit(rows, a.json, "\n".join(f"{r['slot']}：{r['processed']['seconds']} 秒，响度 {r['processed']['rms_db']} dB（原版 {r['processed']['target_rms_db']} dB），{r['processed']['encoder']}" for r in rows))
     if a.cmd == "build":
-        r = audio.build(resolve_project(a.project)["id"])
-        return emit(r, a.json, f"已打包 {r['package']}，{r['entries']} 条，回读一致。{r['install_hint']}")
+        r = audio.build(resolve_project(a.project)["id"], a.custom_path)
+        extra = f" 其中 {len(r['unverified_paths'])} 条是未核对的自定义路径。" if r.get("unverified_paths") else ""
+        return emit(r, a.json, f"已打包 {r['package']}，{r['entries']} 条，回读一致。{extra}{r['install_hint']}")
     if a.cmd == "list":
         return emit(audio.listing(resolve_project(a.project)["id"]), True)
 
@@ -380,12 +547,12 @@ def cmd_audio(a):
 def cmd_video(a):
     from . import video
     if a.cmd == "provider":
-        if not any((a.set, a.command, a.comfyui_url, a.workflow, a.bink, a.paid)):
+        if not any((a.set, a.video_command, a.comfyui_url, a.workflow, a.bink, a.paid, a.free)):
             return emit(video.providers_config(), True)
         from . import audio
-        values = dict(provider=a.set, command=a.command, comfyui_url=a.comfyui_url, workflow=a.workflow, bink=a.bink)
-        if a.paid:
-            values["paid"] = True
+        values = dict(provider=a.set, command=a.video_command, comfyui_url=a.comfyui_url, workflow=a.workflow, bink=a.bink)
+        if a.paid or a.free:
+            values["paid"] = bool(a.paid)
         return emit(audio.save_provider("video", **values), a.json, "已保存视频设置。")
     if a.cmd == "official":
         r = video.official_names(a.cls)
@@ -395,10 +562,16 @@ def cmd_video(a):
         r = video.plan(pid, a.kind)
         return emit(r, a.json, f"分镜和提示词：{r['markdown']}\n{r['prompt']}")
     if a.cmd == "import":
-        r = video.import_file(pid, a.file, a.kind, a.note)
+        if not a.item:
+            raise UserError("需要视频或图片文件：dnfmodel video import <工程> <文件> --kind buff|cutin|still|closeup")
+        if not a.kind:
+            raise UserError("需要 --kind：buff（Buff 动画）、cutin（觉醒切入）、still（一觉插图）或 closeup（展示用）。")
+        r = video.import_file(pid, a.item, a.kind, a.note)
         return emit(r, a.json, f"已导入 {r['id']}：{r['probe']['width']}×{r['probe']['height']}，{r['probe'].get('seconds')} 秒。")
     if a.cmd == "generate":
-        r = video.generate(pid, a.kind, a.prompt, a.provider, a.image, a.seconds, a.confirm_paid)
+        if not a.kind:
+            raise UserError("需要 --kind：buff、cutin、still 或 closeup。")
+        r = video.generate(pid, a.kind, a.prompt, a.provider, a.image, a.seconds, a.confirm_paid, a.estimate_usd)
         return emit(r, a.json, f"已生成 {r['id']}（{r['provider']}{'，模拟' if r.get('mock') else ''}）。")
     if a.cmd == "process":
         size = tuple(int(v) for v in a.size.lower().split("x")) if a.size else None
@@ -471,9 +644,9 @@ def parser():
     sp.add_argument("--gender", choices=["female", "male"])
     sp.add_argument("--limit", type=int, default=3)
     sp = add("brief", cmd_brief, "需求访谈记录")
-    sp.add_argument("action", choices=["start", "next", "set", "defaults", "modules", "show"])
+    sp.add_argument("action", choices=["start", "next", "set", "defaults", "modules", "show", "note"])
     sp.add_argument("id")
-    sp.add_argument("pairs", nargs="*", help="set 时的 key=value")
+    sp.add_argument("pairs", nargs="*", help="set 时的 key=value；note 时是玩家原话")
     sp.add_argument("--name")
     sp.add_argument("--work")
     sp.add_argument("--class", dest="cls")
@@ -501,6 +674,32 @@ def parser():
     sp.add_argument("project", nargs="?")
     sp = add("resume", cmd_resume, "接着上次的工作：最近的工程、待修问题和下一步")
     sp.add_argument("project", nargs="?")
+    sp = add("pilot", cmd_pilot, "小样用哪些动作、玩家是否确认、哪些动作已冻结")
+    sp.add_argument("project")
+    sp.add_argument("action", nargs="?", default="show", choices=["show", "set", "approve", "approve-action", "unlock"])
+    sp.add_argument("--clip", action="append", help="动作名（clips.json 或小样参考里的名字），可重复")
+    sp.add_argument("--slots", action="append", help="文件序号，如 9-12,151-158")
+    sp.add_argument("--note")
+    sp.add_argument("--source", default="user", choices=["user", "agent", "default"])
+    sp = add("sheet", cmd_sheet, "动作表：plan 准备姿势参考和提示词，import 把生成的动作表切成帧放进工程，check 检查已画的帧")
+    sp.add_argument("action", choices=["plan", "import", "check"])
+    sp.add_argument("project")
+    sp.add_argument("image", nargs="?", help="import 时：生成的动作表图片")
+    sp.add_argument("--clip", action="append", help="动作名，可重复；不写就是小样")
+    sp.add_argument("--slots", action="append", help="文件序号，如 13-22")
+    sp.add_argument("--batch", help="批次名（plan 生成，import 用同一个名字）")
+    sp.add_argument("--cols", type=int)
+    sp.add_argument("--pilot", action="store_true", help="plan：把这些动作记为小样")
+    sp.add_argument("--order", help="import：图里人物从左到右、从上到下对应的文件序号，如 9,10,11,12")
+    sp.add_argument("--boxes", help="import：每个人物的框 [[x0,y0,x1,y1],...]（JSON 或文件），自动切分失败时用")
+    sp.add_argument("--anchors", help="import：逐帧修正 {帧号: {hand:[x,y], dx, dy, scale, align}}（JSON 或文件，坐标是图片像素）")
+    sp.add_argument("--background", default="auto", help="auto、transparent、flat 或 #808080")
+    sp.add_argument("--scale", type=float, help="import：整张图的缩放，默认按原版身高自动算")
+    sp.add_argument("--align", default="auto", choices=["auto", "fit", "feet", "grip", "grip-feet"],
+                    help="fit 按脚底和轮廓；grip 拳头对准握点；grip-feet 整张图统一缩放（±8% 内）让拳头和脚底同时对上")
+    sp.add_argument("--link", type=int, help="import：把离得多近的碎块并到同一个人物（像素）")
+    sp.add_argument("--replace-approved", action="store_true", help="玩家要求重画已确认的动作时才用")
+    sp.add_argument("--dry-run", action="store_true", help="只试切和出检查图，不写入工程")
     sp = add("issues", cmd_issues, "工作台里标记的问题")
     sp.add_argument("project")
     sp.add_argument("--all", action="store_true")
@@ -511,7 +710,8 @@ def parser():
     sp = add("workbench", cmd_workbench, "启动工作台并给出网址")
     sp.add_argument("project", nargs="?")
     sp.add_argument("--no-browser", action="store_true")
-    sp.add_argument("--verify", action="store_true", help="核对审核页能看到动作和带装备对照")
+    sp.add_argument("--verify", action="store_true",
+                    help=f"核对审核页能看到动作和带装备对照；服务已启动但还没有可看的动作时退出码 {VERIFY_NOT_READY}")
     sp = add("patch", cmd_patch, "直接调用制作工具 patch.py", json_flag=False)
     sp.add_argument("design")
     sp.add_argument("args", nargs=argparse.REMAINDER)
@@ -531,11 +731,14 @@ def parser():
             sp.add_argument("--name")
         if name == "backup":
             sp.add_argument("--to")
+            sp.add_argument("--light", action="store_true", help="精简导出：不含快照、打包结果和原始大图")
+            sp.add_argument("--raw", action="store_true", help="精简导出也带上原始大图（完整备份本来就带）")
     sp = add("import", cmd_history, "从另一个工作区或备份导入工程")
     sp.set_defaults(cmd="import")
     sp.add_argument("source")
     sp.add_argument("--project")
     sp.add_argument("--no-builds", action="store_true")
+    sp.add_argument("--no-rebuild", action="store_true", help="不自动从游戏重新生成原版参考帧")
     sp = add("export", cmd_export, "检查、打包并导出到 exports/")
     sp.add_argument("project")
     sp.add_argument("--label")
@@ -551,7 +754,12 @@ def parser():
     sp.add_argument("--category")
     sp.add_argument("--set", choices=["elevenlabs", "command", "mock"])
     sp.add_argument("--voice")
-    sp.add_argument("--command")
+    sp.add_argument("--command", dest="audio_command", help="本机音频工具的命令模板，{out} 是 .wav 输出路径")
+    sp.add_argument("--ffmpeg", help="带 libvorbis 的 ffmpeg.exe 路径（也可设置环境变量 DNFMODEL_FFMPEG）")
+    sp.add_argument("--paid", action="store_true", help="这个音频工具会产生费用，每次调用前要玩家确认")
+    sp.add_argument("--free", action="store_true", help="取消 --paid 标记")
+    sp.add_argument("--custom-path", action="store_true", help="允许客户端里没有的音效路径（标为未核对，打包时也要加）")
+    sp.add_argument("--estimate-usd", type=float, help="本次付费调用的估计费用（美元），用于核对预算上限")
     sp.add_argument("--slot", action="append")
     sp.add_argument("--text")
     sp.add_argument("--provider", choices=["elevenlabs", "command", "mock"])
@@ -571,11 +779,13 @@ def parser():
     sp.add_argument("--kind", choices=["buff", "cutin", "still", "closeup"])
     sp.add_argument("--class", dest="cls", help="official 时按职业筛选，如 gunner_at")
     sp.add_argument("--set", choices=["command", "comfyui", "mock"])
-    sp.add_argument("--command")
+    sp.add_argument("--command", dest="video_command", help="本机视频工具的命令模板，可用 {prompt} {image} {out} {seconds}")
     sp.add_argument("--comfyui-url")
     sp.add_argument("--workflow")
     sp.add_argument("--bink", help="RAD Video Tools 的 radvideo64.exe")
     sp.add_argument("--paid", action="store_true", help="这个视频方式会产生费用")
+    sp.add_argument("--free", action="store_true", help="取消 --paid 标记")
+    sp.add_argument("--estimate-usd", type=float, help="本次付费调用的估计费用（美元），用于核对预算上限")
     sp.add_argument("--prompt")
     sp.add_argument("--image")
     sp.add_argument("--provider", choices=["command", "comfyui", "mock"])
@@ -607,8 +817,6 @@ def parser():
 def main(argv=None):
     configure_stdio()
     args = parser().parse_args(argv)
-    if args.command == "video" and args.cmd == "import":
-        args.file = args.item
     try:
         code = args.func(args)
     except UserError as exc:

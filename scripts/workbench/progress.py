@@ -225,7 +225,18 @@ def stages(design, built):
             groups.setdefault(clip.get("action", clip["name"]), set()).update(range(clip["start"], clip["end"] + 1))
         slots = {i for i in range(data["frames"]) if (out / "native_frames" / f"{i:04d}.png").is_file()}
         complete = sum(group <= slots for group in groups.values())
-        rows[2:5] = [("常用动作小样", complete > 0, f"已可审核 {complete} 组动作"),
+        pilot_row = ("常用动作小样", complete > 0, f"已可审核 {complete} 组动作")
+        try:  # the same record status and resume read, so the three never disagree
+            from dnfmodel import plan as plans
+            pilot = plans.pilot(design, data)
+            if pilot["slots"]:
+                have = sum(s in slots for s in pilot["slots"])
+                what = "、".join(pilot["actions"]) or "所选帧"
+                state = ("玩家已确认" if pilot["approved"] else "等玩家确认") if have == len(pilot["slots"]) else "还在画"
+                pilot_row = ("常用动作小样", bool(pilot["approved"]), f"小样 {have}/{len(pilot['slots'])} 帧（{what}），{state}")
+        except Exception:  # noqa: BLE001 - an old checkout without the plan module keeps the old count
+            pass
+        rows[2:5] = [pilot_row,
                      ("补全动作", len(slots) == data["frames"], f"{complete} / {len(groups)} 组，{len(slots)} / {data['frames']} 帧")]
     out_rows, active_set = [], False
     for name, done, detail in rows:
