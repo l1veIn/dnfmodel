@@ -16,6 +16,7 @@ import subprocess
 import sys
 import textwrap
 import unittest
+import urllib.error
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -534,6 +535,72 @@ class SecondProject(Blind):
         self.project()
         r = self.run_cli("brief", "drop", "flowchar", ok=False)
         self.assertNotEqual(r.returncode, 0)
+
+
+# ---------------------------------------------------------------- small items: silent audio, doctor, workbench --stop
+
+
+def write_wav(path, seconds=1.0, tone=0.0):
+    import wave
+    n = int(44100 * seconds)
+    samples = (np.sin(np.arange(n) * 2 * np.pi * 440 / 44100) * tone * 32767).astype("<i2")
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(44100)
+        w.writeframes(samples.tobytes())
+    return path
+
+
+class SmallItems(Blind):
+
+    def test_all_silent_audio_is_named_at_probe_and_refused_at_import(self):
+        quiet = write_wav(self.base / "静音.wav")
+        r = self.json_cli("media", "probe", str(quiet))
+        self.assertTrue(r["silent"])
+        self.assertFalse(r["ok"])
+        self.assertIn("没有声音", r["fix"])
+        self.assertIn("没有声音", self.run_cli("media", "probe", str(quiet), ok=False).stdout)
+        loud = self.json_cli("media", "probe", str(write_wav(self.base / "响.wav", 0.5, 0.5)))
+        self.assertFalse(loud.get("silent"))
+        self.project()
+        r = self.run_cli("audio", "import", PID, str(quiet), "--slot", "sounds/char/fighter/ft_atk_01.ogg", "--custom-path", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("没有声音", r.stdout + r.stderr)
+        sources = self.work / "design" / PID / "audio" / "sources"
+        self.assertEqual(list(sources.glob("*.wav")) if sources.exists() else [], [], "no copy is kept")
+
+    def test_doctor_does_not_push_a_key_the_player_does_not_want(self):
+        self.run_cli("brief", "start", "chiyan", "--name", "赤燕", "--class", "女格斗家")
+        self.run_cli("brief", "set", "chiyan", "budget.paid=none")
+        r = json.loads(self.run_cli("doctor", "--for", "audio", "--json", ok=False).stdout)
+        eleven = next(c for c in r["checks"] if c["name"] == "ElevenLabs")
+        self.assertIsNone(eleven["ok"])
+        self.assertFalse(eleven.get("fix"))
+        self.assertIn("不需要", eleven["detail"])
+        self.assertNotIn("ElevenLabs", r["summary"])
+        self.assertNotIn("secret set", self.run_cli("doctor", "--for", "audio", ok=False).stdout)
+        # the player chose ElevenLabs after all: the usual advice comes back
+        self.run_cli("brief", "set", "chiyan", "audio.provider=elevenlabs")
+        r = json.loads(self.run_cli("doctor", "--for", "audio", "--json", ok=False).stdout)
+        self.assertIs(next(c for c in r["checks"] if c["name"] == "ElevenLabs")["ok"], False)
+
+    def test_workbench_stop(self):
+        started = self.json_cli("workbench", "--no-browser")
+        self.addCleanup(lambda: self.run_cli("workbench", "--stop", ok=False))
+        port = int(started["url"].rstrip("/").rsplit(":", 1)[1])
+        import urllib.request
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=10) as r:
+            self.assertEqual(r.status, 200)
+        # a request without the token from the workspace's .local folder does not stop it
+        req = urllib.request.Request(f"http://127.0.0.1:{port}/api/shutdown", data=b'{"token": "guess"}',
+                                     headers={"Content-Type": "application/json"})
+        with self.assertRaises(urllib.error.HTTPError):
+            urllib.request.urlopen(req, timeout=10)
+        r = self.json_cli("workbench", "--stop")
+        self.assertTrue(r["stopped"], r)
+        with self.assertRaises(OSError):
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=3)
+        again = self.run_cli("workbench", "--stop")
+        self.assertIn("没有在运行", again.stdout)
 
 
 # ---------------------------------------------------------------- 3. resume without a name, two look-alike projects

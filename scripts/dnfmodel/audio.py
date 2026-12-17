@@ -367,6 +367,10 @@ def _register(design, resolved, source_file, provider, meta, category=None, text
 # ---------------------------------------------------------------- player files: format check and import
 
 
+SILENT_FIX = ("这个文件没有声音：从头到尾都是静音（或音量低于 -45 dB），导入后处理时会被拒绝。"
+              "请玩家确认是不是拿错了文件，或者在录音软件里检查音量后重新导出。")
+
+
 def probe_file(file):
     """What an audio file is and what it needs before it can go into the game. Reads the file only."""
     file = Path(file)
@@ -387,6 +391,8 @@ def probe_file(file):
             info.update(readable=bool(len(samples)), seconds=round(len(samples) / SAMPLE_RATE, 3))
             if not len(samples):
                 info["reason"] = "解码后没有声音数据"
+            elif not len(trim(samples)):
+                info["silent"] = True  # process would refuse it later ("全是静音"): say so before the import
     except UserError as exc:
         info["reason"] = str(exc)
     except Exception as exc:  # noqa: BLE001  anything PyAV cannot open is reported, not raised
@@ -404,9 +410,11 @@ def probe_file(file):
     if not info["readable"]:
         fixes.append("这个文件读不出声音。" + ("导入时会先用 FFmpeg 转成 WAV 再试。" if ffmpeg else
                      "请在做这段声音的软件里另存为 WAV 或 MP3，或者安装 FFmpeg（PowerShell 运行 winget install Gyan.FFmpeg）后再导入。"))
+    if info.get("silent"):
+        fixes.append(SILENT_FIX)
     if not enc["ok"]:
         fixes.append(ENCODER_FIX)
-    info["ok"] = info["readable"] and enc["ok"]
+    info["ok"] = info["readable"] and enc["ok"] and not info.get("silent")
     info["fix"] = " ".join(fixes) or None
     return info
 
@@ -447,11 +455,14 @@ def import_file(pid, file, slot, note=None, custom_path=False):
     with unique_path(folder, stem, file.suffix.lower()) as dest:
         shutil.copy2(file, dest)  # a copy: the player's file is only read
         try:
-            decode(dest)
+            samples = decode(dest)
             source = dest
         except UserError as exc:
             source = _convert_with_ffmpeg(dest, folder, stem)
+            samples = decode(source)
             meta.update(converted_from=env.rel(dest), converted_by="ffmpeg", decode_error=str(exc)[:200])
+        if not len(trim(samples)):
+            raise UserError(f"{file.name}：{SILENT_FIX}没有导入。")  # the copy is removed with the failed reservation
         return _register(design, resolved, source, "local", meta, license_note=note)
 
 

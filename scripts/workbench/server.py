@@ -576,6 +576,14 @@ class Handler(BaseHTTPRequestHandler):
             payload = json.loads(self.rfile.read(length) or b"{}")
             if not isinstance(payload, dict):
                 raise ValueError("expected an object")
+            if parts == ["api", "shutdown"]:
+                # `dnfmodel workbench --stop`: the token is in this workspace's .local folder, so only someone who can read
+                # the workspace (the launcher on this computer) stops the server; a web page cannot.
+                if not STOP_TOKEN or payload.get("token") != STOP_TOKEN:
+                    return self._json(dict(error="bad token"), 403)
+                self._json(dict(stopping=True, pid=os.getpid()))
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
+                return None
             if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "frame-edit":
                 return self._frame_edit(parts[2], payload=payload)
             if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "decision":
@@ -640,16 +648,40 @@ def warm():
                 print(f"warm {p['current']}: {error}", flush=True)
 
 
+STOP_TOKEN = None
+
+
+def _stop_file():
+    from open_workbench import instance_id
+    return ROOT / ".local" / f"workbench-{instance_id()[:16]}.stop"
+
+
 def main():
+    global STOP_TOKEN
     sys.stdout.reconfigure(encoding="utf-8")
     port = int(next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--port=")), 8800))
     print(f"workbench http://127.0.0.1:{port}/", flush=True)
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    STOP_TOKEN = os.urandom(16).hex()
+    stop_file = _stop_file()
+    try:
+        stop_file.parent.mkdir(parents=True, exist_ok=True)
+        stop_file.write_text(json.dumps(dict(pid=os.getpid(), port=port, token=STOP_TOKEN)), "ascii")
+    except OSError as exc:
+        STOP_TOKEN = None
+        print(f"stop file not written: {exc}", flush=True)
     threading.Thread(target=warm, daemon=True).start()
     try:
-        ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+        server.serve_forever()
     finally:
+        server.server_close()
         for w in workers.values():
             w["process"].terminate()
+        try:
+            if json.loads(stop_file.read_text("ascii")).get("token") == STOP_TOKEN:
+                stop_file.unlink()
+        except (OSError, ValueError):
+            pass
 
 
 if __name__ == "__main__":

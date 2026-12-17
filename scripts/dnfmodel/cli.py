@@ -553,6 +553,10 @@ VERIFY_NOT_READY = 4  # workbench --verify: the service answers, but there is no
 def cmd_workbench(a):
     sys.path.insert(0, str(env.HERE / "workbench"))
     import open_workbench
+    if a.stop:
+        r = open_workbench.stop()
+        emit(r, a.json, f"工作台已关闭（端口 {r['port']}，进程 {r['pid']}）。" if r["stopped"] else r["reason"])
+        return 0 if r["stopped"] or r["port"] is None else 1
     port = open_workbench.find_or_start()
     base = f"http://{open_workbench.HOST}:{port}/"
     result = dict(url=base)
@@ -918,6 +922,7 @@ def parser():
     sp = add("workbench", cmd_workbench, "启动工作台并给出网址")
     sp.add_argument("project", nargs="?")
     sp.add_argument("--no-browser", action="store_true")
+    sp.add_argument("--stop", action="store_true", help="关闭这个工作区当前在运行的工作台（连同它的预览进程）")
     sp.add_argument("--verify", action="store_true",
                     help=f"核对审核页能看到动作和带装备对照；服务已启动但还没有可看的动作时退出码 {VERIFY_NOT_READY}")
     sp = add("patch", cmd_patch, "直接调用制作工具 patch.py", json_flag=False)
