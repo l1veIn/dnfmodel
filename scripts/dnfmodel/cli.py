@@ -494,6 +494,13 @@ def cmd_sheet(a):
                                + (f"（第 {_frames_text(r['from_report'])} 帧的握点取自握点检查报告。）" if r["from_report"] else "")
                                + (f"第 {_frames_text(r['skipped'])} 帧没有握点，没记。" if r["skipped"] else "")
                                + (f"还有第 {_frames_text(left)} 帧的握持没人看过。" if left else "所有已画的帧握点都核对过了。"))
+    if a.clip and not slots:  # check only the frames of these actions (the missing-original message names their frames)
+        from .plan import clips as clip_groups
+        groups = clip_groups(_design_of(a.project)[1])
+        unknown = [c for c in a.clip if c not in groups]
+        if unknown:
+            raise UserError(f"没有动作“{'、'.join(unknown)}”。可选：" + "、".join(groups))
+        slots = [s for c in a.clip for s in groups[c]]
     r = sheet.check(a.project, slots or None, a.batch)
     lines = [f"检查图：{r['board']}" + ("" if r["weapon"] else f"（没有叠武器：{r['weapon_note']}）")]
     for f in r["frames"]:

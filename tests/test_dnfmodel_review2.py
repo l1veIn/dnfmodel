@@ -580,5 +580,59 @@ class ClipsChecked(Review):
         self.assertNotIn("IndexError", r.stdout + r.stderr)
 
 
+# ---------------------------------------------------------------- 13. a missing original frame is missing data, by name
+
+
+class MissingOriginal(Review):
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=range(20))
+        for k in (1, 8):
+            (self.work / "materials" / f"{PID}_source" / "reference_composite" / "frames" / f"{k:04d}.png").unlink()
+
+    def test_motion_counts_it_as_missing_data_and_names_the_frame(self):
+        r = self.run_cli("motion", PID, ok=False)
+        text = r.stdout + r.stderr
+        self.assertNotIn("缺数据 0 组", text)
+        self.assertIn("0001.png", text)
+        self.assertIn("0008.png", text)
+        self.assertIn("composites", text)
+        g = next(g for g in self.stage()["groups"] if g["action"] == "跑步")
+        self.assertEqual(g["machine"]["motion"], "no_data", g["machine"])
+        self.assertIn("0008.png", g["machine"]["text"])
+
+    def test_sheet_check_of_a_clip_names_a_frame_of_that_clip(self):
+        r = self.run_cli("sheet", "check", PID, "--clip", "跑步", ok=False)
+        text = r.stdout + r.stderr
+        self.assertNotIn("0001.png", text, "frame 0001 is not in 跑步")
+
+
+EXPORT_MOTION_FAILS = """
+from dnfmodel import export, common, motion
+def fake(design, *args, check=True):
+    if args and args[0] == "build":
+        npk = common.out_dir(design, common.patch_data(design)) / "A_flowchar_v01.NPK"
+        npk.write_bytes(b"package")
+        (npk.parent / "validation.json").write_text(json.dumps(dict(sha256=common.sha256(npk))), "utf-8")
+export.run_kit = fake
+def broken(pid):
+    raise IndexError("list index out of range")
+motion.analyse = broken
+r = export.export("flowchar", skip_grip=True)
+print(json.dumps(dict(notes=r["notes"], player=r["player_notes"]), ensure_ascii=False))
+"""
+
+
+class ExportSaysWhatWasNotChecked(Review):
+
+    def test_a_failed_motion_review_and_a_skipped_grip_check_are_in_the_notes(self):
+        self.project(drawn=range(20))
+        r = self.py(EXPORT_MOTION_FAILS)
+        self.assertTrue(any("动作检查没跑成" in n and "IndexError" in n for n in r["notes"]), r["notes"])
+        self.assertTrue(any("动作自查" in n for n in r["player"]), r["player"])
+        self.assertTrue(any("没有握点检查报告" in n for n in r["notes"]), r["notes"])
+
+
 if __name__ == "__main__":
     unittest.main()

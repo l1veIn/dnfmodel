@@ -412,6 +412,11 @@ def _group(design, data, name, slots, phase, ctx):
                                             "Agent 看过，但不算核对通过")
     else:
         machine = dict(state="pass", text="程序检查通过" + ("（有要人看的特殊握点帧）" if gstate == "manual" else ""))
+    if mstate == "no_data":
+        mg = next((r for r in (report or {}).get("groups", []) if r.get("action") == name), None) or {}
+        if mg.get("missing_original"):
+            from .motion import missing_original_text
+            machine["text"] += "；" + missing_original_text(design, mg["missing_original"])
     machine.update(motion=mstate, grip=gstate, grip_frames={k: [s + 1 for s in v] for k, v in gframes.items()})
     g["machine"] = machine
     # agent level

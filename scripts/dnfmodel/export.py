@@ -105,9 +105,13 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         run_kit(design, "grip-check", "--weapon=all")
     report = read_json(grip, {}) if grip.exists() else {}
     still = grip_report_stale(design, data, grip) if grip.exists() else []
-    if still and not skip_grip:
-        notes.append(f"握点检查报告和现在的第 {still[:12]} 帧对不上（检查后画面又变了），这部分结果不算数，导出后请重跑握点检查。")
+    if still:
+        notes.append(f"握点检查报告和现在的第 {still[:12]} 帧对不上（检查后画面又变了{'，--skip-grip 没有重跑' if skip_grip else ''}），"
+                     "这部分结果不算数，导出后请重跑握点检查。")
         player.append(f"第 {_frames(still)} 帧在最后一次检查之后又改过，拿武器的样子还没重新检查。")
+    elif skip_grip and not grip.exists():
+        notes.append("--skip-grip：没有握点检查报告，这次导出没有检查拿武器的样子。")
+        player.append("这次没有检查拿武器的样子。")
     if report.get("flagged"):
         notes.append(f"握点检查有 {len(report['flagged'])} 帧待看（工作台帧号 {report['flagged'][:12]}）。导出不阻止，但请先确认是遮挡而不是脱手。")
         player.append(f"第 {_frames(report['flagged'])} 帧拿武器的手可能没对上（也可能只是被挡住），进游戏前带上武器看一眼。")
@@ -137,8 +141,12 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         if msum["open"]:
             notes.append(f"动作检查有 {msum['open']} 条没看过的发现（其中问题 {msum['problems']} 条），在 {msum['report']}。导出不阻止，先看证据图。")
             player.append(f"程序自查动作时还有 {msum['open']} 处没逐条看完，可能有小瑕疵。")
-    except Exception as exc:  # noqa: BLE001 - the motion review must never stop an export
+    except Exception as exc:  # noqa: BLE001 - the motion review must never stop an export, but it is never silent
         msum = dict(error=f"{type(exc).__name__}: {exc}")
+        notes.append(f"动作检查没跑成（{msum['error']}），这次导出没有动作检查结果，不算通过。先修好再运行 dnfmodel motion {row['id']}。")
+        player.append("这次没有做动作自查（程序出错了），动作可能有没发现的问题。")
+    if msum.get("no_data"):
+        notes.append(f"动作检查有 {len(msum['no_data'])} 组缺数据（{'、'.join(msum['no_data'][:8])}），程序没量，不算通过：看 {msum.get('report')}。")
     unchecked = plans.unverified_grips(design, data)
     if unchecked:
         notes.append(f"有 {len(unchecked)} 帧的握持没人核对过（工作台帧号 {[s + 1 for s in unchecked[:12]]}）。")

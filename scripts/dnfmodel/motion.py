@@ -1438,6 +1438,10 @@ def analyse(pid, actions=(), write=True, log=None, boards=True, frames=None):
         if g["orig"] is None:
             entry["checks"] = {c: "no_data" for c in all_checks}
             entry["state"] = "no_original"
+            ref = env.MATERIALS / (data.get("materials") or f"{design}_source") / "reference_composite" / "frames"
+            entry["missing_original"] = [f"{s:04d}.png" for s in slots if not (ref / f"{s:04d}.png").is_file()]
+            entry["note"] = missing_original_text(row["id"], entry["missing_original"])
+            entry["frames_sha"] = {str(s): ctx.sha(s) for s in slots}
             results.append(entry)
             continue
         orig, new = g["orig"], g["new"]
@@ -1562,15 +1566,17 @@ def _totals(report, rules_version, clips, equipment):
     rules or other action groups is listed as stale, never as passed or flagged."""
     groups = report.get("groups", [])
     current = [g for g in groups if _group_current(g, rules_version, clips, equipment)]
-    stale = [g["action"] for g in groups if g not in current and g.get("state") in ("pass", "flag", "no_data")]
+    stale = [g["action"] for g in groups if g not in current and g.get("state") in ("pass", "flag", "no_data", "no_original")]
     every = [f for g in groups for f in g.get("findings", [])] + list((report.get("identity") or {}).get("findings", []))
     report.update(findings=len(every), open=sum(f["status"] == "open" for f in every),
                   problems=sum(f["status"] == "open" and f["severity"] == "problem" for f in every),
                   high=sum(f["status"] == "open" and f.get("priority") == "high" for f in every),
-                  summary=dict(checked=sum(g.get("state") in ("pass", "flag", "no_data") for g in current),
+                  summary=dict(checked=sum(g.get("state") in ("pass", "flag", "no_data", "no_original") for g in current),
                                flagged=[g["action"] for g in current if g.get("state") == "flag"],
                                passed=[g["action"] for g in current if g.get("state") == "pass"],
-                               no_data=[g["action"] for g in current if g.get("state") == "no_data"],
+                               no_data=[g["action"] for g in current if g.get("state") in ("no_data", "no_original")],
+                               no_original={g["action"]: g.get("missing_original") or [] for g in current
+                                            if g.get("state") == "no_original"},
                                not_drawn=[g["action"] for g in groups if g.get("state") in ("not_drawn", "partial")],
                                stale=stale))
     return report
@@ -1632,7 +1638,7 @@ def current_state(design, data=None):
     shas = {}
     for name, slots in plans.clips(design).items():
         g = groups.get(name)
-        if not g or g.get("state") not in ("pass", "flag", "no_data"):
+        if not g or g.get("state") not in ("pass", "flag", "no_data", "no_original"):
             out[name] = "unchecked"
             continue
         recorded = g.get("frames_sha") or {}
@@ -1642,8 +1648,16 @@ def current_state(design, data=None):
         if not _group_current(g, rules_version, clips, equipment) or any(shas[s] != recorded.get(str(s)) for s in slots):
             out[name] = "stale"
         else:
-            out[name] = g["state"]
+            out[name] = "no_data" if g["state"] == "no_original" else g["state"]   # no original to compare with: missing data
     return out
+
+
+def missing_original_text(pid, files):
+    """What a group without its original frames needs, in the player's words for the agent."""
+    if not files:
+        return "缺原版数据，程序量不出来"
+    return (f"缺原版参考帧 {'、'.join(files[:8])}{' 等' if len(files) > 8 else ''}，这一组程序量不出来（算缺数据，不算通过）。"
+            f"先运行 dnfmodel patch {pid} composites 重新整理原版（需要游戏客户端）。")
 
 
 def review(pid, finding, verdict, note):
@@ -1748,6 +1762,8 @@ def as_text(report):
     lines.append(f"通过 {len(s['passed'])} 组，有发现 {len(s['flagged'])} 组（其中要处理的问题 {report.get('problems', 0)} 条、"
                  f"高优先级 {report.get('high', 0)} 条，其余是待看图确认的线索），缺数据 {len(s['no_data'])} 组，未画完 {len(s['not_drawn'])} 组"
                  + (f"，按旧规则或旧分段量的 {len(s['stale'])} 组要重查（{'、'.join(s['stale'][:6])}）" if s.get("stale") else "") + "。")
+    for action, files in (s.get("no_original") or {}).items():
+        lines.append(f"{action}：" + missing_original_text(report["project"], files))
     ident = report.get("identity") or {}
     every = [(g["action"], f) for g in report["groups"] for f in g.get("findings", [])] + [(f["action"], f) for f in ident.get("findings", [])]
     order = {"high": 0, "normal": 1, "low": 2}
