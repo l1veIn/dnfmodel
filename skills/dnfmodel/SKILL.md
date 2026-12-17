@@ -28,6 +28,7 @@ node "SKILL_DIR/bin/dnfmodel.cjs" <命令> [参数] [--json]
 | 做新角色（“把这张图做成女鬼剑”） | 访谈 → 环境 → 建工程 → 小样 | [interview](references/interview.md) → [setup](references/setup.md) → [production](references/production.md) |
 | 继续以前的（“继续上次那个”） | `dnfmodel resume <名字> --json`，按 `next` 接着做，不重问已答的 | [projects](references/projects.md) |
 | 指出问题（“跑步第 19 帧手不对”“我标了几个问题”） | 定位、快照、最小范围修改、回工作台复查 | [review](references/review.md) · [repair](references/repair.md) |
+| 说不清哪里（“手看着怪怪的”“感觉不对劲”） | 自己先查：常用动作的手部拼图换装备看、握点和动作检查，挑出最可疑的一两处，再用一句不带术语的话问玩家是不是这里 | [review](references/review.md#说不清哪里的反馈) |
 | “我在工作台点好了” | `dnfmodel decisions <ID>` 看玩家点了什么，照做后 `--ack` | [review](references/review.md) |
 | 版本（“回到上一个满意的版本”“另存一份”） | 快照、恢复、另存 | [projects](references/projects.md) |
 | 导出（“导出最新版”） | 握点复查、打包、导出 | [export](references/export.md) |
