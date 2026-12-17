@@ -603,14 +603,19 @@ def mark_grips(design, states, source="tool", data=None):
             sha = frame_sha(design, data, slot)
             old = review.get(str(slot)) or {}
             seen = _seen(old)
-            if state == "unverified" and source != "agent":
-                # A tool re-marking a frame (sheet import of the same picture, a restore): what was already looked at on
-                # exactly these pixels stays looked at.
-                kept = old if old.get("frame_sha") == sha else seen.get(sha)
-                if kept and kept.get("state") not in (None, "unverified"):
-                    review[str(slot)] = dict({k: v for k, v in kept.items() if k not in ("previous", "seen")}, frame_sha=sha,
-                                             seen=seen, kept_by=source, t_kept=now())
-                    continue
+            kept = (old if old.get("frame_sha") == sha else seen.get(sha)) if source != "agent" else None
+            if kept and kept.get("state") in (None, "unverified"):
+                kept = None
+            # A tool re-marking a frame (sheet import of the same picture, a restore): what was already looked at on
+            # exactly these pixels stays looked at, hand by hand.
+            if kept and state == "unverified":
+                review[str(slot)] = dict({k: v for k, v in kept.items() if k not in ("previous", "seen")}, frame_sha=sha,
+                                         seen=seen, kept_by=source, t_kept=now())
+                continue
+            if kept and isinstance(state, (list, tuple)):
+                had = kept.get("hands") or [kept.get("state")] * len(state)
+                state = [had[k] if s in (None, "unverified") and k < len(had) and had[k] not in (None, "unverified") else s
+                         for k, s in enumerate(state)]
             if isinstance(state, (list, tuple)):
                 before = old.get("hands") or [old.get("state")] * len(state) if old.get("frame_sha") == sha else [None] * len(state)
                 hands = [s or (before[k] if k < len(before) else None) or "unverified" for k, s in enumerate(state)]

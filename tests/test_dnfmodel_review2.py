@@ -307,6 +307,11 @@ class PixelBoundRecords(Review):
         r = self.py(GRIPS)
         self.assertEqual(r["state"]["8"], "looked")
         self.assertEqual(r["state"]["9"], "unverified")
+        self.py("""
+            from dnfmodel import plan as plans
+            plans.mark_grips("flowchar", {8: (["unverified"], "同一张表再导入（每只手一个状态）")})
+        """)
+        self.assertEqual(self.py(GRIPS)["state"]["8"], "looked", "per-hand marks from an import keep the look too")
         paint(self.native / "0008.png")
         self.py("""
             from dnfmodel import plan as plans
@@ -458,6 +463,15 @@ class Drawn(Review):
         drawn, s = self.counts()
         self.assertEqual(drawn, 20)
         self.assertFalse(s.get("interrupted"))
+
+    def test_importing_the_same_sheet_again_keeps_the_grip_look(self):
+        self.project(drawn=[s for s in range(20) if s not in (4, 5, 6, 7)])
+        image = self.sheet(self.base / "表.png")
+        self.json_cli("sheet", "import", PID, str(image), "--order", "4,5,6,7", "--batch", "b1")
+        self.run_cli("sheet", "check", PID, "--frames", "5-8", "--grip-ok", "--hand", "both", "--note", "看过带装备的图")
+        self.json_cli("sheet", "import", PID, str(image), "--order", "4,5,6,7", "--batch", "b1")
+        r = self.py(GRIPS.replace("(8, 9, 10, 11)", "(4, 5, 6, 7)"))
+        self.assertEqual(set(r["state"].values()), {"looked"}, r)
 
     def test_a_fully_transparent_frame_is_not_drawn(self):
         _, native = self.project(drawn=range(20))
