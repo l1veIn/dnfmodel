@@ -40,7 +40,7 @@ skills/dnfmodel/                  ← Skills CLI 和 npm 都只发这个目录
 - 把 kit 文档里指向仓库其他位置的链接改写成 GitHub 链接；
 - 隐藏打包版没有数据支撑的工作台入口（试衣间、ANI 技能台、DNF 资源页）。
 
-`--check` 比对生成结果与源码；`npm pack` 的 `prepack` 钩子和 `tests/test_dnfmodel.py` 都会运行它。**改了源码要重新生成并提交 `skills/dnfmodel/`**，因为 `npx skills add l1veIn/dnfmodel` 直接从 GitHub 取这个目录。
+`--check` 比对生成结果与源码（文本按 LF 比较，其他文件逐字节）；`npm pack` 的 `prepack` 钩子和 `tests/test_dnfmodel.py` 都会运行它。根目录 `.gitattributes` 让 `package.json`、`README.md` 和 `skills/dnfmodel/` 在任何 `core.autocrlf` 下都检出为 LF，两种检出打出的 tgz 内容一致。`prepack` 依次用 `DNFMODEL_BUILD_PYTHON`、`py -3`、`python`（其他系统 `python3`、`python`）运行构建脚本，找不到 Python 时直接说明，不报成“不一致”。**改了源码要重新生成并提交 `skills/dnfmodel/`**，因为 `npx skills add l1veIn/dnfmodel` 直接从 GitHub 取这个目录。
 
 `package.json` 的 `files` 只包含 `skills/dnfmodel/` 和 `README.md`，`bin` 指向启动器。
 

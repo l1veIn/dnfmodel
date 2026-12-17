@@ -1,0 +1,7 @@
+# What npm packs (package.json, README.md, skills/dnfmodel) keeps LF line endings in every checkout, core.autocrlf=true
+# included, so `python scripts/build_dnfmodel_skill.py --check`, prepack and the tarball are the same on any machine and
+# bin/dnfmodel.cjs keeps a working shebang. Binary files there are left alone (text=auto). Nothing else in the repository
+# is affected.
+/package.json text eol=lf
+/README.md text eol=lf
+/skills/dnfmodel/** text=auto eol=lf

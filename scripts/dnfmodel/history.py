@@ -335,7 +335,19 @@ def restore(pid, name=None, only_frames=False):
     removed = len(plan) - written
     append_jsonl(env.DESIGN / design / "history.jsonl",
                  dict(op="restore", snapshot=pick, saved_before=before["name"], files=written, removed=removed, frames_only=only_frames))
-    return dict(restored=pick, files=written, removed=removed, before=before["name"], design=design)
+    note = ""
+    if not only_frames and not (env.DESIGN / design / "patch.json").is_file():
+        # A snapshot from the interview, before `new`: the class project goes, the originals and drawn frames (never part of
+        # that snapshot) stay, and the project is back in the interview so `dnfmodel new` with the same ID builds it again.
+        kept = [p for p in (env.MATERIALS / f"{design}_source", env.OUTPUT / f"{design}_v01") if p.exists()]
+        reg = registry()
+        for entry in reg["projects"]:
+            if entry["id"] == row["id"]:
+                entry["stage"] = "interview"
+        save_registry(reg)
+        note = ("这个快照在建立职业工程之前（访谈阶段）。" + ("原版资料和已画的帧不在快照范围内，保留着；" if kept else "")
+                + "用同一个项目 ID 运行 dnfmodel new 会重新建立职业工程" + ("并接着用它们。" if kept else "。"))
+    return dict(restored=pick, files=written, removed=removed, before=before["name"], design=design, note=note)
 
 
 def _prune_roots(roots):

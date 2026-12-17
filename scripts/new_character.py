@@ -89,7 +89,7 @@ def reference_sheets(key, data, clips):
     os.environ["PATCH_ID"] = key
     sys.path.insert(0, str(KIT / "scripts"))
     sys.path.insert(0, str(TOOL / "scripts"))
-    from kit import source, motion
+    from kit import source, motion, grips
     from kit.config import P
     from kit.hands import sprite_hands
     from workbench.character_preview import load
@@ -108,12 +108,15 @@ def reference_sheets(key, data, clips):
             img = source.native_world(i)
             poses.append(img)
             armed.append(overlay.compose(img, i, "native", overlay.default))
-            meta = data["review_frames"].get(str(i), {})
-            hint = meta.get("grip")
-            points = [hint] if hint else ([] if meta.get("no_grip") else
-                                          [[round(x), round(y)] for x, y, *_ in sprite_hands(i)])
-            if not hint and len(points) == 1:
-                data["review_frames"].setdefault(str(i), {}).update(grip=points[0], estimated=True)
+            parsed = grips.of(data, i)
+            if parsed["kind"] == "unknown":
+                # Every detected point is kept, one or two (two fists of a fighter, two pistols): sheet plan, import, check,
+                # status and grip-check all read the same record, marked as the tool's estimate until someone checks it.
+                points = [[round(x), round(y)] for x, y, *_ in sprite_hands(i)]
+                if points:
+                    data["review_frames"].setdefault(str(i), {}).update(grips.record(points, "detected"))
+            else:
+                points = parsed["points"]
             hints.append(points)
         boxes = [im.getbbox() for im in poses + armed if im.getbbox()]
         if not boxes:
@@ -158,7 +161,6 @@ def main():
                 parser.error("请提供 PNG、JPG 或 WebP 人物参考图。")
             ext = image.format.lower()
             image.verify()
-    game = require_game()
     index = DESIGN / "projects.json"
     registry = read(index) if index.exists() else {"projects": []}
     ensure_workspace()
@@ -169,9 +171,18 @@ def main():
         return any(key.casefold() in {i.casefold() for i in [p["id"], *p["designs"]]} for p in rows
                    if not (p.get("stage") == "interview" and p["id"] == key))
 
-    if any(p.exists() for p in ((root / "patch.json"), ROOT / "materials" / (key + "_source"), ROOT / "output" / (key + "_v01"))) or taken(
-            registry["projects"]):
+    leftovers = [p for p in (ROOT / "materials" / (key + "_source"), ROOT / "output" / (key + "_v01")) if p.exists()]
+    mine = next((p for p in registry["projects"] if p["id"] == key), None)
+    # Back at a snapshot from before `new` (the interview): patch.json is gone, but the registry entry is this project's own
+    # and the original materials and drawn frames outside that snapshot are still there. Building the class project again
+    # fills patch.json back in and keeps every drawn frame; anything else with this ID is a different project.
+    reentry = (not (root / "patch.json").exists() and mine is not None and mine.get("designs", [key]) == [key]
+               and (leftovers or mine.get("stage") == "interview"))
+    if not reentry and ((root / "patch.json").exists() or leftovers or taken(registry["projects"])):
         raise SystemExit("这个项目 ID 已存在，未写入。继续原项目或使用不同的 ID。")
+    if reentry and leftovers:
+        print("接着用这个项目已有的原版资料和已画的帧，重新建立职业工程（不删除任何已画的帧）。")
+    game = require_game()  # after the ID check: a clash is reported the same with or without a client
     role = resolve_character(args.role, game, args.weapon)
     preset = (read(KIT / "assets/fslayer_246.json") if role["id"] == "swordman_at" else
               read(KIT / "assets/character_motions.json").get(role["prefix"], {}))
@@ -216,7 +227,7 @@ def main():
     write(root / "patch.json", data)
     if index.exists():
         registry = read(index)
-    if taken(registry["projects"]):
+    if taken(registry["projects"]) and not reentry:
         raise SystemExit("准备素材时该项目 ID 已登记，保留现有登记。")
     entry = {"id": key, "name": role["name"] + "改" + name, "character": name, "class": role["name"],
              "profession": role["id"], "designs": [key], "current": key, "npk": [data["npk_stem"]], "exact_stem": True}

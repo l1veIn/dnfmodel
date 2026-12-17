@@ -6,6 +6,7 @@ the artwork, create user issues, install a package or overwrite project metadata
 from __future__ import annotations
 
 from collections import Counter
+import hashlib
 import json
 import numpy as np
 from PIL import Image, ImageDraw
@@ -48,11 +49,14 @@ def compare(src, dst):
 
 
 def anchors(info, detect):
-    # Explicit empty slots (e.g. the 11 special poses of the female slayer)
-    # must not turn into false grips on a sleeve or leg.
-    if info.get("grip"):
-        return [info["grip"]], "estimated" if info.get("estimated") else "reference"
-    if "grip" in info or info.get("no_grip"):
+    """(points, origin). One reading of review_frames for every tool (kit/grips.py): [x, y], [[x, y], [x, y]], candidates,
+    explicit no grip. Explicit empty slots (e.g. the 11 special poses of the female slayer) must not turn into false grips
+    on a sleeve or leg."""
+    from . import grips
+    parsed = grips.parse(info)
+    if parsed["kind"] == "set":
+        return parsed["points"], "reference" if parsed["source"] in grips.CHECKED else "estimated"
+    if parsed["kind"] == "none":
         return [], "special"
     points = [[round(x), round(y)] for x, y, *_ in detect()]
     return points, "estimated" if points else "unknown"
@@ -112,7 +116,9 @@ def run(patch, choice=None):
         if complete_map and not hint.get("grip"):
             hint = dict(hint, no_grip=True)
         points, origin = anchors(hint, lambda: hands.sprite_hands(i))
-        row = dict(frame=i+1, slot=i, action=actions.get(i), origin=origin, points=points, equipment={})
+        frame_file = patch.out / "native_frames" / f"{i:04d}.png"
+        row = dict(frame=i+1, slot=i, action=actions.get(i), origin=origin, points=points, equipment={},
+                   frame_sha=hashlib.sha1(frame_file.read_bytes()).hexdigest()[:16])
         for kind in kinds:
             split = i in overlay.foreground and overlay.trial.get("default_enabled")
             left = overlay.compose(original, i, "native", kind)
@@ -137,6 +143,10 @@ def run(patch, choice=None):
                    anchors=dict(Counter(r["origin"] for r in rows)),
                    flagged=[r["frame"] for r in rows if any(e["notes"] for e in r["equipment"].values())],
                    manual=[r["frame"] for r in rows if r["origin"] in ("special", "unknown") or len(r["points"]) > 1],
+                   two_grips=[r["frame"] for r in rows if len(r["points"]) > 1],
+                   manual_means="manual 是这份报告自己看不准、要人看图的帧：无握点的特殊姿势、找不到握点、或有两个握点（两只手各自要看）。"
+                                "它和 sheet 的“握点没核对”不是一回事：后者记的是导入后有没有人对过拳头位置，"
+                                "manual 里的帧即使已经核对过也会一直列在这里。",
                    visual_review_required=True,
                    limits="只看握点附近人物和装备的像素是否接触，判断不了握住武器的是不是拳头：围巾、袖子、头发挡住握把也会通过。"
                           "flagged 为空不代表握对了，要看带装备的对照图。")

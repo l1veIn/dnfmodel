@@ -332,12 +332,18 @@ def cmd_sheet(a):
         if not r["dry_run"]:
             lines.append(f"导入前快照：{r['snapshot_before']}。先看检查图，再开工作台带武器复查。")
             if r["grip_unverified"]:
-                lines.append(f"第 {_frames_text(r['grip_unverified'])} 帧导入时没给拳头位置，工具没有核对握持（握点检查也看不出围巾、袖子挡住刀柄）。"
-                             "看检查图的握点放大：拳头不在握把上就用 --anchors 重新导入；看过没问题再运行 "
-                             f"sheet check {a.project} --slots <文件序号> --grip-ok --note \"看到了什么\"。")
+                partial = {f: h for f, h in r["grip_unverified_hands"].items() if len(h) == 1}
+                lines.append(f"第 {_frames_text(r['grip_unverified'])} 帧有拳头没对位，工具没有核对这些手的握持（握点检查也看不出围巾、袖子挡住刀柄）。"
+                             + (f"其中只差一只手的：" + "，".join(f"第 {f} 帧握点 {h[0]}" for f, h in list(partial.items())[:8]) + "。" if partial else "")
+                             + "看检查图的握点放大：拳头不在握把上就用 --anchors 重新导入（两只拳头用 | 隔开）；看过没问题再运行 "
+                             f"sheet check {a.project} --slots <文件序号> --grip-ok --hand 1|2|both --note \"看到了什么\"。")
         return emit(r, a.json, "\n".join(lines))
+    if a.action == "targets":
+        r = sheet.set_targets(a.project, a.set, [x for part in (a.none or []) for x in _slots(part)], a.detect, slots)
+        lines = [f"第 {t['frame']} 帧（文件 {t['slot']}）：{t['text']}" + (f" {t['points']}" if t["points"] else "") for t in r["targets"]]
+        return emit(r, a.json, "\n".join(lines) or "没有改动。用 --slots 查看，--set 登记，--detect 从原版武器图层估计。")
     if a.grip_ok:
-        r = sheet.confirm_grips(a.project, slots, a.note)
+        r = sheet.confirm_grips(a.project, slots, a.note, hand=a.hand)
         return emit(r, a.json, f"已记录握点确认：第 {_frames_text(r['confirmed'])} 帧。"
                                + (f"还有第 {_frames_text(r['unverified'])} 帧没核对。" if r["unverified"] else "所有已画的帧握点都核对过了。"))
     r = sheet.check(a.project, slots or None, a.batch)
@@ -493,7 +499,7 @@ def cmd_history(a):
         return emit(rows, a.json, "\n".join(f"{r['name']}  {r['frames']} 帧" for r in rows) or "还没有快照。")
     if a.cmd == "restore":
         r = history.restore(resolve_project(a.project)["id"], a.snapshot, a.frames_only)
-        return emit(r, a.json, f"已恢复 {r['restored']}（放回 {r['files']} 个文件，移除之后新增的 {r['removed']} 个），"
+        return emit(r, a.json, (r["note"] + "\n" if r.get("note") else "") + f"已恢复 {r['restored']}（放回 {r['files']} 个文件，移除之后新增的 {r['removed']} 个），"
                                f"恢复前的状态另存为 {r['before']}。问题单和审核记录保持不变。")
     if a.cmd == "fork":
         r = history.fork(resolve_project(a.project)["id"], a.new_id, a.name)
@@ -554,7 +560,7 @@ def cmd_audio(a):
         if not a.slot or not a.text:
             raise UserError("需要 --slot 和 --text。")
         r = audio.generate(resolve_project(a.project)["id"], a.slot[0], a.text, a.provider, a.mode, a.confirm_paid,
-                           custom_path=a.custom_path, estimate_usd=a.estimate_usd,
+                           custom_path=a.custom_path, estimate_usd=a.estimate_usd, confirm_no_estimate=a.confirm_no_estimate,
                            voice=a.voice, seconds=a.seconds, language=a.language, stability=a.stability, speed=a.speed)
         return emit(r, a.json, f"已生成 {r['slot']}（{r['provider']}{'，模拟' if r.get('mock') else ''}），先 process 再试听。")
     if a.cmd == "import":
@@ -600,7 +606,8 @@ def cmd_video(a):
     if a.cmd == "generate":
         if not a.kind:
             raise UserError("需要 --kind：buff、cutin、still 或 closeup。")
-        r = video.generate(pid, a.kind, a.prompt, a.provider, a.image, a.seconds, a.confirm_paid, a.estimate_usd)
+        r = video.generate(pid, a.kind, a.prompt, a.provider, a.image, a.seconds, a.confirm_paid, a.estimate_usd,
+                           a.confirm_no_estimate)
         return emit(r, a.json, f"已生成 {r['id']}（{r['provider']}{'，模拟' if r.get('mock') else ''}）。")
     if a.cmd == "process":
         size = tuple(int(v) for v in a.size.lower().split("x")) if a.size else None
@@ -613,7 +620,7 @@ def cmd_video(a):
         p = r["processed"]
         return emit(r, a.json, f"{r['id']}：{p['frames']} 帧 {p['size'][0]}×{p['size'][1]}，预览 {p['preview']}")
     if a.cmd == "build":
-        r = video.build(pid, a.item, a.img_path, a.buff_name, a.allow_count_mismatch)
+        r = video.build(pid, a.item, a.img_path, a.buff_name, a.allow_count_mismatch, a.custom_path)
         return emit(r, a.json, json.dumps(r, ensure_ascii=False, indent=2))
     if a.cmd == "list":
         return emit(video.listing(pid), True)
@@ -711,7 +718,7 @@ def parser():
     sp.add_argument("--note")
     sp.add_argument("--source", default="user", choices=["user", "agent", "default"])
     sp = add("sheet", cmd_sheet, "动作表：plan 准备姿势参考和提示词，import 把生成的动作表切成帧放进工程，check 检查已画的帧")
-    sp.add_argument("action", choices=["plan", "import", "check"])
+    sp.add_argument("action", choices=["plan", "import", "check", "targets"])
     sp.add_argument("project")
     sp.add_argument("image", nargs="?", help="import 时：生成的动作表图片")
     sp.add_argument("--clip", action="append", help="动作名，可重复；不写就是小样")
@@ -721,7 +728,8 @@ def parser():
     sp.add_argument("--pilot", action="store_true", help="plan：把这些动作记为小样")
     sp.add_argument("--order", help="import：图里人物从左到右、从上到下对应的文件序号，如 9,10,11,12")
     sp.add_argument("--boxes", help="import：每个人物的框 [[x0,y0,x1,y1],...]（JSON 或文件），自动切分失败时用")
-    sp.add_argument("--anchors", help="import：逐帧修正 {帧号: {hand:[x,y], dx, dy, scale, align}}（JSON 或文件，坐标是图片像素）")
+    sp.add_argument("--anchors", help="import：拳头位置（图片像素）。简写 9:196,372，两只拳头 9:196,372|240,380，只给握点 2：9#2:240,380；"
+                                       "或 JSON {帧号: {hands:[[x,y],[x,y]], dx, dy, scale, align}}")
     sp.add_argument("--background", default="auto", help="auto、transparent、flat 或 #808080")
     sp.add_argument("--scale", type=float, help="import：整张图的缩放，默认按原版身高自动算")
     sp.add_argument("--align", default="auto", choices=["auto", "fit", "feet", "grip", "grip-feet"],
@@ -731,6 +739,10 @@ def parser():
     sp.add_argument("--dry-run", action="store_true", help="只试切和出检查图，不写入工程")
     sp.add_argument("--grip-ok", action="store_true", help="check：看过带武器的检查图，确认 --slots 这几帧拳头握住了武器（要写 --note）")
     sp.add_argument("--note", help="check --grip-ok：看到了什么")
+    sp.add_argument("--hand", choices=["1", "2", "both"], help="check --grip-ok：两个握点的帧要写看的是哪只手")
+    sp.add_argument("--set", help="targets：登记原版握点（世界坐标），如 0:236,324|262,314;1:240,320")
+    sp.add_argument("--none", action="append", help="targets：这些帧原版不握武器，如 30-33")
+    sp.add_argument("--detect", action="store_true", help="targets：从原版武器图层估计没登记的握点（需要游戏客户端）")
     sp = add("issues", cmd_issues, "工作台里标记的问题")
     sp.add_argument("project")
     sp.add_argument("--all", action="store_true")
@@ -789,8 +801,9 @@ def parser():
     sp.add_argument("--ffmpeg", help="带 libvorbis 的 ffmpeg.exe 路径（也可设置环境变量 DNFMODEL_FFMPEG）")
     sp.add_argument("--paid", action="store_true", help="这个音频工具会产生费用，每次调用前要玩家确认")
     sp.add_argument("--free", action="store_true", help="取消 --paid 标记")
-    sp.add_argument("--custom-path", action="store_true", help="允许客户端里没有的音效路径（标为未核对，打包时也要加）")
+    sp.add_argument("--custom-path", action="store_true", help="允许客户端里没有的或别的职业的音效路径（标为未核对、不算完成，打包时也要加）")
     sp.add_argument("--estimate-usd", type=float, help="本次付费调用的估计费用（美元），用于核对预算上限")
+    sp.add_argument("--confirm-no-estimate", action="store_true", help="设了付费上限但这次无法估价，玩家明确同意不估价也调用")
     sp.add_argument("--slot", action="append")
     sp.add_argument("--text")
     sp.add_argument("--provider", choices=["elevenlabs", "command", "mock"])
@@ -817,6 +830,7 @@ def parser():
     sp.add_argument("--paid", action="store_true", help="这个视频方式会产生费用")
     sp.add_argument("--free", action="store_true", help="取消 --paid 标记")
     sp.add_argument("--estimate-usd", type=float, help="本次付费调用的估计费用（美元），用于核对预算上限")
+    sp.add_argument("--confirm-no-estimate", action="store_true", help="设了付费上限但这次无法估价，玩家明确同意不估价也调用")
     sp.add_argument("--prompt")
     sp.add_argument("--image")
     sp.add_argument("--provider", choices=["command", "comfyui", "mock"])
@@ -833,6 +847,7 @@ def parser():
     sp.add_argument("--img-path")
     sp.add_argument("--buff-name")
     sp.add_argument("--allow-count-mismatch", action="store_true")
+    sp.add_argument("--custom-path", action="store_true", help="build 时允许别的职业或客户端里核对不到的目标（标为未核对，不算完成）")
     sp.add_argument("--note")
     sp.add_argument("--confirm-paid", action="store_true")
 

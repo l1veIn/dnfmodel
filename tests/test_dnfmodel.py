@@ -197,7 +197,20 @@ class HistoryTests(Workspace):
 
 
 class AudioTests(Workspace):
+    def vorbis_encoder(self):
+        """The Ogg Vorbis encoder the CLI would pick in this environment, found the same way (a real 0.1 s test encode)."""
+        code = ("import json, sys; sys.path.insert(0, sys.argv[1]); from dnfmodel import audio; "
+                "print(json.dumps(audio.encoder(), ensure_ascii=False))")
+        r = subprocess.run([sys.executable, "-X", "utf8", "-c", code, str(ROOT / "scripts")], capture_output=True, text=True,
+                           encoding="utf-8", env=self.env, cwd=self.base, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stderr)  # the probe itself must never crash
+        return json.loads(r.stdout.strip().splitlines()[-1])
+
     def test_import_process_build_with_local_file(self):
+        enc = self.vorbis_encoder()
+        if not enc["ok"]:
+            self.skipTest("no Ogg Vorbis encoder here (FFmpeg with libvorbis or a working PyAV vorbis); dependency missing, "
+                          "not a failure: " + "; ".join(enc.get("tried", [])))
         self.fake_project()
         source = self.base / "台词.wav"
         _sine(source)
@@ -299,7 +312,11 @@ class VideoTests(Workspace):
         self.assertEqual(first.mode, "RGBA")
         self.assertEqual(first.getpixel((0, 0))[3], 0, "background keyed out")
         env = dict(DNFMODEL_RADVIDEO=str(self.base / "none.exe"))
-        built = json.loads(self.run_cli("video", "build", "testchar", "buff_01", "--buff-name", "04_fighter_F_buf_test.bk2", "--json", env=env).stdout)
+        # No game client here: the Buff name cannot be checked against the class list, so it is built only on purpose
+        # (--custom-path) and recorded as unverified, never counted as a finished replacement.
+        built = json.loads(self.run_cli("video", "build", "testchar", "buff_01", "--buff-name", "04_fighter_F_buf_test.bk2",
+                                        "--custom-path", "--json", env=env).stdout)
+        self.assertFalse(built["target_verified"])
         self.assertEqual(built["status"], "needs_encoder")
         self.assertTrue(self.json_cli("video", "list", "testchar")["items"][0]["mock"])
 

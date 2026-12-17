@@ -143,16 +143,52 @@ def _register(design, kind, file, provider_name, meta):
     return item
 
 
+class unique_path:
+    """A stored file name nobody used before: `with unique_path(folder, stem, suffix) as path:` then write path.
+
+    The name keeps the readable stem and second-resolution time; a counter is added when that name or its reservation
+    is taken, so two imports or generations in the same second (an agent working fast) each keep their own file and an
+    existing stored file is never overwritten. The reservation is a sibling ``.lock`` file created with O_EXCL (atomic
+    across processes), so the output path itself stays absent for tools that refuse to overwrite. On failure a
+    half-written output is removed; the lock is always removed.
+    """
+
+    def __init__(self, directory, stem, suffix):
+        self.directory, self.stem, self.suffix = Path(directory), stem, suffix
+
+    def __enter__(self):
+        self.directory.mkdir(parents=True, exist_ok=True)
+        base = f"{self.stem}_{time.strftime('%Y%m%d-%H%M%S')}"
+        for n in range(1, 10000):
+            path = self.directory / f"{base}{'' if n == 1 else f'_{n:02d}'}{self.suffix}"
+            lock = path.with_name(path.name + ".lock")
+            try:
+                os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            except FileExistsError:
+                continue
+            if path.exists():
+                lock.unlink()
+                continue
+            self.path, self.lock = path, lock
+            return path
+        raise UserError(f"{self.directory} 里同名文件太多，无法保存新文件。")
+
+    def __exit__(self, kind, value, tb):
+        if kind is not None:
+            self.path.unlink(missing_ok=True)
+        self.lock.unlink(missing_ok=True)
+        return False
+
+
 def import_file(pid, file, kind, note=None):
     row, design = _design(pid)
     spec(kind)
     file = Path(file)
     if not file.is_file():
         raise UserError(f"找不到文件 {file}")
-    dest = folder(design) / "sources" / f"{kind}_{time.strftime('%Y%m%d-%H%M%S')}{file.suffix.lower()}"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(file, dest)
-    return _register(design, kind, dest, "import", dict(original_name=file.name, note=note or "玩家提供"))
+    with unique_path(folder(design) / "sources", kind, file.suffix.lower()) as dest:
+        shutil.copy2(file, dest)  # a copy: the player's file is only read
+        return _register(design, kind, dest, "import", dict(original_name=file.name, note=note or "玩家提供"))
 
 
 def providers_config():
@@ -165,7 +201,8 @@ def is_paid(name, cfg=None):
     return name != "mock" and (name in INHERENTLY_PAID or bool(cfg.get("paid")))
 
 
-def generate(pid, kind, prompt=None, provider_name=None, image=None, seconds=4, confirm_paid=False, estimate_usd=None):
+def generate(pid, kind, prompt=None, provider_name=None, image=None, seconds=4, confirm_paid=False, estimate_usd=None,
+             confirm_no_estimate=False):
     row, design = _design(pid)
     s = spec(kind)
     cfg = providers_config()
@@ -176,11 +213,13 @@ def generate(pid, kind, prompt=None, provider_name=None, image=None, seconds=4, 
     paid = is_paid(name, cfg)
     policy = None
     if paid:  # one guard before any adapter: no request, subprocess or file is touched when it refuses
-        policy = secrets.require_paid_ok(design, row["id"], name, confirm_paid, estimate_usd, f"{s['label']} {seconds:g} 秒")
+        policy = secrets.require_paid_ok(design, row["id"], name, confirm_paid, estimate_usd, f"{s['label']} {seconds:g} 秒",
+                                         confirm_no_estimate=confirm_no_estimate)
     prompt = prompt or read_json(folder(design) / f"{kind}_plan.json", {}).get("prompt") or f"{row['name']} {s['label']}"
-    out = folder(design) / "sources" / f"{kind}_{name}_{time.strftime('%Y%m%d-%H%M%S')}.mp4"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    meta = adapter(cfg, prompt, image, out, seconds, s)
+    with unique_path(folder(design) / "sources", f"{kind}_{name}", ".mp4") as out:
+        meta = adapter(cfg, prompt, image, out, seconds, s)
+        if not out.is_file():
+            raise UserError(f"{name} 没有写出视频文件。")
     if paid:
         cost = dict(kind="video", provider=name, seconds=seconds, estimate_only=True, note="以服务商账单为准")
         if estimate_usd is not None:
@@ -437,7 +476,119 @@ def _official_img(img_path):
     return None
 
 
-def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=False):
+# ---------------------------------------------------------------- is the target this project's own?
+#
+# A replacement only counts when its target is an official file of the project's class: an IMG or Buff video the client
+# really has, named for this class. Anything else (not in the client, another class's file, no client to check against)
+# is refused unless the agent passes --custom-path on purpose, the same flag audio uses for sound paths. Such a build is
+# recorded with target_verified=False and never counts as done in the project's progress.
+
+CUSTOM_HINT = ("确认是有意替换（例如玩家明确要改别的职业的文件）才加 --custom-path：结果会记为“目标未核对”，不算这个模块完成。"
+               "否则用 dnfmodel video official --class <职业> 或工作台“游戏资源”换成本职业的原版文件。")
+
+
+def _profession(design):
+    """The project's class id like gunner_at, or None when the project has none yet."""
+    from .audio import class_of
+    try:
+        return class_of(design)
+    except UserError:
+        return None
+
+
+def _class_text(design, profession):
+    row = next((r for r in read_json(env.REGISTRY, {}).get("projects", []) if design in (r.get("designs") or [r.get("id")])), {})
+    name = row.get("class")
+    return f"{name}（{profession}）" if name and profession else (profession or name or "未确定职业")
+
+
+def _img_owner(path, profession):
+    """True when the IMG belongs to this class, False when it belongs to another, None when it cannot be told.
+
+    Cut-ins: sprite/character/<class folder>/effect/cutin/, where the folder is shared by both genders and the
+    'at'-equipment side's files start with "at" (the workbench's rule). Awakening stills: the class's skillcutscene
+    prefix from the workbench resource categories (ghostf_, atgunner_, fighter_ ...).
+    """
+    import re
+    if not profession:
+        return None
+    cls = profession.removesuffix("_at")
+    at_side = profession.endswith("_at")
+    parts = path.split("/")
+    if len(parts) == 6 and parts[:2] == ["sprite", "character"] and parts[3:5] == ["effect", "cutin"]:
+        stem = re.sub(r"^(\(\w+\))+", "", parts[5].removesuffix(".img"))
+        return parts[2] == cls and stem.startswith("at") == at_side
+    if path.startswith("sprite/interface/skillcutscene/"):
+        try:
+            import categories
+        except ImportError:
+            return None
+        if profession not in categories.PREFIXES:
+            return None
+        return categories.portrait_of(path, profession)
+    return None
+
+
+def _check_img(design, img_path, custom_path):
+    """(path, official entry or None, verified, problems). Refuses an unverified target unless custom_path."""
+    from dnf_paths import GamePathError
+    path = img_path.replace("\\", "/").strip().strip("/").lower()
+    if not path.startswith("sprite/") or not path.endswith(".img") or ".." in path.split("/"):
+        raise UserError(f"{img_path} 不是游戏 IMG 路径。应类似 sprite/character/gunner/effect/cutin/atgunner_mechanic_neo.img。")
+    profession = _profession(design)
+    problems = []
+    try:
+        official = _official_img(path)
+        if not official:
+            problems.append(f"客户端里没有 {path}，替换它不会有效果")
+    except (GamePathError, UserError) as exc:
+        official = None
+        problems.append(f"没有可用的游戏客户端，无法核对 {path}（{exc}）")
+    owner = _img_owner(path, profession)
+    if owner is False:
+        problems.append(f"{path} 不是本工程职业的文件。本工程是 {_class_text(design, profession)}，改它会换掉别的职业的演出")
+    elif owner is None:
+        problems.append(f"无法判断 {path} 属于哪个职业（只核对 effect/cutin 切入和 skillcutscene 插图）。本工程是 {_class_text(design, profession)}")
+    if problems and not custom_path:
+        raise UserError("；".join(problems) + "。" + CUSTOM_HINT)
+    return path, official, not problems, problems
+
+
+def _check_buff(design, buff_name, custom_path):
+    """(official file name, verified, problems) for a Buff video. Refuses an unverified target unless custom_path."""
+    from dnf_paths import GamePathError
+    name = (buff_name or "").strip()
+    if not name.lower().endswith(".bk2") or any(c in name for c in '/\\:') or name in (".bk2",) or name.startswith("."):
+        raise UserError(f"{buff_name} 不是 Buff 视频文件名。应是原版文件名本身，例如 06_gunner_F_buf_meca.bk2，不带目录。")
+    profession = _profession(design)
+    prefix = BUFF_PREFIX.get(profession or "")
+    problems = []
+    try:
+        rows = [r for r in official_names()["rows"] if r["folder"] == "Cutscene_buf"]
+    except (GamePathError, UserError) as exc:
+        rows = None
+        problems.append(f"没有可用的游戏客户端，无法核对 {name}（{exc}）")
+    if rows is not None:
+        found = next((r["file"] for r in rows if r["file"].lower() == name.lower()), None)
+        if not found:
+            problems.append(f"客户端的 Video/Character/Cutscene_buf 里没有 {name}，替换它不会有效果")
+        else:
+            name = found
+    owner_prefix = name.split("_", 1)[0] if "_" in name else ""
+    owners = [k for k, v in BUFF_PREFIX.items() if v == owner_prefix]
+    if not prefix:
+        problems.append(f"还没有 {_class_text(design, profession)} 的 Buff 视频前缀，无法核对 {name} 是否属于本职业")
+    elif owner_prefix != prefix:
+        whose = f"前缀 {owner_prefix} 是 {'、'.join(owners)} 的 Buff" if owners else "文件名不是本职业的前缀"
+        problems.append(f"{name} 不是本工程职业的 Buff 视频（{whose}）。本工程是 {_class_text(design, profession)}，"
+                        f"它的 Buff 视频以 {prefix}_ 开头")
+    if problems and not custom_path:
+        raise UserError("；".join(problems) + "。" + CUSTOM_HINT)
+    return name, not problems, problems
+
+
+def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=False, custom_path=False):
+    """Pack a processed item for the game. The target is checked first (see _check_img / _check_buff)."""
     row, design = _design(pid)
     data = manifest(design)
     item = next((i for i in data["items"] if i["id"] == item_id), None)
@@ -448,14 +599,12 @@ def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=Fals
     files = sorted(frames_dir.glob("frame_*.png"))
     meta = patch_data(design) or {}
     out = (out_dir(design, meta) if meta else env.OUTPUT / design) / "video" / item["id"]
-    out.mkdir(parents=True, exist_ok=True)
     if kind in ("cutin", "still"):
         if not img_path:
-            raise UserError("需要指定要替换的 IMG 路径，例如 sprite/character/swordman/effect/cutin/xxx.img。可在工作台“游戏资源”里查。")
-        official = _official_img(img_path)
-        if not official:
-            raise UserError(f"客户端里没有 {img_path}。")
-        if official["frame_count"] and official["frame_count"] != len(files) and not allow_count_mismatch:
+            raise UserError("需要指定要替换的 IMG 路径，例如 sprite/character/gunner/effect/cutin/atgunner_mechanic_neo.img。可在工作台“游戏资源”里查。")
+        img_path, official, verified, problems = _check_img(design, img_path, custom_path)
+        out.mkdir(parents=True, exist_ok=True)
+        if official and official["frame_count"] and official["frame_count"] != len(files) and not allow_count_mismatch:
             raise UserError(f"原版 {img_path} 有 {official['frame_count']} 帧，新素材 {len(files)} 帧。"
                             f"用 dnfmodel video process {pid} {item_id} --frames {official['frame_count']} 重新抽帧。")
         from PIL import Image
@@ -478,6 +627,8 @@ def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=Fals
     elif kind == "buff":
         if not buff_name:
             raise UserError("需要原版 Buff 视频文件名，例如 06_gunner_F_buf_meca.bk2。工作台“游戏资源”的 Buff 视频列表里能查到。")
+        buff_name, verified, problems = _check_buff(design, buff_name, custom_path)
+        out.mkdir(parents=True, exist_ok=True)
         stage = out / "bink"
         if stage.exists():
             shutil.rmtree(stage)
@@ -509,6 +660,11 @@ def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=Fals
                           install_hint=f"放入游戏 Video/Character/Cutscene_buf/{buff_name}，先备份原文件。", ingame_verified=False, built=now())
     else:
         raise UserError("这种素材只做展示，不打包进游戏。")
+    report["target_verified"] = verified
+    if not verified:
+        report["target_problems"] = problems
+        report["install_hint"] = ("目标未核对（--custom-path）：" + "；".join(problems) + "。不算这个模块完成，安装前先和玩家确认。"
+                                  + (report.get("install_hint") or ""))
     write_json(out / "build_report.json", report)
     item["built"] = report
     save(design, data)
@@ -569,29 +725,50 @@ def _workbench_buffs(design):
     return done
 
 
+def _target_verified(design, item, profession):
+    """Whether the built item's target was checked as this class's official file.
+
+    Builds from before targets were checked carry no target_verified: they are judged now by the class rule alone
+    (name prefix for a Buff, class folder or prefix for an IMG), which needs no client.
+    """
+    built = item.get("built") or {}
+    if "target_verified" in built:
+        return bool(built["target_verified"])
+    if item.get("kind") == "buff":
+        name = built.get("target") or Path(built.get("file") or "").name
+        prefix = BUFF_PREFIX.get(profession or "")
+        return bool(prefix and name.startswith(prefix + "_"))
+    return _img_owner((built.get("img_path") or "").lower(), profession) is True
+
+
 def module_status(design):
     """{module: (status, detail)} for buff, awakening_video and awakening_art, from files that exist on disk.
 
-    done: a game file was produced (.bk2 encoded, NPK built) or a workbench Buff is registered with its encode report.
+    done: a game file was produced (.bk2 encoded, NPK built) for a verified target of this class, or a workbench Buff is
+    registered with its encode report. A build for an unverified target (--custom-path) is listed but never counts.
     blocked: frames are ready but the Buff still waits for the RAD encoder. in_progress: material imported or processed.
     """
     items = manifest(design).get("items") or []
+    profession = _profession(design) if any(i.get("built") for i in items) else None
     result = {}
     for module, kinds in MODULE_KINDS.items():
         mine = [i for i in items if i.get("kind") in kinds]
-        ready = [i for i in mine if _output_exists(i)]
+        built = [i for i in mine if _output_exists(i)]
+        ready = [i for i in built if _target_verified(design, i, profession)]
+        unverified = len(built) - len(ready)
         extra = _workbench_buffs(design) if module == "buff" else []
         waiting = [i for i in mine if (i.get("built") or {}).get("status") == "needs_encoder"]
         processed = [i for i in mine if i.get("processed")]
+        note = f"{unverified} 项打包的目标未核对（不是本职业或客户端里没有），不计入完成。" if unverified else ""
         if ready or extra:
             status = "done"
-            detail = f"{len(ready) + len(extra)} 项已生成游戏文件" + (f"，共 {len(mine) + len(extra)} 项素材。" if mine else "。")
+            detail = f"{len(ready) + len(extra)} 项已生成游戏文件" + (f"，共 {len(mine) + len(extra)} 项素材。" if mine else "。") + note
         elif waiting:
             status = "blocked"
-            detail = f"{len(waiting)} 项帧序列已准备好，等 RAD Video Tools 编码成 .bk2（dnfmodel video provider --bink）。"
+            detail = f"{len(waiting)} 项帧序列已准备好，等 RAD Video Tools 编码成 .bk2（dnfmodel video provider --bink）。" + note
         elif mine:
             status = "in_progress"
-            detail = f"{len(mine)} 项素材，处理好 {len(processed)} 项，还没打包。"
+            detail = f"{len(mine)} 项素材，处理好 {len(processed)} 项，" + (note or "还没打包。")
         else:
             status, detail = "todo", ""
         result[module] = (status, detail)

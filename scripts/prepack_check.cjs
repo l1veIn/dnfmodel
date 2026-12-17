@@ -8,8 +8,6 @@ const cp = require("child_process");
 const path = require("path");
 
 const root = path.resolve(__dirname, "..");
-const python = process.env.DNFMODEL_BUILD_PYTHON || (process.platform === "win32" ? "py" : "python3");
-const pyArgs = process.platform === "win32" && python === "py" ? ["-3", "-X", "utf8"] : ["-X", "utf8"];
 const builder = path.join(root, "scripts", "build_dnfmodel_skill.py");
 
 function fail(text) {
@@ -17,8 +15,25 @@ function fail(text) {
   process.exit(1);
 }
 
+// Any Python 3 runs the builder (standard library only). DNFMODEL_BUILD_PYTHON wins; otherwise the first of py -3 / python
+// (Windows) or python3 / python that answers. A missing interpreter is reported as such, never as "the skill differs".
+function findPython() {
+  const pinned = process.env.DNFMODEL_BUILD_PYTHON;
+  const candidates = pinned ? [[pinned, []]]
+    : process.platform === "win32" ? [["py", ["-3"]], ["python", []]] : [["python3", []], ["python", []]];
+  for (const [exe, pre] of candidates) {
+    const r = cp.spawnSync(exe, [...pre, "-c", "import sys; sys.exit(sys.version_info[0] != 3)"], { stdio: "ignore", timeout: 60000 });
+    if (!r.error && r.status === 0) return [exe, pre];
+  }
+  fail(pinned ? `DNFMODEL_BUILD_PYTHON=${pinned} 不是能运行的 Python 3`
+    : `找不到 Python 3（试过 ${candidates.map(c => [c[0], ...c[1]].join(" ")).join("、")}）。请安装 Python 3，或设置 DNFMODEL_BUILD_PYTHON 指向 python.exe`);
+}
+const [python, pre] = findPython();
+const pyArgs = [...pre, "-X", "utf8"];
+
 // stdout stays clean for `npm pack --json`: everything we print goes to stderr.
 const check = cp.spawnSync(python, [...pyArgs, builder, "--check"], { cwd: root, stdio: ["ignore", process.stderr, "inherit"] });
+if (check.error) fail(`无法运行 ${python}：${check.error.message}`);
 if (check.status !== 0) fail("skills/dnfmodel 与源码不一致、缺依赖模块或含不该发行的文件");
 
 const expected = cp.spawnSync(python, [...pyArgs, builder, "--package-files"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });

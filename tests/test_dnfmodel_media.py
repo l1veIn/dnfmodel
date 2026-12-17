@@ -3,7 +3,9 @@
 Covers the acceptance failures of 7c58f8c (output/accept-media-7c58/验收报告.md):
 video import for every kind, one paid-service guard before any adapter, the saved "no paid services" decision,
 a real Vorbis encode probe when FFmpeg is missing, the command provider's output extension, official sound paths
-checked against the client, and module status based on files that exist.
+checked against the client, and module status based on files that exist. Also the acceptance findings of 2d67
+(output/accept-media-2d67/report.md): unique stored names, targets of the project's own class, and a budget cap that
+needs an estimate (StoredNameTests, TargetTests, BudgetEstimateTests).
 
 Paid services are never called: refusals are checked with local doubles (a fake ComfyUI and ElevenLabs on 127.0.0.1,
 command templates that count their own runs). The real client is used read-only when one is installed; tests that need
@@ -109,6 +111,34 @@ class MediaWorkspace(Workspace):
         self.env["DNF_IMAGEPACKS2"] = str(packs)
         return root
 
+    def fake_media_client(self):
+        """fake_game plus the official lists video and audio targets are checked against: a fighter cut-in pack (one
+        female-side and one male-side IMG), the awakening stills of two classes, Buff videos of two classes and a second
+        class's sound pack. Everything is written under the test folder; the real client is never read."""
+        from PIL import Image
+        from dnf_resources import write_npk, write_v2
+        root = self.fake_game(sounds=("sounds/char/fighter/ft_1punch.ogg", "sounds/char/fighter/ft_hit.ogg",
+                                      "sounds/char/fighter/effect/ft_hit.ogg"))
+
+        def img(count):
+            frames = [Image.new("RGBA", (4, 4), (k * 40, 0, 0, 255)) for k in range(count)]
+            return write_v2(frames, [dict(x=0, y=0, canvas_width=4, canvas_height=4) for _ in frames], preserve_links=False)
+
+        packs = root / "ImagePacks2"
+        (packs / "sprite_character_fighter_effect_cutin.NPK").write_bytes(write_npk([
+            ("sprite/character/fighter/effect/cutin/fighter_test_neo.img", img(3)),
+            ("sprite/character/fighter/effect/cutin/atfighter_test_neo.img", img(3))]))
+        (packs / "sprite_interface_skillcutscene.NPK").write_bytes(write_npk([
+            ("sprite/interface/skillcutscene/fighter_grap.img", img(1)),
+            ("sprite/interface/skillcutscene/ghostf_blade.img", img(1))]))
+        buf = root / "Video" / "Character" / "Cutscene_buf"
+        buf.mkdir(parents=True)
+        for name in ("04_fighter_F_buf_test.bk2", "06_gunner_F_buf_meca.bk2"):
+            (buf / name).write_bytes(b"BIK-not-real")
+        (root / "SoundPacks" / "sounds_char_swordman_f.npk").write_bytes(
+            write_npk([("sounds/char/swordman_f/sw_1atk_01.ogg", b"OggS-not-real")]))
+        return root
+
     def counter_command(self, name, make):
         """A command template whose runs are counted in a file. make(out) is Python that writes the output."""
         helper = self.base / "工具 脚本" / f"{name}.py"
@@ -140,6 +170,11 @@ class MediaWorkspace(Workspace):
             patcher = mock.patch.object(envmod, key, value)
             patcher.start()
             self.addCleanup(patcher.stop)
+        # the game folder the CLI would see (a fake client or a missing folder), never the module's cached real client
+        import dnf_paths
+        patcher = mock.patch.object(dnf_paths, "require_game", lambda: dnf_paths.resolve_game(Path(self.env["DNF_IMAGEPACKS2"])))
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
 
 # ---------------------------------------------------------------- video import from the CLI
@@ -173,6 +208,7 @@ class VideoImportCliTests(MediaWorkspace):
 
     def test_buff_import_process_build(self):
         self.fake_project()
+        self.fake_media_client()  # 04_fighter_F_buf_test.bk2 is in the fake client's fighter Buff list
         clip = _clip(self.base / "演出 样品.mp4")
         self.json_cli("video", "import", "testchar", str(clip), "--kind", "buff")
         p = self.json_cli("video", "process", "testchar", "buff_01")["processed"]
@@ -180,6 +216,7 @@ class VideoImportCliTests(MediaWorkspace):
         env = dict(DNFMODEL_RADVIDEO=str(RAD if RAD.is_file() else self.base / "没有 RAD.exe"))
         built = json.loads(self.run_cli("video", "build", "testchar", "buff_01", "--buff-name", "04_fighter_F_buf_test.bk2",
                                         "--json", env=env).stdout)
+        self.assertTrue(built["target_verified"])
         if RAD.is_file():
             self.assertEqual(built["status"], "encoded")
             self.assertTrue((self.work / built["file"]).is_file())
@@ -196,7 +233,8 @@ class VideoImportCliTests(MediaWorkspace):
         still = _still(self.base / "插图 样品.png")
         self.json_cli("video", "import", "testchar", str(clip), "--kind", "cutin")
         self.json_cli("video", "import", "testchar", str(still), "--kind", "still")
-        cut_path = "sprite/character/swordman/effect/cutin/atsword_blade_neo.img"
+        # the project is a female fighter: her own cut-in and still (another class's targets are refused, see TargetTests)
+        cut_path = "sprite/character/fighter/effect/cutin/grappler_neo.img"
         first = self.json_cli("video", "process", "testchar", "cutin_01")["processed"]
         self.assertNotEqual(first["frames"], 11)
         mismatch = self.run_cli("video", "build", "testchar", "cutin_01", "--img-path", cut_path, ok=False)
@@ -207,7 +245,8 @@ class VideoImportCliTests(MediaWorkspace):
         self.assertEqual(cut["frames"], cut["official"]["frame_count"])
         self.assertTrue((self.work / cut["package"]).is_file())
         self.json_cli("video", "process", "testchar", "still_01")
-        art = self.json_cli("video", "build", "testchar", "still_01", "--img-path", "sprite/interface/skillcutscene/ghostf_blade.img")
+        art = self.json_cli("video", "build", "testchar", "still_01", "--img-path", "sprite/interface/skillcutscene/fighter_grap.img")
+        self.assertTrue(cut["target_verified"] and art["target_verified"])
         self.assertEqual(art["frames"], 1)
         self.assertTrue(art["readback_pixels_identical"])
         self.in_process()
@@ -575,7 +614,8 @@ class ModuleStatusTests(MediaWorkspace):
         self.write_manifest("video", [
             dict(id="buff_01", kind="buff", processed=dict(frames=19), built=dict(kind="buff", status="needs_encoder", staged="x")),
             dict(id="cutin_01", kind="cutin", processed=dict(frames=11), built=None),
-            dict(id="still_01", kind="still", processed=dict(frames=1), built=dict(kind="still", package="output/testchar_v01/video/still_01/A_testchar_still_01.NPK")),
+            dict(id="still_01", kind="still", processed=dict(frames=1), built=dict(kind="still", package="output/testchar_v01/video/still_01/A_testchar_still_01.NPK",
+                                                                            target_verified=True)),
         ])
         state = video.module_status("testchar")
         self.assertEqual(state["buff"][0], "blocked", state["buff"])
@@ -588,7 +628,8 @@ class ModuleStatusTests(MediaWorkspace):
         movie.parent.mkdir(parents=True, exist_ok=True)
         movie.write_bytes(b"BIK")
         self.write_manifest("video", [dict(id="buff_01", kind="buff", processed=dict(frames=19),
-                                           built=dict(kind="buff", status="encoded", file="output/testchar_v01/video/buff_01/04_fighter_F_buf_test.bk2"))])
+                                           built=dict(kind="buff", status="encoded", file="output/testchar_v01/video/buff_01/04_fighter_F_buf_test.bk2",
+                                                      target_verified=True))])
         self.assertEqual(video.module_status("testchar")["buff"][0], "done")
 
     def test_workbench_buff_registrations_count(self):
@@ -620,6 +661,262 @@ class ModuleStatusTests(MediaWorkspace):
         package.parent.mkdir(parents=True)
         package.write_bytes(b"NPK")
         self.assertEqual(audio.module_status("testchar")["voice"][0], "done")
+
+
+# ---------------------------------------------------------------- acceptance of 2d67 (output/accept-media-2d67/report.md)
+
+
+def _sha(path):
+    import hashlib
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+class StoredNameTests(MediaWorkspace):
+    """Finding 1: two imports in the same second used to share one stored file; the second overwrote the first."""
+
+    def frozen_clock(self, *modules):
+        for module in modules:
+            for name, value in (("time.strftime", lambda *a, **k: "20261218-002732"), ("now", lambda: "2026-12-18T00:27:32+08:00")):
+                target = f"{module.__name__}.{name}"
+                try:
+                    patcher = mock.patch(target, value)
+                    patcher.start()
+                except AttributeError:
+                    continue
+                self.addCleanup(patcher.stop)
+
+    def test_two_still_imports_in_the_same_second_keep_both_files(self):
+        """The CLI twice in a row, like the acceptance run, then the same with the clock frozen to one second."""
+        from PIL import Image
+        self.fake_project()
+        first, second = self.base / "单张 测试卡.png", self.base / "单张 第二张.png"
+        Image.new("RGB", (320, 480), (200, 40, 40)).save(first)
+        Image.new("RGB", (240, 120), (40, 40, 200)).save(second)
+        before = (_sha(first), _sha(second))
+        rows = [self.json_cli("video", "import", "testchar", str(f), "--kind", "still") for f in (first, second)]
+        self.in_process()
+        from dnfmodel import video
+        self.frozen_clock(video)
+        rows += [video.import_file("testchar", f, "still") for f in (first, second)]
+        sources = [r["source"] for r in rows]
+        self.assertEqual(len(set(sources)), 4, sources)
+        for row, original in zip(rows, (first, second, first, second)):
+            self.assertEqual(_sha(self.work / row["source"]), _sha(original), row["id"])
+        self.assertEqual((rows[2]["probe"]["width"], rows[3]["probe"]["width"]), (320, 240))
+        self.assertEqual((_sha(first), _sha(second)), before, "the player's files are never changed")
+
+    def test_generated_and_audio_sources_never_overwrite(self):
+        self.fake_project()
+        self.fake_media_client()
+        self.in_process()
+        from dnfmodel import audio, video
+        self.frozen_clock(video, audio)
+        clips = [video.generate("testchar", "buff", prompt="x", seconds=0.3) for _ in range(2)]
+        self.assertNotEqual(clips[0]["source"], clips[1]["source"])
+        self.assertTrue(all((self.work / c["source"]).stat().st_size for c in clips))
+        # same original file name for two slots with the same stem: both stored copies survive
+        folder_a, folder_b = self.base / "甲", self.base / "乙"
+        folder_a.mkdir()
+        folder_b.mkdir()
+        _sine(folder_a / "台词.wav", 0.3)
+        _sine(folder_b / "台词.wav", 0.7)
+        a = audio.import_file("testchar", folder_a / "台词.wav", "sounds/char/fighter/ft_hit.ogg")
+        b = audio.import_file("testchar", folder_b / "台词.wav", "sounds/char/fighter/effect/ft_hit.ogg")
+        self.assertNotEqual(a["source"], b["source"])
+        self.assertEqual(_sha(self.work / a["source"]), _sha(folder_a / "台词.wav"))
+        self.assertEqual(_sha(self.work / b["source"]), _sha(folder_b / "台词.wav"))
+        made = [audio.generate("testchar", "ft_1punch", "测试", "mock") for _ in range(2)]
+        listing = {i["slot"]: i for i in audio.listing("testchar")["items"]}
+        self.assertEqual(listing["sounds/char/fighter/ft_hit.ogg"]["source"], a["source"])
+        self.assertTrue((self.work / made[0]["source"]).is_file() and (self.work / made[1]["source"]).is_file())
+        self.assertNotEqual(made[0]["source"], made[1]["source"])
+
+
+class TargetTests(MediaWorkspace):
+    """Finding 2: a missing or another class's target used to be built and reported as done."""
+
+    def setUp(self):
+        super().setUp()
+        self.fake_project()  # a female fighter (女格斗家, fighter)
+        self.fake_media_client()
+        self.no_rad = dict(DNFMODEL_RADVIDEO=str(self.base / "没有 RAD.exe"))
+
+    def refused(self, *args, says=()):
+        r = self.run_cli(*args, ok=False, env=self.no_rad)
+        text = r.stdout + r.stderr
+        self.assertEqual(r.returncode, 1, text)
+        self.assertNotIn("Traceback", r.stderr)
+        for part in ("--custom-path",) + tuple(says):
+            self.assertIn(part, text)
+        return text
+
+    def build(self, *args):
+        return json.loads(self.run_cli("video", "build", "testchar", *args, "--json", env=self.no_rad).stdout)
+
+    def test_buff_name_must_be_in_the_class_list(self):
+        self.json_cli("video", "import", "testchar", str(_clip(self.base / "演出 样品.mp4", 0.5)), "--kind", "buff")
+        self.json_cli("video", "process", "testchar", "buff_01")
+        self.refused("video", "build", "testchar", "buff_01", "--buff-name", "invalid_no_such_file_2d67.bk2", says=("没有",))
+        text = self.refused("video", "build", "testchar", "buff_01", "--buff-name", "06_gunner_F_buf_meca.bk2", says=("女格斗家",))
+        self.assertIn("gunner_at", text)
+        self.assertIsNone(self.json_cli("video", "list", "testchar")["items"][0]["built"], "nothing recorded when refused")
+        for bad in ("../逃出.bk2", "子目录/x.bk2", "x.mp4"):
+            r = self.run_cli("video", "build", "testchar", "buff_01", "--buff-name", bad, "--custom-path", ok=False, env=self.no_rad)
+            self.assertEqual(r.returncode, 1, bad)
+        custom = self.build("buff_01", "--buff-name", "06_gunner_F_buf_meca.bk2", "--custom-path")
+        self.assertFalse(custom["target_verified"])
+        self.assertTrue(custom["target_problems"])
+        own = self.build("buff_01", "--buff-name", "04_fighter_f_buf_test.bk2")
+        self.assertTrue(own["target_verified"])
+        self.assertEqual(own["target"], "04_fighter_F_buf_test.bk2", "the client's spelling is used")
+
+    def test_image_targets_must_be_the_class_own(self):
+        self.json_cli("video", "import", "testchar", str(_still(self.base / "插图 样品.png")), "--kind", "still")
+        self.json_cli("video", "process", "testchar", "still_01")
+        self.refused("video", "build", "testchar", "still_01", "--img-path", "sprite/interface/skillcutscene/ghostf_blade.img",
+                     says=("女格斗家",))
+        self.refused("video", "build", "testchar", "still_01", "--img-path", "sprite/interface/skillcutscene/fighter_nosuch.img",
+                     says=("没有",))
+        custom = self.build("still_01", "--img-path", "sprite/interface/skillcutscene/ghostf_blade.img", "--custom-path")
+        self.assertFalse(custom["target_verified"])
+        self.in_process()
+        from dnfmodel import video
+        self.assertEqual(video.module_status("testchar")["awakening_art"][0], "in_progress", "an unverified target is not done")
+        self.assertIn("未核对", video.module_status("testchar")["awakening_art"][1])
+        own = self.build("still_01", "--img-path", "sprite/interface/skillcutscene/fighter_grap.img")
+        self.assertTrue(own["target_verified"] and own["readback_pixels_identical"])
+        self.assertEqual(video.module_status("testchar")["awakening_art"][0], "done")
+        self.json_cli("video", "import", "testchar", str(_clip(self.base / "切入 样品.mp4", 0.5)), "--kind", "cutin")
+        self.json_cli("video", "process", "testchar", "cutin_01", "--frames", "3")
+        self.refused("video", "build", "testchar", "cutin_01", "--img-path", "sprite/character/fighter/effect/cutin/atfighter_test_neo.img",
+                     says=("女格斗家",))
+        self.refused("video", "build", "testchar", "cutin_01", "--img-path", "sprite/character/swordman/effect/cutin/atsword_blade_neo.img")
+        cut = self.build("cutin_01", "--img-path", "sprite/character/fighter/effect/cutin/fighter_test_neo.img")
+        self.assertTrue(cut["target_verified"])
+        self.assertEqual(cut["official"]["frame_count"], 3)
+
+    def test_audio_path_of_another_class_needs_the_custom_flag(self):
+        source = self.base / "台词 一.wav"
+        _sine(source)
+        text = self.refused("audio", "import", "testchar", str(source), "--slot", "sounds/char/swordman_f/sw_1atk_01.ogg",
+                            says=("女格斗家", "swordman_f"))
+        self.assertIn("fighter", text)
+        self.assertEqual(self.json_cli("audio", "list", "testchar")["items"], [])
+        custom = self.json_cli("audio", "import", "testchar", str(source), "--slot", "sounds/char/swordman_f/sw_1atk_01.ogg", "--custom-path")
+        self.assertFalse(custom["path_verified"])
+        self.assertIn("swordman_f", custom["target_problem"])
+        own = self.json_cli("audio", "import", "testchar", str(source), "--slot", "sounds/char/fighter/ft_1punch.ogg")
+        self.assertTrue(own["path_verified"])
+
+    def test_unverified_targets_do_not_count_as_done(self):
+        self.in_process()
+        from dnfmodel import audio, video
+        out = self.work / "output" / "testchar_v01" / "video"
+        files = {}
+        for item, name in (("buff_01", "06_gunner_F_buf_meca.bk2"), ("still_01", "A_testchar_still_01.NPK")):
+            files[item] = out / item / name
+            files[item].parent.mkdir(parents=True, exist_ok=True)
+            files[item].write_bytes(b"x")
+        rel = lambda p: p.relative_to(self.work).as_posix()  # noqa: E731
+        buff = dict(kind="buff", status="encoded", file=rel(files["buff_01"]), target="06_gunner_F_buf_meca.bk2")
+        still = dict(kind="still", package=rel(files["still_01"]), img_path="sprite/interface/skillcutscene/ghostf_blade.img")
+        manifest = self.work / "design" / "testchar" / "video" / "manifest.json"
+        manifest.parent.mkdir(parents=True, exist_ok=True)
+
+        def write(flag):
+            extra = {} if flag is None else dict(target_verified=flag)
+            items = [dict(id="buff_01", kind="buff", processed=dict(frames=19), built=dict(buff, **extra)),
+                     dict(id="still_01", kind="still", processed=dict(frames=1), built=dict(still, **extra))]
+            manifest.write_text(json.dumps({"schema": 1, "items": items}), "utf-8")
+            return video.module_status("testchar")
+
+        state = write(False)
+        self.assertEqual((state["buff"][0], state["awakening_art"][0]), ("in_progress", "in_progress"), state)
+        state = write(None)  # built before targets were checked: judged by the class now
+        self.assertEqual((state["buff"][0], state["awakening_art"][0]), ("in_progress", "in_progress"), state)
+        self.assertEqual({k: write(True)[k][0] for k in ("buff", "awakening_art")}, {"buff": "done", "awakening_art": "done"})
+        package = self.work / "output" / "testchar_v01" / "audio" / "A_testchar_Sound.npk"
+        package.parent.mkdir(parents=True)
+        package.write_bytes(b"NPK")
+        built = dict(package=rel(package), t="x")
+        (self.work / "design" / "testchar" / "audio").mkdir(parents=True)
+        audio_manifest = self.work / "design" / "testchar" / "audio" / "manifest.json"
+        audio_manifest.write_text(json.dumps({"schema": 1, "items": [
+            dict(slot="sounds/char/swordman_f/sw_1atk_01.ogg", category="voice", processed=dict(file="x"), built=built, path_verified=False)]}), "utf-8")
+        self.assertEqual(audio.module_status("testchar")["voice"][0], "in_progress", "only unverified paths: not done")
+        self.assertIn("不计入", audio.module_status("testchar")["voice"][1])
+
+
+class BudgetEstimateTests(MediaWorkspace):
+    """Finding 3: with a money cap, a paid call without an estimate used to go through."""
+
+    def test_cap_without_estimate_is_refused_before_any_adapter(self):
+        self.fake_project()
+        self.brief(budget_paid="cap", budget_cap_usd=1.0)
+        template, counter = self.counter_command("video", f"import shutil; shutil.copy(r'{_clip(self.base / 'cmd.mp4', 0.5)}', out)")
+        self.run_cli("video", "provider", "--set", "command", "--command", template, "--paid")
+        r = self.run_cli("video", "generate", "testchar", "--kind", "buff", "--confirm-paid", ok=False)
+        self.assertIn("--estimate-usd", r.stdout + r.stderr)
+        self.assertIn("--confirm-no-estimate", r.stdout + r.stderr)
+        self.assertEqual(self.runs(counter), [], "refused before the stand-in runs")
+        self.assertFalse((self.work / "design" / "testchar" / "costs.jsonl").exists())
+        unconfirmed = self.run_cli("video", "generate", "testchar", "--kind", "buff", "--confirm-no-estimate", ok=False)
+        self.assertIn("--confirm-paid", unconfirmed.stdout + unconfirmed.stderr, "the exception never replaces --confirm-paid")
+        r = self.json_cli("video", "generate", "testchar", "--kind", "buff", "--confirm-paid", "--confirm-no-estimate")
+        self.assertIn("上限", r["meta"]["budget_note"])
+        self.assertEqual(len(self.runs(counter)), 1)
+        self.json_cli("video", "generate", "testchar", "--kind", "buff", "--confirm-paid", "--estimate-usd", "0.5")
+        self.assertEqual(len(self.runs(counter)), 2)
+        self.brief(budget_paid="none")
+        r = self.run_cli("video", "generate", "testchar", "--kind", "buff", "--confirm-paid", "--confirm-no-estimate", ok=False)
+        self.assertIn("budget.paid=ask", r.stdout + r.stderr)
+        self.assertEqual(len(self.runs(counter)), 2)
+
+    def test_in_process_cap_guard_for_audio_providers(self):
+        """The acceptance guard.py pattern: adapters replaced by stand-ins that only record that they were reached."""
+        self.fake_project()
+        self.in_process()
+        self.brief(budget_paid="cap", budget_cap_usd=1.0)
+        from dnfmodel import audio, secrets, video
+        from dnfmodel.common import UserError
+        reached = []
+
+        class Reached(Exception):
+            pass
+
+        def stand_in(name):
+            def run(*a, **k):
+                reached.append(name)
+                raise Reached()
+            return run
+
+        for p in (mock.patch.dict(video.ADAPTERS, {"command": stand_in("video command"), "comfyui": stand_in("comfyui")}),
+                  mock.patch.object(audio.CommandProvider, "__init__", stand_in("audio command")),
+                  mock.patch.object(audio.ElevenLabsProvider, "__init__", stand_in("elevenlabs")),
+                  mock.patch.object(secrets, "get", stand_in("key")), mock.patch("urllib.request.urlopen", stand_in("http"))):
+            p.start()
+            self.addCleanup(p.stop)
+        audio.save_provider("audio", provider="command", command="tool {out}", paid=True)
+        audio.save_provider("video", provider="command", paid=True)
+        slot = "sounds/char/fighter/ft_1punch.ogg"
+        calls = [lambda **k: audio.generate("testchar", slot, "x", "elevenlabs", custom_path=True, **k),
+                 lambda **k: audio.generate("testchar", slot, "x", "command", custom_path=True, **k),
+                 lambda **k: video.generate("testchar", "buff", prompt="x", provider_name="comfyui", **k),
+                 lambda **k: video.generate("testchar", "buff", prompt="x", provider_name="command", **k)]
+        for call in calls:
+            with self.assertRaises(UserError) as caught:
+                call(confirm_paid=True)
+            self.assertIn("--estimate-usd", str(caught.exception))
+        self.assertEqual(reached, [])
+        for call in calls:
+            with self.assertRaises(Reached):
+                call(confirm_paid=True, confirm_no_estimate=True)
+        for call in calls:
+            with self.assertRaises(Reached):
+                call(confirm_paid=True, estimate_usd=0.5)
+        self.assertEqual(len(reached), 8)
+        self.assertNotIn("key", reached)
+        self.assertNotIn("http", reached)
 
 
 if __name__ == "__main__":

@@ -81,6 +81,10 @@ def project_status(row):
     pilot_info = plans.pilot(design, data) if data else dict(actions=[], slots=[], source="", recorded=False, approved=None)
     pilot = pilot_info["slots"]
     after = (brief and briefs.answer(brief, "scope.after_pilot")) or None
+    # Who decided what follows the pilot: only the player's own words count as consent; a recommended default is a plan to
+    # confirm, and an old project without a brief has no decision at all.
+    after_item = ((brief or {}).get("answers") or {}).get("scope.after_pilot") or {}
+    after_by = {"user": "player"}.get(after_item.get("source"), "recommended" if after_item else "unknown")
     grip = _grip(out)
     builds = _builds(row)
     issues = _issues(design) if data else dict(open=[], fixed=[], verified=0, open_rows=[], fixed_rows=[])
@@ -109,9 +113,11 @@ def project_status(row):
             put("pilot", "done", "动作已全部完成。")
         elif pilot and len(got) == len(pilot):
             put("pilot", "done", f"小样 {len(got)}/{len(pilot)} 帧" + (f"（{names}）" if names else "") + "，" +
-                ("玩家已确认。" if pilot_info["approved"] else "等玩家在工作台确认。"))
+                ("玩家已确认。" if pilot_info["approved"] else
+                 (pilot_info["approval_note"] + "。") if pilot_info.get("approval_note") else "等玩家在工作台确认。"))
         else:
-            put("pilot", "in_progress" if got else "todo", f"小样 {len(got)}/{len(pilot)} 帧" + (f"（{names}）" if names else "") + "。")
+            put("pilot", "in_progress" if got else "todo", f"小样 {len(got)}/{len(pilot)} 帧" + (f"（{names}）" if names else "") + "。"
+                + (pilot_info["approval_note"] + "。" if pilot_info.get("approval_note") else ""))
     if total:
         put("full_motion", "done" if len(have) >= total else "in_progress" if len(have) > len(pilot) else "todo",
             f"已画 {len(have)}/{total} 帧。")
@@ -145,7 +151,8 @@ def project_status(row):
     complete = plans.groups_complete(design, data) if data else []
     pilot_view = dict(actions=pilot_info["actions"], slots=pilot, drawn=len([s for s in pilot if s in have]),
                       recorded=pilot_info["recorded"], source=pilot_info["source"], approved=pilot_info["approved"],
-                      after=after or ("full" if "full_motion" in enabled else "ask"),
+                      after=after or "ask", after_by=after_by, approval_note=pilot_info.get("approval_note", ""),
+                      full_done=bool(total and len(have) >= total), built=bool(builds),
                       grip_unverified=[s for s in unverified if s in pilot])
     references = [x for x in [(data.get("character") or {}).get("reference_image")] if x]
     for path in [*(env.DESIGN / design).glob("front.*"), *(env.DESIGN / design / "refs").glob("*")]:
@@ -185,7 +192,7 @@ def plans_again(design):
     if not design:
         return []
     from . import plan as plans
-    return plans.awaiting_reapproval(design)
+    return plans.awaiting_reapproval(design, patch_data(design) or {})
 
 
 def next_step(mods, issues, pending, data, pilot=None, design=None):
@@ -210,15 +217,21 @@ def next_step(mods, issues, pending, data, pilot=None, design=None):
         names = "、".join(pilot.get("actions") or []) or "待机和跑步"
         return (f"画小样：{names}，已画 {pilot.get('drawn', 0)}/{len(pilot.get('slots') or [])} 帧。"
                 "用 dnfmodel sheet plan 准备动作表，画好后 sheet import 放进工程，再请玩家在工作台看。")
-    if pilot.get("grip_unverified") and not pilot.get("approved"):
+    finished = pilot.get("full_done") or pilot.get("built")  # an old project already past the pilot: never send it back there
+    if pilot.get("grip_unverified") and not pilot.get("approved") and not finished:
         frames = "、".join(str(s + 1) for s in pilot["grip_unverified"])
         return (f"小样第 {frames} 帧的握持还没人核对（导入时没给拳头位置，握点检查看不出围巾或袖子挡住刀柄）。"
                 "先看 sheet check 的检查图：拳头不在握把上就按图里拳头位置用 --anchors 重新导入；"
                 "看过没问题用 sheet check <工程> --slots <文件序号> --grip-ok --note \"看到了什么\" 记下，再请玩家确认小样。")
-    if pilot.get("slots") and not pilot.get("approved"):
-        follow = {"full": "确认后直接接着做全部动作（玩家已同意）。", "stop": "玩家只要小样，确认后即可导出小样或结束。",
-                  "ask": "确认后问玩家要不要做全套。"}.get(pilot.get("after"), "")
-        return f"小样已画完，请玩家在工作台看待机和跑步并确认（确认后运行 dnfmodel pilot <工程> approve）。{follow}"
+    if pilot.get("slots") and not pilot.get("approved") and not finished:
+        after, by_player = pilot.get("after"), pilot.get("after_by") == "player"
+        if after == "full":
+            follow = ("确认后直接接着做全部动作（玩家说过满意就继续）。" if by_player else
+                      "访谈里推荐的是确认后接着做全套，这不是玩家亲口说的：确认小样时顺便问一句要不要继续。")
+        else:
+            follow = {"stop": "玩家只要小样，确认后即可导出小样或结束。"}.get(after, "确认后问玩家要不要做全套。")
+        again = (pilot.get("approval_note") + "。") if pilot.get("approval_note") else ""
+        return f"{again}小样已画完，请玩家在工作台看待机和跑步并确认（确认后运行 dnfmodel pilot <工程> approve）。{follow}"
     if pilot.get("approved") and pilot.get("after") == "stop" and data.get("frames") and \
             by.get("full_motion", {}).get("status") not in ("done",):
         return ("玩家只要小样，已经确认。小样随时可以在工作台看、存快照；导出 NPK 装进游戏需要画完全部 "

@@ -30,7 +30,7 @@ dnfmodel audio catalog <ID> --category voice --json  当前工程职业的语音
 
 - 没有 `--confirm-paid` 一律拒绝。
 - 需求记录里 `budget.paid` 是 `none`（“不用付费服务”）时，即使加了 `--confirm-paid` 也拒绝。玩家亲口改主意后才运行 `dnfmodel brief set <ID> budget.paid=ask`，不要替玩家改。
-- `budget.paid=cap` 时，`--estimate-usd <美元>` 会和 `design/<ID>/costs.jsonl` 里已记录的估算相加，超过 `budget.cap_usd` 就拒绝。不给估算时只能照常记录，无法核对上限。
+- `budget.paid=cap` 时，`--estimate-usd <美元>` 会和 `design/<ID>/costs.jsonl` 里已记录的估算相加，超过 `budget.cap_usd` 就拒绝。设了上限却不给估算也在调用前拒绝：先按服务商价格估算（如字符数×单价）告诉玩家。确实无法估价、玩家明确同意这一次不估价时才加 `--confirm-no-estimate`，结果里注明未核对上限。
 - 估算只是记录，实际以服务商账单为准。
 
 以上由离线替身测试验证（本机假服务和计数命令），没有调用过真实付费服务。
@@ -56,7 +56,9 @@ dnfmodel audio build <ID>                     打包成 NPK 并回读核对
 dnfmodel audio list <ID>
 ```
 
-**路径先核对。** `--slot` 写文件名或标签时从本机客户端的职业音效里查；写完整路径时也要在本机 `SoundPacks` 里找到，否则拒绝，因为替换一个游戏里没有的路径不会有任何效果。玩家确实要放自定义路径，或者本机没有客户端，才加 `--custom-path`：清单里记为 `path_verified: false`，`audio build` 也要再加 `--custom-path` 才会打包，结果里的 `unverified_paths` 列出这些条目。不要把这种包说成“已替换原版”。
+**路径先核对。** `--slot` 写文件名或标签时从本机客户端的职业音效里查；写完整路径时也要在本机 `SoundPacks` 里找到，否则拒绝，因为替换一个游戏里没有的路径不会有任何效果。`sounds/char/<目录>/` 下的路径还要是本工程职业的目录（女枪 `gunner_f`、女鬼剑 `swordman_f`），别的职业的路径也拒绝，提示里写明本工程是哪个职业。玩家确实要放自定义路径或改别的职业的声音，或者本机没有客户端，才加 `--custom-path`：清单里记为 `path_verified: false`，`target_problem` 写原因，**不算这个模块完成**，`audio build` 也要再加 `--custom-path` 才会打包，结果里的 `unverified_paths` 列出这些条目。不要把这种包说成“已替换原版”。
+
+导入和生成的音频各存一份新文件（同名或同一秒会自动加序号），不会覆盖已有素材，也不改动玩家的原文件。处理后的文件按完整路径存放，`x.ogg` 和 `effect/x.ogg` 不会互相覆盖。
 
 **先做样品**：一两条生成、处理后请玩家在工作台工程页试听（原版和新版并排），满意再批量。同一事件有多个变体时，变体都要替换，否则游戏会随机播到原版。
 
@@ -68,7 +70,7 @@ dnfmodel audio list <ID>
 |---|---|
 | 已生成 | 有音频文件，还没处理 |
 | 已处理 | 格式、响度符合原版，可试听 |
-| 已打包 | NPK 里路径与本机客户端一致（自定义路径另列），回读通过。进度页只有 NPK 文件还在时才算完成 |
+| 已打包 | NPK 里路径与本机客户端一致（自定义路径另列），回读通过。进度页只有 NPK 文件还在时才算完成，未核对的自定义路径不计入 |
 | 实机通过 | 玩家装进游戏听过（`ingame_verified`） |
 
 **客户端如何让补丁音效覆盖原版尚未实机验证。** 社区语音补丁通常放进 `SoundPacks`。安装前请玩家备份，进游戏试听后再告诉你结果。mock（模拟）音频只是测试用的提示音，绝不能说成配音。

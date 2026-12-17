@@ -28,6 +28,9 @@ BUILDER = ROOT / "scripts" / "build_dnfmodel_skill.py"
 NODE = shutil.which("node")
 NPM_CLI = Path(NODE).parent / "node_modules" / "npm" / "bin" / "npm-cli.js" if NODE else None
 HAS_NPM = bool(NPM_CLI and NPM_CLI.exists())
+GIT = shutil.which("git")
+# prepack runs the builder with this interpreter, so packing never depends on the py launcher being installed.
+PACK_ENV = dict(os.environ, DNFMODEL_BUILD_PYTHON=sys.executable)
 sys.path.insert(0, str(ROOT / "scripts"))
 import build_dnfmodel_skill as builder  # noqa: E402
 
@@ -352,10 +355,13 @@ class LauncherPackageTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_NPM, "npm not installed")
 class PackageListTests(unittest.TestCase):
+    @unittest.skipUnless(GIT, "Git not installed (dependency missing, not a failure)")
     def test_hand_written_list_matches_git(self):
-        r = subprocess.run(["git", "ls-files", "skills/dnfmodel"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
-        if r.returncode:
+        inside = subprocess.run([GIT, "rev-parse", "--is-inside-work-tree"], cwd=ROOT, capture_output=True, text=True)
+        if inside.returncode or inside.stdout.strip() != "true":
             self.skipTest("not a git checkout")
+        r = subprocess.run([GIT, "ls-files", "skills/dnfmodel"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stderr)
         generated = set(builder.planned())
         tracked = [p[len("skills/dnfmodel/"):] for p in r.stdout.split()]
         for rel in tracked:
@@ -365,7 +371,7 @@ class PackageListTests(unittest.TestCase):
             self.assertIn(f"skills/dnfmodel/{rel}", expected)
 
     def test_clean_tree_packs_exactly_the_expected_files(self):
-        r = npm("pack", "--dry-run", "--json", cwd=ROOT)
+        r = npm("pack", "--dry-run", "--json", cwd=ROOT, env=PACK_ENV)
         self.assertEqual(r.returncode, 0, r.stderr[-3000:])
         self.assertIn("发行清单核对通过", r.stderr)
         self.assertEqual(pack_listing(r.stdout), builder.package_files())
@@ -394,6 +400,31 @@ class PackageListTests(unittest.TestCase):
                            text=True, encoding="utf-8", timeout=300)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         return repo
+
+    def test_missing_build_python_is_named(self):
+        env = dict(os.environ, DNFMODEL_BUILD_PYTHON=str(ROOT / "没有这个 python.exe"))
+        r = npm("pack", "--dry-run", "--json", cwd=ROOT, env=env)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("不是能运行的 Python 3", r.stderr)
+        self.assertNotIn("与源码不一致", r.stderr, "a missing interpreter is not a content mismatch")
+
+    def test_crlf_checkout_passes_check_but_content_changes_do_not(self):
+        """core.autocrlf=true leaves CRLF on disk: text compares with LF line endings, a changed byte still fails."""
+        with tempfile.TemporaryDirectory(prefix="dnfmodel 换行 ") as temp:
+            repo = self._source_copy(Path(temp))
+            check = [sys.executable, "-X", "utf8", str(repo / "scripts/build_dnfmodel_skill.py"), "--check"]
+            runtime = repo / "skills/dnfmodel/runtime"
+            texts = [p for p in runtime.rglob("*") if p.is_file() and builder.is_text(p.name)]
+            self.assertTrue(texts)
+            for path in texts:
+                path.write_bytes(path.read_bytes().replace(b"\n", b"\r\n"))
+            r = subprocess.run(check, capture_output=True, text=True, encoding="utf-8", timeout=300)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            target = runtime / "scripts" / "dnfmodel_cli.py"
+            target.write_bytes(target.read_bytes() + b"# changed\r\n")
+            r = subprocess.run(check, capture_output=True, text=True, encoding="utf-8", timeout=300)
+            self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+            self.assertIn("runtime/scripts/dnfmodel_cli.py", r.stdout)
 
     def test_canary_files_are_refused(self):
         with tempfile.TemporaryDirectory(prefix="dnfmodel 探针 ") as temp:
@@ -486,7 +517,7 @@ class PackagedProject(unittest.TestCase):
         # 1. The real tarball, through prepack.
         dist = self.base / "dist"
         dist.mkdir()
-        r = npm("pack", "--json", "--pack-destination", str(dist), cwd=ROOT)
+        r = npm("pack", "--json", "--pack-destination", str(dist), cwd=ROOT, env=PACK_ENV)
         self.assertEqual(r.returncode, 0, r.stderr[-3000:])
         tgz = next(dist.glob("dnfmodel-*.tgz"))
         self.__class__.tgz = tgz

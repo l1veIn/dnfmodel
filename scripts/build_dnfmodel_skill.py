@@ -5,7 +5,8 @@ self-contained. The sources stay where they always were (scripts/, .claude/skill
 explicit allowlist into the skill, never a whole folder, and refuses local paths and credentials.
 
     python scripts/build_dnfmodel_skill.py                   regenerate
-    python scripts/build_dnfmodel_skill.py --check           exit 1 when the committed copy differs from the sources, or
+    python scripts/build_dnfmodel_skill.py --check           exit 1 when the committed copy differs from the sources (text
+                                                             files compared with LF line endings, other files byte for byte), or
                                                              skills/dnfmodel holds a file that is neither generated nor a
                                                              known hand-written file (prepack runs this)
     python scripts/build_dnfmodel_skill.py --package-files   the exact file list `npm pack` must produce, as JSON
@@ -50,7 +51,7 @@ SCRIPTS = [
 ]
 KIT_FILES = [
     "scripts/patch.py",
-    *(f"scripts/kit/{n}.py" for n in ("__init__", "art", "config", "grip_check", "handfix", "hands", "holds", "motion",
+    *(f"scripts/kit/{n}.py" for n in ("__init__", "art", "config", "grip_check", "grips", "handfix", "hands", "holds", "motion",
                                        "process", "release", "review", "review_page", "rig", "sheets", "source", "video")),
     "assets/preview.html", "assets/review_page.html", "assets/fslayer_246.json", "assets/character_motions.json",
 ]
@@ -63,6 +64,11 @@ HAND_WRITTEN = ("SKILL.md", "agents/openai.yaml", "bin/dnfmodel.cjs", "reference
 REFUSED_NAMES = ("*.npk", "*.img", "*.bk2", "*.ogg", "*.env", ".env*", "*.pem", "*.key", "*.p12", "*.pfx", "*secret*", "*credential*",
                  "*token*", "*password*", "*settings*.json", "*config*.json", "providers.json", "dnf.json", "id_rsa*", ".npmrc")
 CODE_SUFFIXES = (".py", ".js", ".cjs", ".md", ".html", ".css")
+# Text files are generated with LF line endings and compared with --check after CRLF -> LF, so a Windows checkout with
+# core.autocrlf=true (CRLF on disk) matches the sources; .gitattributes keeps skills/dnfmodel LF in fresh clones anyway.
+# Any other file is copied and compared byte for byte.
+TEXT_SUFFIXES = (".py", ".js", ".cjs", ".html", ".md", ".json", ".txt", ".css", ".yaml")
+TEXT_NAMES = ("VERSION",)
 # Imports of repository modules that are deliberately not shipped (reviewed). Each must sit in a try with an
 # `except ModuleNotFoundError` (or ImportError) handler so the installed tool explains instead of printing a traceback.
 DEV_ONLY = {
@@ -122,7 +128,7 @@ def planned():
         files[f"references/kit/{name}.md"] = ("<!-- 由 scripts/build_dnfmodel_skill.py 生成，源文件 .claude/skills/dnf-character-patch/references/"
                                               f"{name}.md -->\n" + text).encode("utf-8")
     for name, data in files.items():
-        if name.endswith((".py", ".js", ".html", ".md", ".json", ".txt", ".css")):
+        if is_text(name):
             data = data.replace(b"\r\n", b"\n")
             files[name] = data
             hits = [m.group(0) for m in FORBIDDEN.finditer(data)]
@@ -231,6 +237,15 @@ def import_problems(files, local=None, dev_only=None):
     return sorted(set(problems))
 
 
+def is_text(name):
+    return name.endswith(TEXT_SUFFIXES) or name.rsplit("/", 1)[-1] in TEXT_NAMES
+
+
+def comparable(name, data):
+    """What --check compares: text with LF line endings (whatever core.autocrlf did on checkout), anything else as is."""
+    return data.replace(b"\r\n", b"\n") if is_text(name) else data
+
+
 def hand_written(rel):
     return any(fnmatch.fnmatchcase(rel, pattern) and rel.count("/") == pattern.count("/") for pattern in HAND_WRITTEN)
 
@@ -293,7 +308,7 @@ def build():
 def check():
     files = planned()
     existing = generated_paths()
-    problems = [n for n in files if n not in existing or existing[n].read_bytes() != files[n]]
+    problems = [n for n in files if n not in existing or comparable(n, existing[n].read_bytes()) != files[n]]
     problems += [n for n in existing if n not in files]
     if problems:
         print("skills/dnfmodel 与源码不一致，请运行 python scripts/build_dnfmodel_skill.py：")

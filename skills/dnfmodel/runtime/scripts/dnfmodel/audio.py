@@ -12,8 +12,10 @@ Providers share one interface (generate -> a file on disk). ElevenLabs is option
 mock for tests work without any account. Paid calls (ElevenLabs, or a command marked --paid) pass
 secrets.require_paid_ok before the provider is even created, and are logged to design/<id>/costs.jsonl.
 
-A sound path is checked against the local client's SoundPacks. A path the client does not have is only accepted with
---custom-path, kept as path_verified=False in the manifest, and packing refuses it unless --custom-path is given again.
+A sound path is checked against the local client's SoundPacks and against the project's class: a sounds/char/<folder>/
+path must be in the class's own folder. A path the client does not have, or another class's path, is only accepted with
+--custom-path, kept as path_verified=False (with target_problem) in the manifest, packing refuses it unless --custom-path is
+given again, and it never counts toward the module being done.
 
 Ogg Vorbis needs a working encoder: FFmpeg with libvorbis (DNFMODEL_FFMPEG, `audio provider --ffmpeg`, PATH or the WinGet
 link folder), else PyAV's own vorbis encoder if a real 0.1 s encode works. `encoder()` probes by encoding, not by listing.
@@ -214,30 +216,53 @@ def class_of(design):
     return cls + ("_at" if eq == "atequipment" else "")
 
 
-CUSTOM_HINT = ("如果玩家确定要用客户端里没有的自定义路径，加 --custom-path：清单会标为“未核对”，打包时也要再加 --custom-path，"
-               "进游戏不一定会播放。")
+CUSTOM_HINT = ("如果玩家确定要用客户端里没有的自定义路径或别的职业的路径，加 --custom-path：清单会标为“未核对”，不算这个模块完成，"
+               "打包时也要再加 --custom-path，进游戏不一定会播放。")
+
+
+def _class_problem(design, path):
+    """Why a full sound path is not the project's class's own, or None. Only sounds/char/<folder>/ paths are per class."""
+    parts = path.split("/")
+    if len(parts) < 4 or parts[1] != "char":
+        return None
+    try:
+        cid = class_of(design)
+        mine = sound_folder(cid)
+    except UserError as exc:
+        return f"无法核对 {path} 是否属于本工程职业（{exc}）"
+    if parts[2] == mine:
+        return None
+    from .video import _class_text
+    owners = [k for k, v in FOLDERS.items() if v == parts[2]]
+    whose = f"{parts[2]} 是 {'、'.join(owners)} 的音效目录" if owners else f"{parts[2]} 不是本职业的音效目录"
+    return (f"{path} 不是本工程职业的音效（{whose}）。本工程是 {_class_text(design, cid)}，音效在 sounds/char/{mine}/ 下，"
+            "替换别的职业的声音会改到那个职业")
 
 
 def _slot(design, slot, custom_path=False):
     """A full sound path from a file name, tag or path of the project's class, checked against the client.
 
-    Returns (path, catalog row or None, verified). An unknown full path needs custom_path and comes back unverified.
+    Returns (path, catalog row or None, verified, problem). An unknown full path or another class's path needs custom_path
+    and comes back unverified with the reason.
     """
     if "/" in slot:
         path = slot.replace("\\", "/").lower().lstrip("/")
         if not path.startswith("sounds/") or not path.endswith(".ogg") or ".." in path.split("/"):
             raise UserError(f"{slot} 不是游戏音效路径。应类似 sounds/char/swordman_f/sw_1atk_01.ogg。")
+        problems = []
         try:
-            entry = official_entry(path)
+            if not official_entry(path):
+                problems.append(f"客户端里没有 {path}，替换它不会有效果。用 dnfmodel audio catalog 查看可替换的条目")
         except UserError as exc:
-            if custom_path:
-                return path, None, False
-            raise UserError(f"{exc} {CUSTOM_HINT}") from exc
-        if entry:
-            return path, None, True
+            problems.append(str(exc).rstrip("。"))
+        cross = _class_problem(design, path)
+        if cross:
+            problems.append(cross)
+        if not problems:
+            return path, None, True, None
         if custom_path:
-            return path, None, False
-        raise UserError(f"客户端里没有 {path}，替换它不会有效果。用 dnfmodel audio catalog 查看可替换的条目。{CUSTOM_HINT}")
+            return path, None, False, "；".join(problems)
+        raise UserError("；".join(problems) + "。" + CUSTOM_HINT)
     cid = class_of(design)
     items = catalog(cid, with_duration=False)["items"]
     key = slot.lower().removesuffix(".ogg")
@@ -245,11 +270,11 @@ def _slot(design, slot, custom_path=False):
                 or key in (t.lower() for t in i["tags"])), None)
     if not hit:
         raise UserError(f"职业 {cid} 没有音效 {slot}。用 dnfmodel audio catalog 查看可替换的条目。")
-    return hit["path"].lower(), hit, True
+    return hit["path"].lower(), hit, True, None
 
 
 def _register(design, resolved, source_file, provider, meta, category=None, text=None, license_note=None):
-    path, hit, verified = resolved
+    path, hit, verified, problem = resolved
     data = load_manifest(design)
     group = (hit or {}).get("group") or category or ("voice" if "/effect/" not in path and "/weapon/" not in path else "sfx")
     items = [i for i in data["items"] if i["slot"] != path]
@@ -257,6 +282,8 @@ def _register(design, resolved, source_file, provider, meta, category=None, text
                 text=text, meta=meta, generated=now(), processed=None, built=None, ingame_verified=False,
                 license=license_note or ("玩家提供，使用权由玩家确认" if provider == "local" else f"{provider} 生成，遵守服务条款"),
                 mock=provider == "mock", path_verified=verified, custom_path=not verified)
+    if problem:
+        item["target_problem"] = problem
     items.append(item)
     data["items"] = sorted(items, key=lambda i: i["slot"])
     save_manifest(design, data)
@@ -269,11 +296,11 @@ def import_file(pid, file, slot, note=None, custom_path=False):
     if not file.is_file():
         raise UserError(f"找不到音频文件 {file}")
     resolved = _slot(design, slot, custom_path)
-    dest = env.DESIGN / design / "audio" / "sources" / f"{Path(slot).stem}_{file.name}"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(file, dest)
-    decode(dest)  # fail early on unsupported files
-    return _register(design, resolved, dest, "local", dict(original_name=file.name), license_note=note)
+    from .video import unique_path  # a new name per import: an earlier source with the same name is never overwritten
+    with unique_path(env.DESIGN / design / "audio" / "sources", f"{Path(resolved[0]).stem}_{file.stem}", file.suffix.lower()) as dest:
+        shutil.copy2(file, dest)  # a copy: the player's file is only read
+        decode(dest)  # fail early on unsupported files
+        return _register(design, resolved, dest, "local", dict(original_name=file.name), license_note=note)
 
 
 # ---------------------------------------------------------------- providers
@@ -407,19 +434,22 @@ def is_paid(name):
     return cls.paid or (cls.name != "mock" and bool(providers_config().get("audio", {}).get("paid")))
 
 
-def generate(pid, slot, text, provider_name=None, mode="voice", confirm_paid=False, custom_path=False, estimate_usd=None, **opts):
+def generate(pid, slot, text, provider_name=None, mode="voice", confirm_paid=False, custom_path=False, estimate_usd=None,
+             confirm_no_estimate=False, **opts):
     row, design = _design(pid)
     cls = provider_class(provider_name)
     resolved = _slot(design, slot, custom_path)  # an invalid target never costs a call
     paid = is_paid(cls.name)
     policy = None
     if paid:  # before the provider exists: no key lookup, request or subprocess when this refuses
-        policy = secrets.require_paid_ok(design, row["id"], cls.name, confirm_paid, estimate_usd, f"约 {len(text or '')} 个字符")
+        policy = secrets.require_paid_ok(design, row["id"], cls.name, confirm_paid, estimate_usd, f"约 {len(text or '')} 个字符",
+                                         confirm_no_estimate=confirm_no_estimate)
     p = cls()
-    folder = env.DESIGN / design / "audio" / "sources"
-    folder.mkdir(parents=True, exist_ok=True)
-    out = folder / f"{Path(resolved[0]).stem}_{p.name}_{now()[:19].replace(':', '').replace('-', '')}{OUTPUT_SUFFIX[p.name]}"
-    meta = p.generate(mode, text, out, **opts)
+    from .video import unique_path
+    with unique_path(env.DESIGN / design / "audio" / "sources", f"{Path(resolved[0]).stem}_{p.name}", OUTPUT_SUFFIX[p.name]) as out:
+        meta = p.generate(mode, text, out, **opts)
+        if not out.is_file():
+            raise UserError(f"{p.name} 没有写出音频文件。")
     if paid:
         cost = dict(kind="audio", provider=p.name, slot=resolved[0], characters=len(text or ""), estimate_only=True, note="以服务商账单为准")
         if estimate_usd is not None:
@@ -658,7 +688,8 @@ def process(pid, slots=None, match_original=True, target_db=None):
                 reference = None
         target = target_db if target_db is not None else (rms_db(trim(reference)) if reference is not None and len(reference) else -18.0)
         leveled, gain = level(samples, target)
-        dest = env.DESIGN / design / "audio" / "processed" / item["slot"].rsplit("/", 1)[-1]
+        # keyed by the whole slot: effect/x.ogg and x.ogg of one class are different sounds
+        dest = env.DESIGN / design / "audio" / "processed" / Path(*item["slot"].split("/")[1:])
         encode_ogg(leveled, dest, enc)
         check = decode(dest)
         item["processed"] = dict(file=env.rel(dest), seconds=round(len(check) / SAMPLE_RATE, 3), rms_db=round(rms_db(check), 1),
@@ -694,8 +725,8 @@ def build(pid, allow_custom=False):
             item["custom_path"] = not item["path_verified"]
     unverified = sorted(i["slot"] for i in ready if not i.get("path_verified"))
     if unverified and not allow_custom:
-        raise UserError("这些路径在本机客户端里没有核对到，打包后游戏不一定会用：" + "、".join(unverified) +
-                        "。确认是有意的自定义路径再加 --custom-path 打包，否则用 dnfmodel audio catalog 换成原版条目。")
+        raise UserError("这些路径没有核对通过（本机客户端里没有，或不是本工程职业的音效），打包后游戏不一定会用，或会改到别的职业："
+                        + "、".join(unverified) + "。确认是有意的自定义路径再加 --custom-path 打包，否则用 dnfmodel audio catalog 换成本职业的原版条目。")
     meta = patch_data(design) or {}
     out = out_dir(design, meta) if meta else env.OUTPUT / f"{design}_audio"
     stem = (meta.get("npk_stem") or f"A_{design}") + "_Sound"
@@ -736,7 +767,8 @@ def listing(pid):
 def module_status(design):
     """{"voice": (status, detail), "sfx": (...)} from the manifest and the packed NPK on disk.
 
-    done: every item of the group is processed and inside a built package that still exists.
+    done: every verified item of the group (an official path of this class) is processed and inside a built package that
+    still exists. Unverified custom paths (--custom-path) are listed but neither count toward done nor hold it back.
     """
     items = load_manifest(design).get("items") or []
     result = {}
@@ -745,11 +777,13 @@ def module_status(design):
         ready = [i for i in mine if i.get("processed")]
         packed = [i for i in ready if (i.get("built") or {}).get("package") and (env.WORK / i["built"]["package"]).is_file()]
         unverified = [i for i in mine if i.get("path_verified") is False]
+        counted = [i for i in mine if i.get("path_verified") is not False]
         if not mine:
             result[module] = ("todo", "")
             continue
         detail = f"已有 {len(mine)} 条，处理好 {len(ready)} 条，已打包 {len(packed)} 条。"
         if unverified:
-            detail += f"{len(unverified)} 条是客户端里没有的自定义路径。"
-        result[module] = ("done" if len(packed) == len(mine) else "in_progress", detail)
+            detail += f"{len(unverified)} 条是未核对的自定义路径（客户端里没有或不是本职业），不计入完成。"
+        done = bool(counted) and all(i in packed for i in counted)
+        result[module] = ("done" if done else "in_progress", detail)
     return result

@@ -35,6 +35,7 @@ import issues  # noqa: E402
 import progress  # noqa: E402
 import studio  # noqa: E402
 import dnf_paths  # noqa: E402
+import render  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
 DESIGN = ROOT / "design"
@@ -119,12 +120,28 @@ def unit_index(ident):
     return {(a["id"], u["id"]): u for a in units(ident) for u in a["units"]}
 
 
+def official_note(asset, unit):
+    """Why an IMG unit has no official original, for the review page: no_client, absent or unreadable (see render.official_status).
+    The worker finds the original with the same lookup; this only explains a miss instead of one vague message."""
+    if asset.get("kind") != "img" or unit.get("npk") or not str(unit.get("id", "")).lower().endswith(".img"):
+        return None
+    status = render.official_status(unit["id"])
+    if status["state"] == "found":  # the client has it now (e.g. the game folder was just set); the worker refreshes on reload
+        return dict(state="found", npk=Path(status["npk"]).name)
+    return dict(state=status["state"], errors=sorted(status["errors"].values())[:3])
+
+
 def design_state(ident, refresh=False):
+    if refresh:
+        render.reset()
     listing = units(ident, refresh)
     state = issues.replay(ident)
     for a in listing:
         for u in a["units"]:
             u["review"] = issues.unit_summary(state, a["id"], u["id"], u["version"])
+            note = official_note(a, u)
+            if note:
+                u["official_note"] = note
     return dict(assets=listing, issues=state["issues"], units=state["units"])
 
 

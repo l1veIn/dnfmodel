@@ -26,7 +26,7 @@
 | 当前 Agent 自带的视频或 MCP 能力 | 生成后存成文件再 `video import` |
 | 什么都没有 | 只出分镜、关键帧和提示词（下面的 plan），玩家以后再做 |
 
-**收费检查是统一的。** 只要视频方式被标为 `--paid`（命令行工具、ComfyUI 或以后加的任何方式），`generate` 在发请求、启动进程之前都要先通过同一道检查：先说清时长和费用，玩家同意后加 `--confirm-paid`（可加 `--estimate-usd <美元>` 记录估算）。需求记录里 `budget.paid=none` 时即使加了 `--confirm-paid` 也拒绝，玩家亲口改主意后才运行 `dnfmodel brief set <ID> budget.paid=ask`。`budget.paid=cap` 时已记录的估算加本次估算超过 `budget.cap_usd` 会拒绝。取消付费标记用 `dnfmodel video provider --free`。这些用本机假 ComfyUI 和计数命令测过，没有调用真实付费服务。
+**收费检查是统一的。** 只要视频方式被标为 `--paid`（命令行工具、ComfyUI 或以后加的任何方式），`generate` 在发请求、启动进程之前都要先通过同一道检查：先说清时长和费用，玩家同意后加 `--confirm-paid`（可加 `--estimate-usd <美元>` 记录估算）。需求记录里 `budget.paid=none` 时即使加了 `--confirm-paid` 也拒绝，玩家亲口改主意后才运行 `dnfmodel brief set <ID> budget.paid=ask`。`budget.paid=cap` 时已记录的估算加本次估算超过 `budget.cap_usd` 会拒绝；设了上限却没给 `--estimate-usd` 也会在调用前拒绝，先按服务商价格估算告诉玩家。确实无法估价、玩家明确同意这一次不估价时才加 `--confirm-no-estimate`（结果里注明未核对上限，`budget.paid=none` 时照样拒绝）。取消付费标记用 `dnfmodel video provider --free`。这些用本机假 ComfyUI 和计数命令测过，没有调用真实付费服务。
 
 ## 流程
 
@@ -36,7 +36,7 @@ dnfmodel video generate <ID> --kind buff --prompt "..." --image 立绘.png [--pr
 dnfmodel video import <ID> 文件 --kind cutin
 dnfmodel video process <ID> <素材ID> [--key auto|green|magenta|black|white|luma|none] [--start 秒 --end 秒] [--frames N] [--fps N] [--size 宽x高] [--crop 宽x高+X+Y]
 dnfmodel video build <ID> <素材ID> --buff-name 06_gunner_F_buf_meca.bk2
-dnfmodel video build <ID> <素材ID> --img-path sprite/character/swordman/effect/cutin/xxx.img
+dnfmodel video build <ID> <素材ID> --img-path sprite/character/gunner/effect/cutin/atgunner_mechanic_neo.img
 dnfmodel video list <ID>
 ```
 
@@ -45,9 +45,11 @@ dnfmodel video list <ID>
 - Buff 编码需要 RAD Video Tools（玩家自行从 RAD 官网获取）。没有时 `build` 准备好帧序列和清单，状态为“等待编码器”。玩家装好后 `dnfmodel video provider --bink <radvideo64.exe>` 再 `build`。编码后会解码回读比对。
 - 进度只按真实文件算：Buff 要有编码好的 `.bk2`，切入和插图要有打出来的 NPK，文件被删了就不算完成。只备好帧、还在等编码器的 Buff 显示“缺少条件”。
 - 官方文件名用 `dnfmodel video official --class gunner_at` 查（以本机客户端为准），工作台“游戏资源”页也有列表。
+- **目标先核对。** `build` 先查目标是不是本工程职业的原版文件：Buff 名要在本机 `Cutscene_buf` 里、并以本职业前缀开头（女枪 `06_`）；切入要在 `sprite/character/<职业>/effect/cutin/` 下且属于本性别一侧（`at` 开头的是 at 装备一侧）；一觉插图要用本职业的 `skillcutscene` 前缀（女枪 `atgunner_`、女鬼剑 `ghostf_`）。客户端里没有、别的职业的、没有客户端无法核对的目标都直接拒绝，提示里写明本工程是哪个职业。玩家明确要改别的职业的文件时才加 `--custom-path`：结果记为 `target_verified: false` 并列出原因，**不算这个模块完成**，不要说成“已替换”。Buff 名只能是文件名本身，不能带目录。
+- 导入和生成的素材各存一份新文件（同一秒连续导入会自动加序号），不会覆盖工程里已有的素材，也不改动玩家的原文件。
 
 ## 说清楚
 
-**验证到哪一步（2026-12，本机女鬼剑客户端，只读）：** 从命令行用带空格的中文文件名导入 Buff、切入（MP4）和插图（PNG）三种素材，再 process 和 build。Buff 19 帧 470×668 用 RAD Video Tools 编码并解码回读通过；`atsword_blade_neo.img` 切入 11 帧、`ghostf_blade.img` 一觉插图 1 帧打包回读像素一致。测试素材是程序生成的色块，不是角色美术，也没有实机测试或 ComfyUI 真机联调。
+**验证到哪一步（2026-12，本机客户端，只读）：** 从命令行用带空格的中文文件名导入 Buff、切入（MP4）和插图（PNG）三种素材，再 process 和 build。Buff 19 帧 470×668 用 RAD Video Tools 编码并解码回读通过；女格斗家工程的 `grappler_neo.img` 切入 11 帧、`fighter_grap.img` 一觉插图 1 帧打包回读像素一致。不存在的 Buff 名、别的职业的 Buff、插图、切入被拒绝，以及 `--custom-path` 的结果不计入完成，用测试目录里的假客户端验证。测试素材是程序生成的色块，不是角色美术，也没有实机测试或 ComfyUI 真机联调。
 
 mock 视频是测试用的彩色动画，不能说成生成结果。“已打包、离线回读通过”和“玩家在游戏里看过”是两回事；安装前请玩家备份原文件。

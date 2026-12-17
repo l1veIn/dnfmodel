@@ -198,13 +198,24 @@ function cell(side, k, atlasOnly = false) {
   return src;
 }
 
+// Why the original side is empty. The server looks the IMG up in the client's own NPKs (render.official_status), so "absent"
+// means the client really has no such IMG, not that a resource library is missing.
+function officialMiss(note) {
+  const state = note?.state;
+  if (state === "found") return `，官方包 ${note.npk}（刷新后显示原版）`;
+  if (state === "no_client") return "，还没设置游戏目录，读不到原版";
+  if (state === "absent") return "，客户端没有这一项原版";
+  if (state === "unreadable") return "，客户端的包读取失败，无法确认有没有原版" + (note.errors?.length ? `（${note.errors[0]}）` : "");
+  return "，没找到官方原图";
+}
+
 function selectUnit(id) {
   S.unit = id; S.k = 0; S.draft = {frames: [], marks: []};
   const u = unit(), a = asset();
   if (!inScope(u)) S.motionScope = "all";
   history.replaceState(null, "", `#${new URLSearchParams({p: S.pid, a: S.asset, u: id})}`);
   $("unitTitle").textContent = (u.group ? `${u.group} · ` : "") + u.label;
-  $("unitSub").textContent = `${u.frames.length} 帧` + (a.kind === "character" ? `，第 ${u.frames[0] + 1}–${u.frames[u.frames.length - 1] + 1} 帧` : `，${u.id}`) + (u.npk ? `，官方包 ${u.npk}` : a.kind === "img" ? "，没找到官方原图" : "");
+  $("unitSub").textContent = `${u.frames.length} 帧` + (a.kind === "character" ? `，第 ${u.frames[0] + 1}–${u.frames[u.frames.length - 1] + 1} 帧` : `，${u.id}`) + (u.npk ? `，官方包 ${u.npk}` : a.kind === "img" ? officialMiss(u.official_note) : "");
   $("editFrame").hidden = a.kind !== "character";
   $("weaponField").hidden = !(a.kind === "character" && a.weapon);
   const choices = a.weapon_options || [], previousWeapon = $("weaponSelect").value;
@@ -239,8 +250,11 @@ function fpsText() {
 
 // Both sides share the same world coordinates. The atlas and thumbnails stay full size.
 function viewBox() {
-  const u = unit(), p = S.gripFocus && u.meta[S.k]?.grip;
-  return p ? [p[0] - 22, p[1] - 22, p[0] + 23, p[1] + 23] : u.box;
+  const u = unit(), m = u.meta[S.k], ps = S.gripFocus && (m?.grips || (m?.grip ? [m.grip] : null));
+  if (!ps) return u.box;
+  // Every grip in view: with two fists, both hands are checked, not only the first.
+  const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]);
+  return [Math.min(...xs) - 22, Math.min(...ys) - 22, Math.max(...xs) + 23, Math.max(...ys) + 23];
 }
 
 function layout() {
@@ -343,7 +357,7 @@ function info() {
   const u = unit(), value = u.frames[S.k], meta = u.meta[S.k] || {}, parts = [frameLabel(u, value)];
   if (asset().kind === "character") parts.push(`工具编号 ${value}`);
   if (meta.delay_ms) parts.push(`参考时长 ${meta.delay_ms} ms`);
-  if (meta.grip) parts.push(`${meta.grip_estimated ? "候选握点" : "握点"} (${meta.grip.join(", ")})`);
+  if (meta.grip) parts.push(`${meta.grip_estimated ? "候选握点" : "握点"} ${(meta.grips || [meta.grip]).map((p, n, all) => (all.length > 1 ? `${n + 1}:` : "") + `(${p.join(", ")})`).join(" ")}`);
   if (meta.ratio != null && (u.motion?.tier !== "fast" || !S.playing)) parts.push(`轮廓高度比 ${meta.ratio.toFixed(2)}`);
   if (meta.hand) parts.push(`手：${meta.hand}${meta.gap != null ? `，移动 ${meta.gap}px` : ""}`);
   if (meta.source) parts.push(`来源 ${meta.source}`);

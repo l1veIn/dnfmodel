@@ -83,14 +83,79 @@ def _feet_x(mask, box):
     return x0 + (xs.min() + xs.max() + 1) / 2 if len(xs) else (x0 + x1) / 2
 
 
+def _kit():
+    """The patch kit's pure helpers (grip reading, motion rules), importable without a game client."""
+    for p in (str(env.KIT_SCRIPTS), str(env.HERE)):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+    from kit import grips
+    return grips
+
+
+def _grip_info(data, slot):
+    """The original frame's grip targets, read the one way every tool reads them (kit/grips.py)."""
+    return _kit().of(data, slot)
+
+
 def _grips(data, slot):
-    """Grip points of the original frame from patch.json review_frames: [[x, y], ...] (may be estimates)."""
-    meta = (data.get("review_frames") or {}).get(str(slot), {})
-    grip = meta.get("grip")
-    if not grip:
-        return [], bool(meta.get("no_grip"))
-    points = grip if isinstance(grip[0], (list, tuple)) else [grip]
-    return [list(map(int, p)) for p in points], False
+    """Grip points of the original frame: ([[x, y], ...], explicitly_none). One or two points; may be estimates."""
+    info = _grip_info(data, slot)
+    return info["points"], info["kind"] == "none"
+
+
+def detect_targets(design, data, slots):
+    """Fill in grip targets nobody recorded, from the original weapon layers (the same detection grip-check uses), and save
+    them in patch.json marked as the tool's estimate. Without a game client nothing happens. Returns the slots filled."""
+    unknown = [s for s in slots if _grip_info(data, s)["kind"] == "unknown"]
+    if not unknown or not data.get("weapon"):
+        return []
+    try:
+        os.environ["PATCH_ID"] = design
+        _kit()
+        from kit.hands import sprite_hands
+    except BaseException:  # noqa: BLE001 - no client or no kit: targets stay unknown and every report says so
+        return []
+    grips, found = _kit(), []
+    for s in unknown:
+        try:
+            points = [[round(x), round(y)] for x, y, *_ in sprite_hands(s)]
+        except BaseException:  # noqa: BLE001
+            continue
+        if points:
+            data.setdefault("review_frames", {}).setdefault(str(s), {}).update(grips.record(points, "detected"))
+            found.append(s)
+    if found:
+        write_json(env.DESIGN / design / "patch.json", data)
+    return found
+
+
+def set_targets(pid, text=None, none=(), detect=False, slots=()):
+    """What the original holds where, per frame: show, set from the agent's reading of the original (world coordinates), mark
+    as holding nothing, or detect the unknown ones. The fists of a drawing are placed on these targets."""
+    row, design, data = _design(pid)
+    grips = _kit()
+    changed = []
+    for slot, hands in (_parse_points(text) if text else {}).items():
+        if any(h is None for h in hands):
+            raise UserError("--set 要给出这一帧全部握点，例如 0:236,324|262,314。")
+        data.setdefault("review_frames", {}).setdefault(str(slot), {}).update(grips.record(hands, "agent"))
+        for k in ("no_grip", "grip_candidates"):
+            data["review_frames"][str(slot)].pop(k, None)
+        changed.append(slot)
+    for slot in none:
+        meta = data.setdefault("review_frames", {}).setdefault(str(slot), {})
+        meta.update(grip=None, grip_source="agent")
+        meta.pop("estimated", None)
+        changed.append(slot)
+    if changed:
+        write_json(env.DESIGN / design / "patch.json", data)
+    found = detect_targets(design, data, list(slots) or list(range(int(data.get("frames") or 0)))) if detect else []
+    shown = list(slots) or sorted({*changed, *found})
+    table = []
+    for s in shown:
+        info = grips.of(data, s)
+        table.append(dict(slot=s, frame=s + 1, kind=info["kind"], source=info["source"], points=info["points"], text=grips.label(info)))
+    return dict(project=row["id"], changed=sorted(changed), detected=found, targets=table)
 
 
 def _actions_of(design):
@@ -166,6 +231,7 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
     batch = batch or ("pilot" if is_pilot else f"batch_{stamp()}")
     target = folder(design, batch)
     target.mkdir(parents=True, exist_ok=True)
+    detected = detect_targets(design, data, chosen)
     frames = [original(design, data, i) for i in chosen]
     boxes = [visible_box(f.getchannel("A")) for f in frames]
     if any(b is None for b in boxes):
@@ -190,14 +256,18 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
             board.alpha_composite(crop, (x, y))
             draw = ImageDraw.Draw(board)
             if name in ("pose_grip", "key"):
-                for gx, gy in grips:
+                for n, (gx, gy) in enumerate(grips, 1):
                     cx, cy = x + (gx - left) * zoom, y + (gy - top) * zoom
                     r = max(3, zoom * 2)
                     draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 0, 255, 255))
+                    if name == "key" and len(grips) > 1:
+                        draw.text((cx + r + 2, cy - r - 2), str(n), fill=(255, 0, 255, 255))
             if name == "key":
                 draw.rectangle((x, y, x + cw * zoom - 1, y + ch * zoom - 1), outline=(255, 230, 120, 255))
                 draw.text((x + 4, y + 4), f"#{slot + 1} f{slot:04d}", fill=(255, 255, 255, 255))
-        cells.append(dict(slot=slot, cell=[x, y, x + cw * zoom, y + ch * zoom], grips=grips))
+        info = _grip_info(data, slot)
+        cells.append(dict(slot=slot, cell=[x, y, x + cw * zoom, y + ch * zoom], grips=grips, grip_source=info["source"],
+                          grip_kind=info["kind"]))
     for name, board in boards.items():
         board.convert("RGB").save(target / f"{name}.png")
     anchor = None if is_pilot else _anchor_board(design, data, target / "anchor.png")
@@ -218,9 +288,11 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
         prompt = prompt.replace("拿到图后保存为 PNG", f"另附图 3：`{env.rel(anchor)}`（玩家确认过的小样帧，保证跨批次一致）。\n\n拿到图后保存为 PNG")
     (target / "prompt.md").write_text(prompt, "utf-8", newline="\n")
     record = dict(schema=1, batch=batch, actions=names, slots=chosen, cols=cols, rows=rows, zoom=zoom, cell=[cw, ch],
-                  world_window=[left, top, right, bottom], cells=cells, created=now(), pilot=is_pilot)
+                  board=[width, height], world_window=[left, top, right, bottom], cells=cells, created=now(), pilot=is_pilot)
     write_json(target / "batch.json", record)
     return dict(batch=batch, folder=env.rel(target), slots=chosen, actions=names, pose=env.rel(target / "pose_grip.png"),
+                targets_detected=[s + 1 for s in detected],
+                no_target=[c["slot"] + 1 for c in cells if c["grip_kind"] == "unknown"] if data.get("weapon") else [],
                 anchor=env.rel(anchor) if anchor else None,
                 pose_plain=env.rel(target / "pose.png"), key=env.rel(target / "key.png"), prompt=env.rel(target / "prompt.md"),
                 pilot=is_pilot)
@@ -384,8 +456,12 @@ def _gap(a, b):
     return max(dx, dy)
 
 
-def find_figures(alpha, expected, link=None):
-    """Boxes of the figures on a sheet in reading order (rows top to bottom, left to right). Irregular grids are fine."""
+def find_figures(alpha, expected, link=None, rows_hint=None):
+    """Boxes of the figures on a sheet in reading order (rows top to bottom, left to right). Irregular grids are fine.
+
+    Rows are found from where the figures stand (the bottom of each box), not from their centres: a lying pose next to a
+    standing one has its centre far lower, and grouping by centres put the standing figure of a fall sheet into its own
+    row ahead of the three lying ones. With the sheet's planned row count the largest gaps between ground lines split it."""
     h, w = alpha.shape
     mask = alpha >= VISIBLE / 255
     link = link if link is not None else max(3, int(round(0.008 * max(h, w))))
@@ -405,17 +481,22 @@ def find_figures(alpha, expected, link=None):
         b = target["box"]
         target["box"] = [min(b[0], small["box"][0]), min(b[1], small["box"][1]), max(b[2], small["box"][2]), max(b[3], small["box"][3])]
         target["area"] += small["area"]
-    rows.sort(key=lambda r: (r["box"][1] + r["box"][3]) / 2)
+    rows.sort(key=lambda r: r["box"][3])
     heights = sorted(r["box"][3] - r["box"][1] for r in rows)
-    median_h = heights[len(heights) // 2]
-    lines, current = [], []
-    for r in rows:
-        cy = (r["box"][1] + r["box"][3]) / 2
-        if current and cy - np.mean([(c["box"][1] + c["box"][3]) / 2 for c in current]) > 0.5 * median_h:
-            lines.append(current)
-            current = []
-        current.append(r)
-    lines.append(current)
+    tallest = heights[-1]
+    bottoms = [r["box"][3] for r in rows]
+    gaps = [(bottoms[k + 1] - bottoms[k], k) for k in range(len(rows) - 1)]
+    if rows_hint and 1 < rows_hint <= len(rows):
+        cuts = sorted(k for _, k in sorted(gaps, reverse=True)[:rows_hint - 1])
+        # Only real breaks: a gap smaller than a third of the tallest figure is a pose in the air, not a new row.
+        cuts = [k for k in cuts if bottoms[k + 1] - bottoms[k] > tallest / 3]
+    else:
+        cuts = [k for gap, k in gaps if gap > 0.45 * tallest]
+    lines, start = [], 0
+    for k in cuts:
+        lines.append(rows[start:k + 1])
+        start = k + 1
+    lines.append(rows[start:])
     ordered = [r for line in lines for r in sorted(line, key=lambda r: r["box"][0])]
     return [r["box"] for r in ordered], len(lines)
 
@@ -507,29 +588,90 @@ def _place(sprite, origin_mask, feet, search=(14, 3)):
     return x, y, float(inter / max(total - inter, 1))
 
 
+SHORT = ("简写是 文件序号:x,y，多帧用分号隔开，例如 9:196,372;10:740,372。两只拳头用 | 隔开，按握点 1、2 的顺序：9:196,372|240,380；"
+         "只给第 2 个握点：9#2:240,380。")
+
+
+def _parse_points(text):
+    """'9:196,372|240,380;10#2:740,372' -> {9: [[196, 372], [240, 380]], 10: [None, [740, 372]]}."""
+    out = {}
+    for part in str(text).replace("；", ";").replace("，", ",").replace("：", ":").replace("｜", "|").split(";"):
+        if not part.strip():
+            continue
+        try:
+            head, body = part.split(":", 1)
+            slot, _, nth = head.strip().partition("#")
+            hands = [[float(v) for v in xy.strip().strip("()").split(",")] for xy in body.split("|")]
+            if any(len(h) != 2 for h in hands):
+                raise ValueError
+            if nth:
+                if len(hands) != 1 or int(nth) < 1:
+                    raise ValueError
+                hands = [None] * (int(nth) - 1) + hands
+            out[int(slot)] = hands
+        except ValueError:
+            raise UserError(f"看不懂“{part.strip()}”。{SHORT}") from None
+    return out
+
+
+def _hands(o):
+    """The fists given for one frame, one entry per grip (None: not given): JSON {"hands": [[x, y], null]} or the older
+    {"hand": [x, y], "grip": k}."""
+    if o.get("hands") is not None:
+        return [None if h is None else [float(h[0]), float(h[1])] for h in o["hands"]]
+    if o.get("hand"):
+        k = int(o.get("grip", 0))
+        return [None] * k + [[float(o["hand"][0]), float(o["hand"][1])]]
+    return []
+
+
 def _load_overrides(value):
-    """JSON (text or file) {slot: {hand, dx, dy, scale, align}}, or the short form for fists: '9:196,372;10:740,372'."""
+    """JSON (text or file) {slot: {hands | hand, grip, dx, dy, scale, align}}, or the short form for fists (see SHORT)."""
     if not value:
         return {}
     path = Path(value)
     text = path.read_text("utf-8") if path.is_file() else str(value)
     if not text.lstrip().startswith("{"):
-        out = {}
-        for part in text.replace("；", ";").replace("，", ",").replace("：", ":").split(";"):
-            if not part.strip():
-                continue
-            try:
-                slot, xy = part.split(":", 1)
-                x, y = (float(v) for v in xy.strip().strip("()").split(","))
-            except ValueError:
-                raise UserError(f"--anchors 看不懂“{part.strip()}”。简写是 文件序号:x,y，多帧用分号隔开，例如 9:196,372;10:740,372。") from None
-            out[int(slot)] = {"hand": [x, y]}
-        return out
+        try:
+            return {slot: {"hands": hands} for slot, hands in _parse_points(text).items()}
+        except UserError as exc:
+            raise UserError(f"--anchors {exc}") from None
     try:
         data = json.loads(text)
     except ValueError as exc:
-        raise UserError(f"--anchors 的 JSON 有误（{exc}）。也可以用简写：9:196,372;10:740,372。") from None
+        raise UserError(f"--anchors 的 JSON 有误（{exc}）。也可以用简写：{SHORT}") from None
     return {int(k): v for k, v in data.items()}
+
+
+def _shape(box):
+    w, h = box[2] - box[0], box[3] - box[1]
+    return float(np.log(max(w, 1) / max(h, 1)))
+
+
+def _pose_order(rows, slots, given=False):
+    """Does every cut figure have the outline of the pose planned for its cell? A lying figure read as a standing one (or the
+    other way round) means the reading order is off. Returns None, or the mismatching cells, the order the outlines suggest
+    and a sentence for the agent. The suggestion is never applied silently."""
+    from scipy.optimize import linear_sum_assignment
+    fig = [_shape(visible_box(r["crop_alpha"] * 255)) for r in rows]
+    ori = [_shape(r["original_box"]) for r in rows]
+    bad = [k for k in range(len(rows)) if abs(fig[k] - ori[k]) > 0.6]  # aspect differs more than 1.8x
+    if not bad:
+        return None
+    # Squared distance in reading order: figures of the same outline keep their relative order.
+    cost = np.array([[abs(fig[i] - ori[j]) + 0.005 * (i - j) ** 2 for j in range(len(rows))] for i in range(len(rows))])
+    figs, cells = linear_sum_assignment(cost)
+    best = [None] * len(rows)
+    for i, j in zip(figs, cells):
+        best[i] = slots[j]
+    better = sum(abs(fig[i] - ori[slots.index(best[i])]) > 0.6 for i in range(len(rows))) < len(bad)
+    text = ("第 " + "、".join(f"{k + 1} 个人物（对第 {slots[k] + 1} 帧）" for k in bad) + " 的轮廓和原版姿势对不上"
+            "（一个躺着一个站着，或宽窄差一倍以上），切图顺序可能错了。")
+    if better and best != list(slots):
+        text += f"按轮廓推断的顺序是 {','.join(map(str, best))}。"
+    elif given:
+        text += "顺序是指定的，按指定的导入；如果确实画错了姿势，重画这几格。"
+    return dict(cells=bad, order=",".join(map(str, best if better else slots)), text=text)
 
 
 def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, background="auto", scale=None, align="auto",
@@ -558,7 +700,7 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         found = [list(map(int, b)) for b in manual]
         line_count = None
     else:
-        found, line_count = find_figures(alpha, len(slots), link)
+        found, line_count = find_figures(alpha, len(slots), link, (record or {}).get("rows") if not order else None)
     if len(found) != len(slots):
         board = target / "segments.png"
         _segments_board(rgb, alpha, found, slots, board)
@@ -595,23 +737,45 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
             raise UserError(f"原版第 {slot + 1} 帧是空的，这一帧不该出现在动作表里。")
         rows.append(dict(slot=slot, box=box, crop_alpha=a, height=vb[3] - vb[1], original_box=ob, original=src,
                          ratio=(ob[3] - ob[1]) / max(1, vb[3] - vb[1])))
+    order_note = _pose_order(rows, slots, given=bool(order or manual))
+    if order_note and not dry_run and not (order or manual):
+        board = target / "segments.png"
+        _segments_board(rgb, alpha, found, slots, board, order_note["cells"])
+        raise UserError(order_note["text"] + f" 看 {env.rel(board)} 核对，确认后用 --order {order_note['order']} 导入（或先加 --dry-run 试切）。")
     factor = float(plans.load(design).get("height_factor", 1.0))
     ratios = sorted(r["ratio"] for r in rows)
     sheet_scale = float(scale) if scale else float(np.median(ratios)) * factor
     notes = []
+    # Which fists the agent gave, and which of them have a target on the original: a fist without a target cannot be placed,
+    # and saying "give the fist" again would ask for what is already there.
+    pairs, untargeted = {}, []
+    for r in rows:
+        hands = _hands(overrides.get(r["slot"], {}))
+        grips, _ = _grips(data, r["slot"])
+        pairs[r["slot"]] = [(k, h, grips[k]) for k, h in enumerate(hands) if h is not None and k < len(grips)]
+        extra = [k + 1 for k, h in enumerate(hands) if h is not None and k >= len(grips)]
+        if extra:
+            untargeted.append((r["slot"], extra, _grip_info(data, r["slot"])))
+    if untargeted:
+        lines = []
+        for slot, extra, info in untargeted:
+            have = _kit().label(info)
+            lines.append(f"第 {slot + 1} 帧给了拳头 {'、'.join(map(str, extra))}，原版这帧{have}")
+        notes.append("；".join(lines) + "。缺的是原版的握点目标，不是拳头位置：先看原版姿势图，用 dnfmodel sheet targets "
+                     f"{row['id']} --set <文件序号>:x,y|x,y 登记（世界坐标），或 --detect 让工具从原版武器图层估计，再重新导入。")
     if align == "grip-feet":
         # One scale for the whole sheet from fist-to-ground distances, so the fists reach the grips with the feet on the
         # ground. Bounded: a bigger difference means the arms are drawn wrong and must be redrawn, not scaled away.
         solved = []
         for r in rows:
-            o = overrides.get(r["slot"], {})
-            grips, _ = _grips(data, r["slot"])
-            if o.get("hand") and grips:
-                vb = visible_box(r["crop_alpha"] * 255)
-                reach = (r["box"][1] + vb[3]) - o["hand"][1]
+            vb = visible_box(r["crop_alpha"] * 255)
+            for _, hand, grip in pairs[r["slot"]]:
+                reach = (r["box"][1] + vb[3]) - hand[1]
                 if reach > 0:
-                    solved.append((r["original_box"][3] - grips[int(o.get("grip", 0))][1]) / reach)
+                    solved.append((r["original_box"][3] - grip[1]) / reach)
         if not solved:
+            if overrides:
+                raise UserError("--align grip-feet：给了拳头位置，但这些帧的原版没有对应的握点目标。" + (notes[-1] if untargeted else ""))
             raise UserError("--align grip-feet 需要在 --anchors 里给出拳头位置（图片像素坐标）。")
         want = float(np.median(solved))
         limit = 0.08
@@ -635,15 +799,23 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         ob = r["original_box"]
         feet = (_feet_x(o_alpha, ob), ob[3])
         grips, no_grip = _grips(data, slot)
-        mode = o.get("align") or (align if align != "auto" else ("grip" if o.get("hand") and grips else "fit"))
+        mine = pairs[slot]
+        mode = o.get("align") or (align if align != "auto" else ("grip" if mine else "fit"))
         if mode == "grip-feet":
-            mode = "grip" if o.get("hand") and grips else "fit"
+            mode = "grip" if mine else "fit"
+        residual = []
         if mode == "grip":
-            if not (o.get("hand") and grips):
+            if not mine:
+                if _hands(o):
+                    raise UserError(f"第 {slot + 1} 帧给了拳头位置，但原版这帧{_kit().label(_grip_info(data, slot))}，没有可对的握点目标。"
+                                    f"用 dnfmodel sheet targets {row['id']} --set {slot}:x,y 登记原版握点（世界坐标），或 --detect。")
                 raise UserError(f"第 {slot + 1} 帧要按握点对齐，需要在 --anchors 里给出这一格拳头的位置（图片像素坐标）。")
-            hx, hy = o["hand"]
-            gx, gy = grips[int(o.get("grip", 0))]
-            px, py = int(round(gx - (hx - x0) * s)), int(round(gy - (hy - y0) * s))
+            # Several fists: one translation for the whole figure (never a per-hand stretch), then how far each fist
+            # still is from its grip. A big rest means the arms are drawn apart differently from the original.
+            shifts = [(gx - (hx - x0) * s, gy - (hy - y0) * s) for _, (hx, hy), (gx, gy) in mine]
+            px, py = int(round(np.mean([a for a, _ in shifts]))), int(round(np.mean([b for _, b in shifts])))
+            residual = [(k, round(float(np.hypot(px + (hx - x0) * s - gx, py + (hy - y0) * s - gy)), 1))
+                        for k, (hx, hy), (gx, gy) in mine]
             overlap = None
         elif mode == "feet":
             sb = visible_box(sprite.getchannel("A"))
@@ -669,12 +841,25 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
             flags.append("人物碰到画布边缘，可能被裁切")
         if mode == "grip" and abs(foot_delta) > 6:
             flags.append("按握点对齐后脚底偏离：手臂长度和原版不同，应局部重画手臂，不要拉伸")
+        if any(d > 4 for _, d in residual):
+            flags.append("两只拳头不能同时对上握点（" + "，".join(f"握点{k + 1}差 {d} px" for k, d in residual)
+                         + "）：两手间距和原版不同，局部重画手臂，不要拉伸或单独挪手")
+        if _hands(o) and not mine and grips == []:
+            flags.append("给了拳头位置但原版这帧没有握点目标，按轮廓放的")
+        anchored = {k for k, _, _ in mine} if mode == "grip" else set()
         frames.append((slot, world))
         report.append(dict(slot=slot, frame=slot + 1, sheet_box=r["box"], scale=round(s, 4), offset=[px, py], align=mode,
                            height_vs_original=round(rel, 3), foot_delta=int(foot_delta), overlap=None if overlap is None else round(overlap, 3),
-                           grips=grips, no_grip=no_grip, specks_removed=specks, flags=flags))
+                           grips=grips, grip_source=_grip_info(data, slot)["source"], no_grip=no_grip,
+                           hands_anchored=sorted(k + 1 for k in anchored), grip_residual=residual or None,
+                           specks_removed=specks, flags=flags))
+    if order_note:
+        notes.append(order_note["text"])
+        for k in order_note["cells"]:
+            report[k]["flags"].append("轮廓和原版姿势对不上，核对切图顺序")
     result = dict(project=row["id"], design=design, batch=batch, image=str(image), sheet=info, sheet_scale=round(sheet_scale, 4),
                   height_factor=factor, frames=report, dry_run=dry_run, notes=notes,
+                  suggested_order=order_note["order"] if order_note else None,
                   flagged=[f["frame"] for f in report if f["flags"]])
     seg = target / "segments.png"
     _segments_board(rgb, alpha, found, slots, seg, [k for k, f in enumerate(report) if f["flags"]])
@@ -711,12 +896,15 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     for f in report:
         if not f["grips"]:
             states[f["slot"]] = (None, "")
-        elif f["align"] == "grip":
-            states[f["slot"]] = ("anchored", f"导入时按拳头位置对到握点（批次 {batch}）")
-        else:
-            states[f["slot"]] = ("unverified", f"导入时没给拳头位置（批次 {batch}，{f['align']}）")
-    plans.mark_grips(design, states)
-    result["grip_unverified"] = [f["frame"] for f in report if states[f["slot"]][0] == "unverified"]
+            continue
+        # One state per hand: only the fists the agent gave are anchored; the other hand still has to be looked at.
+        hands = ["anchored" if k + 1 in f["hands_anchored"] else "unverified" for k in range(len(f["grips"]))]
+        how = (f"握点 {'、'.join(map(str, f['hands_anchored']))} 按拳头位置对齐" if f["hands_anchored"] else f"没给拳头位置（{f['align']}）")
+        states[f["slot"]] = (hands, f"导入时{how}（批次 {batch}）")
+    plans.mark_grips(design, states, data=data)
+    result["grip_unverified"] = [f["frame"] for f in report if f["grips"] and len(f["hands_anchored"]) < len(f["grips"])]
+    result["grip_unverified_hands"] = {f["frame"]: [k + 1 for k in range(len(f["grips"])) if k + 1 not in f["hands_anchored"]]
+                                       for f in report if f["grips"] and len(f["hands_anchored"]) < len(f["grips"])}
     result["check"] = check(pid, [s for s, _ in frames], batch=batch)["board"]
     return result
 
@@ -750,8 +938,9 @@ def _armed(design):
         return None, f"{type(exc).__name__}: {exc}"
 
 
-def confirm_grips(pid, slots, note, source="agent"):
-    """Record that someone looked at the armed comparison of these frames and the hold is right. Needs what they saw."""
+def confirm_grips(pid, slots, note, source="agent", hand=None):
+    """Record that someone looked at the armed comparison of these frames and the hold is right. Needs what they saw, and
+    for frames with two grips which hand was looked at (1, 2 or both): one fist being right says nothing about the other."""
     row, design, data = _design(pid)
     if not slots:
         raise UserError("要写明确认的是哪几帧：--slots 9-12（文件序号）。")
@@ -761,8 +950,24 @@ def confirm_grips(pid, slots, note, source="agent"):
     missing = [s for s in slots if s not in have]
     if missing:
         raise UserError(f"这些帧还没画：{[s + 1 for s in missing]}（工作台帧号）。")
-    plans.mark_grips(design, {s: ("looked", note.strip()) for s in slots if _grips(data, s)[0]}, source=source)
-    return dict(project=row["id"], confirmed=[s + 1 for s in slots if _grips(data, s)[0]],
+    two = [s for s in slots if len(_grips(data, s)[0]) > 1]
+    if two and not hand:
+        raise UserError(f"第 {'、'.join(str(s + 1) for s in two[:12])} 帧有两个握点，两只手要分别看：加 --hand 1、--hand 2，"
+                        "或两只都看过再用 --hand both，并在 --note 里写两只手各自看到了什么。")
+    states = {}
+    for s in slots:
+        grips = _grips(data, s)[0]
+        if not grips:
+            continue
+        if hand in (None, "both", "all"):
+            states[s] = (["looked"] * len(grips), note.strip())
+        else:
+            k = int(hand) - 1
+            if k >= len(grips):
+                raise UserError(f"第 {s + 1} 帧只有 {len(grips)} 个握点。")
+            states[s] = ([("looked" if j == k else None) for j in range(len(grips))], note.strip())
+    plans.mark_grips(design, states, source=source, data=data)
+    return dict(project=row["id"], confirmed=[s + 1 for s in states], hand=hand or "all",
                 unverified=[s + 1 for s in plans.unverified_grips(design, data)])
 
 
@@ -799,11 +1004,22 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
         if nb[0] <= 0 or nb[1] <= 0 or nb[2] >= CANVAS or nb[3] >= CANVAS:
             flags.append("碰到画布边缘")
         grips, no_grip = _grips(data, slot)
-        hold = (review.get(str(slot)) or {}).get("state") if grips else None
-        if hold == "unverified":
-            flags.append("握点没核对：导入时没给拳头位置，看检查图右侧的握点放大")
+        state = plans.grip_state(design, data, slot, review) if grips and not frames_dir else None
+        hold = state["state"] if state else None
+        open_hands = []
+        if state and hold == "unverified":
+            hands = state.get("hands") or ["unverified"] * len(grips)
+            open_hands = [k + 1 for k, h in enumerate(hands) if h in (None, "unverified")] or list(range(1, len(grips) + 1))
+            if state["stale"]:
+                flags.append("握点没核对：画面在上次核对后改过，之前的核对作废，看检查图右侧的握点放大")
+            elif len(grips) > 1 and len(open_hands) < len(grips):
+                flags.append(f"握点没核对：握点 {'、'.join(map(str, open_hands))} 还没人看过（另一只手已核对），看检查图右侧的握点放大")
+            else:
+                flags.append("握点没核对：导入时没给拳头位置，看检查图右侧的握点放大")
+        info = _grip_info(data, slot)
         rows.append(dict(slot=slot, frame=slot + 1, action=groups.get(slot), height_vs_original=round(ratio, 3), foot_delta=int(foot),
-                         faint_pixels=faint, grips=grips, grip_review=hold, flags=flags))
+                         faint_pixels=faint, grips=grips, grip_source=info["source"], grip_target=_kit().label(info),
+                         grip_review=hold, grip_open_hands=open_hands or None, flags=flags))
         cells.append((slot, old, new, grips))
     # Height consistency within each action and across the batch.
     ratios = [r["height_vs_original"] for r in rows if "height_vs_original" in r]
@@ -816,6 +1032,7 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
     return dict(project=row["id"], batch=batch, board=env.rel(board), weapon=None if armed is None else "default",
                 weapon_note=why, frames=rows, missing=missing, flagged=[r["frame"] for r in rows if r["flags"]],
                 grip_unverified=[r["frame"] for r in rows if r.get("grip_review") == "unverified"],
+                no_target=[r["frame"] for r in rows if r.get("grip_target") == "没有登记握点"],
                 note="自动数字只是线索。打开检查图逐帧看拳头是否握住武器、手肘肩膀是否连贯、头发飘带方向；常用动作要在工作台带武器播放复查。")
 
 
@@ -831,7 +1048,8 @@ def _check_board(design, data, cells, armed, batch, name=None):
     zoom_side, zoom = 36, 4
     zw = zoom_side * zoom
     row_h = max(h, zw) + 18
-    width = pad + 3 * (w + pad) + 2 * (zw + pad)
+    hands = max([len(g) for *_, g in cells] + [1])
+    width = pad + 3 * (w + pad) + 2 * hands * (zw + pad)
     board = Image.new("RGBA", (width, pad + len(cells) * (row_h + pad)), (52, 58, 72, 255))
     draw = ImageDraw.Draw(board)
     for k, (slot, old, new, grips) in enumerate(cells):
@@ -842,21 +1060,24 @@ def _check_board(design, data, cells, armed, batch, name=None):
         d = ImageDraw.Draw(plain)
         ob = visible_box(old.getchannel("A"))
         d.line((0, ob[3], CANVAS, ob[3]), fill=(80, 220, 120, 255))
-        for gx, gy in grips:
+        for n, (gx, gy) in enumerate(grips, 1):
             d.ellipse((gx - 3, gy - 3, gx + 3, gy + 3), outline=(255, 0, 255, 255), width=1)
+            d.text((gx + 4, gy - 12), str(n), fill=(255, 0, 255, 255))
         for col, image in enumerate((old_armed, new_armed, plain)):
             board.alpha_composite(image.crop((left, top, right, bottom)), (pad + col * (w + pad), y + 16))
-        draw.text((pad, y), f"#{slot + 1} f{slot:04d}  original+weapon | new+weapon | new, grip(magenta) ground(green)", fill=(235, 235, 235, 255))
-        if grips:
-            gx, gy = grips[0]
+        draw.text((pad, y), f"#{slot + 1} f{slot:04d}  original+weapon | new+weapon | new, grip(magenta) ground(green)"
+                  + ("  | zoom: grip N original, new" if grips else ""), fill=(235, 235, 235, 255))
+        for n, (gx, gy) in enumerate(grips):
+            # Every hand gets its own zoom pair: the second fist is checked as carefully as the first.
             box = (gx - zoom_side // 2, gy - zoom_side // 2, gx + zoom_side // 2, gy + zoom_side // 2)
             for col, image in enumerate((old_armed, new_armed)):
                 patch = Image.new("RGBA", (zoom_side, zoom_side), (90, 98, 116, 255))
                 patch.alpha_composite(image.crop(box))
                 patch = patch.resize((zw, zw), Image.Resampling.NEAREST)
-                x = pad + 3 * (w + pad) + col * (zw + pad)
+                x = pad + 3 * (w + pad) + (2 * n + col) * (zw + pad)
                 board.alpha_composite(patch, (x, y + 16))
                 draw.rectangle((x, y + 16, x + zw - 1, y + 16 + zw - 1), outline=(255, 0, 255, 255))
+                draw.text((x + 3, y + 18), f"{n + 1}{'o' if col == 0 else 'n'}", fill=(255, 0, 255, 255))
     target = folder(design, batch) if batch else folder(design, "checks")
     target.mkdir(parents=True, exist_ok=True)
     path = target / (name or f"check_{stamp()}.png")

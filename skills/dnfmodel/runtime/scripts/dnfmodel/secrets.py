@@ -153,22 +153,34 @@ def paid_policy(design):
     return dict(policy=policy, cap_usd=float(cap) if cap not in (None, "") else None, spent_usd=round(spent, 4))
 
 
-def require_paid_ok(design, project_id, provider, confirm_paid, estimate_usd=None, what=""):
-    """Refuse a paid call before any request, subprocess or key lookup. Returns the policy for the cost log."""
+def require_paid_ok(design, project_id, provider, confirm_paid, estimate_usd=None, what="", confirm_no_estimate=False):
+    """Refuse a paid call before any request, subprocess or key lookup. Returns the policy for the cost log.
+
+    Order: budget.paid=none refuses whatever flags are given; then --confirm-paid is required; under budget.paid=cap
+    the logged spend plus this call's estimate must stay within the cap, and a call without --estimate-usd is refused
+    unless the player explicitly agreed to go without one (--confirm-no-estimate, recorded in the cost log note).
+    """
     state = paid_policy(design)
     if state["policy"] == "none":
         raise UserError(f"玩家在需求里选了“不用付费服务”，所以不会调用 {provider}（{what or '付费生成'}）。"
                         f"--confirm-paid 不能代替这个决定。如果玩家亲口改主意，先运行 dnfmodel brief set {project_id} budget.paid=ask，"
                         "再在每次调用前说明费用并加 --confirm-paid。也可以不花钱：导入玩家自己的文件、用本机工具，或先做分镜和提示词。")
+    capped = state["policy"] == "cap" and state["cap_usd"] is not None
     cost = f"，本次估计 {estimate_usd:g} 美元" if estimate_usd is not None else "，费用以服务商账单为准"
     if not confirm_paid:
+        cap_hint = (f"玩家设了付费上限 {state['cap_usd']:g} 美元，还要加 --estimate-usd <本次估计美元> 才能核对上限。"
+                    if capped and estimate_usd is None else "")
         raise UserError(f"{provider} 是付费方式{cost}{('（' + what + '）') if what else ''}。"
-                        "先告诉玩家预计花费，玩家同意后加 --confirm-paid 再运行。")
-    if state["policy"] == "cap" and state["cap_usd"] is not None:
+                        f"先告诉玩家预计花费，玩家同意后加 --confirm-paid 再运行。{cap_hint}")
+    if capped:
         spent, cap = state["spent_usd"], state["cap_usd"]
         if spent >= cap or (estimate_usd is not None and spent + estimate_usd > cap):
             raise UserError(f"已记录的付费估算 {spent:g} 美元{('，加上本次 ' + format(estimate_usd, 'g') + ' 美元') if estimate_usd is not None else ''}"
                             f"会超过玩家设的上限 {cap:g} 美元。请玩家决定是否提高上限：dnfmodel brief set {project_id} budget.cap_usd=<新上限>。")
         if estimate_usd is None:
-            state["note"] = f"没有本次费用估算，无法核对上限 {cap:g} 美元。下次可以加 --estimate-usd。"
+            if not confirm_no_estimate:
+                raise UserError(f"玩家设了付费上限 {cap:g} 美元（已记录 {spent:g} 美元），这次 {provider} 调用{('（' + what + '）') if what else ''}"
+                                "没有费用估算，无法核对上限，所以没有调用。先按服务商价格估算，告诉玩家后加 --estimate-usd <美元> 再运行。"
+                                "确实无法估算、玩家明确同意这一次不估价也调用时，才加 --confirm-no-estimate。")
+            state["note"] = f"玩家同意本次不估价调用（--confirm-no-estimate），未核对上限 {cap:g} 美元，以服务商账单为准。"
     return state

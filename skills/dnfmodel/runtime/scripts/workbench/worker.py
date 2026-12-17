@@ -97,11 +97,16 @@ class Character:
         result = []
         for row in rows:
             info = hints.get(str(row["i"]), {})
-            grip, delay = info.get("grip"), info.get("delay_ms")
+            delay = info.get("delay_ms")
             meta = row.copy()
-            if isinstance(grip, list) and len(grip) == 2 and all(type(v) is int and 0 <= v < self.P.canvas for v in grip):
-                meta["grip"] = grip
-                if info.get("estimated"):
+            from kit import grips as grip_reading  # one reading of [x, y], [[x, y], [x, y]], candidates and no grip
+            parsed = grip_reading.parse(info)
+            points = [p for p in parsed["points"] if all(0 <= v < self.P.canvas for v in p)]
+            if points:
+                meta["grip"] = points[0]       # the focus point older pages read
+                meta["grips"] = points         # every hand: a fighter's two fists, two pistols
+                meta["grip_source"] = parsed["source"]
+                if parsed["source"] not in grip_reading.CHECKED:
                     meta["grip_estimated"] = True
             if type(delay) is int and delay > 0:
                 meta["delay_ms"] = delay

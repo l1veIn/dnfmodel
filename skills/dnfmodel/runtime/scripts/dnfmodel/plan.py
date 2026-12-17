@@ -95,7 +95,10 @@ def guess_pilot(design, data=None):
 
 
 def pilot(design, data=None):
-    """The pilot as recorded, else as guessed: dict(actions, slots, source, recorded, approved)."""
+    """The pilot as recorded, else as guessed: dict(actions, slots, source, recorded, approved, approved_record, approval_note).
+
+    approved is the player's approval of the pilot AS IT IS NOW: after a restore to a snapshot without those frames, or with
+    other drawings, the old approval stays in the record (approved_record) but no longer counts, and approval_note says why."""
     plan = load(design)
     record = plan.get("pilot") or {}
     if record.get("slots"):
@@ -104,7 +107,25 @@ def pilot(design, data=None):
     else:
         actions, slots, how = guess_pilot(design, data)
         recorded = False
-    return dict(actions=actions, slots=slots, source=how, recorded=recorded, approved=plan.get("pilot_approved"))
+    given = plan.get("pilot_approved")
+    approved, note = given, ""
+    if given:
+        have = drawn(design, data)
+        frames = given.get("frames") or {}
+        missing = [s for s in slots if s not in have]
+        changed = [int(s) for s, sha in frames.items() if int(s) in have and frame_sha(design, data, int(s)) != sha]
+        if missing:
+            approved, note = None, f"之前确认的小样现在缺 {len(missing)}/{len(slots)} 帧（恢复了更早的快照？），要重新画好再请玩家确认"
+        elif changed:
+            approved, note = None, f"小样第 {'、'.join(str(s + 1) for s in sorted(changed)[:8])} 帧和玩家确认时的画面不同，要请玩家再看一遍"
+    return dict(actions=actions, slots=slots, source=how, recorded=recorded, approved=approved, approved_record=given,
+                approval_note=note)
+
+
+def _frames_now(design, data, slots):
+    """{slot: sha} of the drawn frames among these: what an approval is about."""
+    have = drawn(design, data)
+    return {str(s): frame_sha(design, data, s) for s in slots if s in have}
 
 
 def set_pilot(design, actions=(), slots=(), source="agent"):
@@ -143,9 +164,11 @@ def approve_pilot(design, note="", source="user"):
     plan = load(design)
     if not plan.get("pilot"):
         plan["pilot"] = dict(actions=info["actions"], slots=info["slots"], source=info["source"], t=now())
-    plan["pilot_approved"] = dict(t=now(), source=source, note=note)
+    groups = clips(design)
+    plan["pilot_approved"] = dict(t=now(), source=source, note=note, frames=_frames_now(design, None, info["slots"]))
     for action in info["actions"]:
-        plan.setdefault("approved_actions", {})[action] = dict(t=now(), source=source, note=note or "小样确认")
+        plan.setdefault("approved_actions", {})[action] = dict(t=now(), source=source, note=note or "小样确认",
+                                                               frames=_frames_now(design, None, groups.get(action, [])))
         (plan.get("reapproval") or {}).pop(action, None)
     save(design, plan)
     return plan
@@ -157,7 +180,8 @@ def approve_actions(design, actions, note="", source="user"):
     for name in actions:
         if name not in groups:
             raise UserError(f"没有动作“{name}”。可选：" + "、".join(groups))
-        plan.setdefault("approved_actions", {})[name] = dict(t=now(), source=source, note=note)
+        plan.setdefault("approved_actions", {})[name] = dict(t=now(), source=source, note=note,
+                                                             frames=_frames_now(design, None, groups[name]))
         (plan.get("reapproval") or {}).pop(name, None)
     save(design, plan)
     return plan.get("approved_actions", {})
@@ -171,14 +195,41 @@ def unlock(design, actions):
     return plan.get("approved_actions", {})
 
 
-def protected_slots(design):
-    """Frame numbers of actions the player approved: {slot: action}."""
+def protected_slots(design, data=None):
+    """Frame numbers of actions the player approved, as they are now: {slot: action}.
+
+    Only a drawing the player saw is protected. A frame that is not there (a restore to an earlier snapshot) or that differs
+    from the approved pixels has nothing approved to protect; approval_states() reports those actions for a new look."""
     groups = clips(design)
     plan = load(design)
+    have = drawn(design, data)
     out = {}
-    for name in plan.get("approved_actions") or {}:
+    for name, given in (plan.get("approved_actions") or {}).items():
+        frames = given.get("frames")
         for i in groups.get(name, []):
+            if i not in have:
+                continue
+            if frames is not None and str(i) in frames and frames[str(i)] != frame_sha(design, data, i):
+                continue
             out[i] = name
+    return out
+
+
+def approval_states(design, data=None):
+    """{action: current | missing | changed} for every approved action: missing - some approved frames are gone (a restore);
+    changed - the frames differ from what the player approved. The record itself is never dropped."""
+    groups = clips(design)
+    have = drawn(design, data)
+    out = {}
+    for name, given in (load(design).get("approved_actions") or {}).items():
+        slots = groups.get(name, [])
+        frames = given.get("frames") or {}
+        if any(s not in have for s in slots):
+            out[name] = "missing"
+        elif any(str(s) in frames and frames[str(s)] != frame_sha(design, data, s) for s in slots):
+            out[name] = "changed"
+        else:
+            out[name] = "current"
     return out
 
 
@@ -191,34 +242,84 @@ def groups_complete(design, data=None):
 # ---------------------------------------------------------------- grip review
 #
 # grip-check only sees whether character and weapon pixels meet near the original grip point; a scarf or sleeve over the
-# handle passes it. So the tools never take silence for "the fist holds the weapon". Each frame with a grip point is
-#   anchored   - imported with a fist position the agent read from the image, placed on the grip by the tool;
+# handle passes it. So the tools never take silence for "the fist holds the weapon". Each grip point (hand) of a frame is
+#   anchored   - imported with a fist position the agent read from the image, placed on that grip by the tool;
 #   looked     - an agent or the player looked at the armed comparison and wrote down what they saw;
-#   unverified - imported without either: nobody has checked the hold yet.
-# A new import of a frame replaces its state.
+#   unverified - imported without either: nobody has checked this hand yet.
+# A frame with two grips has two hands, reviewed one by one: an anchor for the first fist says nothing about the second.
+# Every record is bound to the frame's pixels (frame_sha): when the frame file changes (a redraw, a repair) the record goes
+# stale and counts as unverified again, while the old record stays in history for reference.
 
 
 def grip_review(design):
     return load(design).get("grip_review") or {}
 
 
-def mark_grips(design, states, source="tool"):
-    """states: {slot: (state, note)}; state None removes the entry (a frame without a grip point)."""
+def frame_sha(design, data=None, slot=0):
+    import hashlib
+    from .common import out_dir
+    data = data if data is not None else (patch_data(design) or {})
+    path = out_dir(design, data) / "native_frames" / f"{int(slot):04d}.png" if data else None
+    if not path or not path.is_file():
+        return None
+    return hashlib.sha1(path.read_bytes()).hexdigest()[:16]
+
+
+def mark_grips(design, states, source="tool", data=None):
+    """states: {slot: (state, note)} where state is one word for every hand, a list with one word per hand (None keeps that
+    hand's earlier state), or None to remove the entry (a frame without a grip point)."""
     plan = load(design)
     review = plan.setdefault("grip_review", {})
     for slot, (state, note) in states.items():
         if state is None:
             review.pop(str(slot), None)
+            continue
+        sha = frame_sha(design, data, slot)
+        old = review.get(str(slot)) or {}
+        if isinstance(state, (list, tuple)):
+            before = old.get("hands") or [old.get("state")] * len(state) if old.get("frame_sha") == sha else [None] * len(state)
+            hands = [s or (before[k] if k < len(before) else None) or "unverified" for k, s in enumerate(state)]
         else:
-            review[str(slot)] = dict(state=state, note=note, source=source, t=now())
+            hands = None
+        entry = dict(state=_overall(hands) if hands else state, hands=hands, note=note, source=source, t=now(), frame_sha=sha)
+        if old and old.get("frame_sha") != sha:
+            entry["previous"] = {k: v for k, v in old.items() if k != "previous"}
+        review[str(slot)] = entry
     save(design, plan)
     return review
 
 
+def _overall(hands):
+    if any(h in (None, "unverified") for h in hands):
+        return "unverified"
+    return "looked" if "looked" in hands else "anchored"
+
+
+def grip_state(design, data=None, slot=0, review=None):
+    """The current review of one frame: dict(state, hands, stale, note). stale: the frame changed after the record."""
+    review = review if review is not None else grip_review(design)
+    entry = review.get(str(slot))
+    if not entry:
+        return None
+    stale = bool(entry.get("frame_sha")) and entry["frame_sha"] != frame_sha(design, data, slot)
+    hands = entry.get("hands")
+    state = "unverified" if stale else entry.get("state")
+    return dict(state=state, hands=["unverified"] * len(hands) if stale and hands else hands, stale=stale,
+                note=entry.get("note"), recorded=entry.get("state"))
+
+
 def unverified_grips(design, data=None):
-    """File numbers of drawn frames whose hold nobody has checked."""
+    """File numbers of drawn frames whose hold (any hand) nobody has checked on the current pixels."""
+    data = data if data is not None else (patch_data(design) or {})
     have = set(drawn(design, data))
-    return sorted(int(s) for s, r in grip_review(design).items() if r.get("state") == "unverified" and int(s) in have)
+    review = grip_review(design)
+    out = []
+    for s in review:
+        if int(s) in have:
+            state = grip_state(design, data, int(s), review)
+            if state and state["state"] == "unverified":
+                out.append(int(s))
+    return sorted(out)
 
 
 def needs_reapproval(design, actions):
@@ -230,5 +331,9 @@ def needs_reapproval(design, actions):
     save(design, plan)
 
 
-def awaiting_reapproval(design):
-    return list((load(design).get("reapproval") or {}).keys())
+def awaiting_reapproval(design, data=None):
+    """Approved actions the player has to look at again: redrawn on request, or changed since the approval (a restore, a
+    repair outside sheet import). Actions whose approved frames are simply gone are not here: they are drawn again first."""
+    names = list((load(design).get("reapproval") or {}).keys())
+    names += [n for n, state in approval_states(design, data).items() if state == "changed" and n not in names]
+    return names
