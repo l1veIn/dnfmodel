@@ -25,7 +25,7 @@ python -X utf8 -m unittest discover -s tests -v     Ran 135 tests in 264.6s — 
 
 第一次全量运行时有 2 项失败：我在测试进行中改了 `scripts/workbench/progress.py`，prepack 发现发行包与源码不一致而拒绝打包（这正是它该做的）。重新生成后全量再跑，结果如上。
 
-候选包和独立验收记录见 [round2_acceptance.md](round2_acceptance.md)。
+候选包 `output/dnfmodel-0.2.0-候选-4534c58/dnfmodel-0.2.0.tgz`（sha256 `29afb006…ae435552`）。独立验收记录见 [round2_acceptance.md](round2_acceptance.md)。
 
 ---
 

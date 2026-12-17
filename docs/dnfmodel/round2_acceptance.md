@@ -49,6 +49,20 @@ Codex 能在普通文件夹里找到项目级的 Skill，只问了一个带推�
 - 前期几条命令把真实环境里的 `ELEVENLABS_API_KEY` 带进了模拟环境。发现后已过滤，相关测试重做。没有请求发到 ElevenLabs。
 - Codex 那一步用了真实 profile 的登录，它生成的图片在 Codex 自己的目录里。
 
-## 修复后的复核
+## 修复后的复核：候选 4534c58
 
-见下一节（修复提交和新的候选包）。
+- 修复提交：`47d12c3`（D1–D10 和三条观察）、`4534c58`（复核时发现：问题清单还没填完、握点模块不在所选范围内时，文字版状态不显示“握持没人核对”；按帧号定小样时有空括号）。
+- 全量测试：135 个，全部通过，1 个可选审计跳过。
+- 候选包：`output/dnfmodel-0.2.0-候选-4534c58/dnfmodel-0.2.0.tgz`，sha256 `29afb006160f83f3ee3386cf83a983644f66fcbb63aa50602d0bb379ae435552`，501 073 字节，117 个文件。用 `git archive` 导出的干净目录打包，没有本机路径、游戏文件或密钥。
+- 在隔离的用户目录（路径带中文和空格）里装上上一版候选包 `47d12c3` 重放，结果：
+
+| # | 重放 | 结果 |
+|---|---|---|
+| D1 | `sheet import --help` | 退出 0，没有堆栈 |
+| D2 | `DNFMODEL_HOME=Q:\不存在的盘\工作区 projects --json` | 退出 3，JSON 里是中文说明 |
+| D4 | 保存有效路径，再把 `DNF_IMAGEPACKS2` 设成错误路径后运行 `game` | 列出已保存的位置，说明只需在本次去掉这个变量 |
+| D5 | `new --reference 立绘.png` 后 `resume --json` | `references: ["design/rq/front.png"]` |
+| D7 | PATH 里没有 FFmpeg，运行 `doctor --for audio` | 退出 4 |
+| D3 | 真实的 pilot.png 不带拳头位置导入 | 导入时列出 12 帧没核对握持；`grip-check` 仍是 `flagged: []`，但附带了说明它看不出什么的 `limits`；status 的 JSON 有 `grip_unverified`。文字版的显示问题在 4534c58 修好并补了测试 |
+
+这次重放是开发 Agent 自己做的，不算独立验收。下一次独立复验请用上面这个候选包。
