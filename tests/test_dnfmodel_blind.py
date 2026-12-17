@@ -442,6 +442,37 @@ print(json.dumps(r, ensure_ascii=False))
         self.assertNotIn("Traceback", r.stderr)
 
 
+# ---------------------------------------------------------------- 7. 先看我.txt is for the player
+
+
+class PlayerReadme(Blind):
+
+    def test_readme_has_plain_words_and_the_agent_notes_stay_in_the_manifest(self):
+        design, native = self.project(drawn=range(20))
+        self.open_issue(design, "跑步", 18)
+        n = self.open_issue(design, "待机", 2)
+        self.run_cli("issue-fix", PID, str(n), "改了手")
+        out = self.py("""
+            from dnfmodel import export, common
+            export.run_kit = lambda design, *args, check=True: None
+            data = common.patch_data('flowchar')
+            npk = common.out_dir('flowchar', data) / f"{data['npk_stem']}_v01.NPK"
+            npk.write_bytes(b'not a real npk')
+            r = export.export('flowchar', skip_build=True, skip_grip=True)
+            print(json.dumps(r, ensure_ascii=False))
+        """)
+        folder = Path(out["folder"])
+        text = (folder / "先看我.txt").read_text("utf-8")
+        for word in ("Agent", "design/", "report.md", "告诉玩家", "导出不阻止", "dnfmodel", "工作台帧号", ".json"):
+            self.assertNotIn(word, text)
+        self.assertIn("跑步第 19 帧", text)
+        self.assertIn("等你复核：待机第 3 帧", text)
+        manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
+        self.assertTrue(any("告诉玩家" in n for n in manifest["notes"]), manifest["notes"])
+        self.assertEqual(manifest["player_notes"], out["player_notes"])
+        self.assertTrue(any("告诉玩家" in n for n in out["notes"]))
+
+
 # ---------------------------------------------------------------- 3. resume without a name, two look-alike projects
 
 

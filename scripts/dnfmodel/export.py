@@ -72,7 +72,8 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     out, have, missing, newest = _frames_state(design, data)
     if missing:
         raise UserError(f"还有 {len(missing)} 帧没画（工作台帧号 {missing[0] + 1} 起）。补齐后再导出，小样请在工作台查看。")
-    notes = []
+    notes = []    # for the agent: stdout, --json and manifest.json (commands, paths, what to tell the player)
+    player = []   # for 先看我.txt: plain words for the player, no paths, commands or instructions to the agent
     grip = out / "qa" / "grip" / "all" / "report.json"
     if not skip_grip and grip_report_stale(design, data, grip):
         run_kit(design, "grip-check", "--weapon=all")
@@ -80,8 +81,10 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     still = grip_report_stale(design, data, grip) if grip.exists() else []
     if still and not skip_grip:
         notes.append(f"握点检查报告和现在的第 {still[:12]} 帧对不上（检查后画面又变了），这部分结果不算数，导出后请重跑握点检查。")
+        player.append(f"第 {_frames(still)} 帧在最后一次检查之后又改过，拿武器的样子还没重新检查。")
     if report.get("flagged"):
         notes.append(f"握点检查有 {len(report['flagged'])} 帧待看（工作台帧号 {report['flagged'][:12]}）。导出不阻止，但请先确认是遮挡而不是脱手。")
+        player.append(f"第 {_frames(report['flagged'])} 帧拿武器的手可能没对上（也可能只是被挡住），进游戏前带上武器看一眼。")
     try:
         sys.path.insert(0, str(env.HERE / "workbench"))
         import issues as review_log
@@ -93,6 +96,11 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     if open_ or fixed:
         notes.append(f"工作台还有 {len(open_)} 个待修、{len(fixed)} 个已修待玩家复核的问题（#{'、#'.join(map(str, (open_ + fixed)[:8]))}）。"
                      "导出不阻止，但先告诉玩家这些还没解决。")
+        where = {i["issue"]: _issue_place(i) for i in state}
+        if open_:
+            player.append(f"还有 {len(open_)} 处你标的问题没改：" + "；".join(where[n] for n in open_[:6]) + "。")
+        if fixed:
+            player.append(f"还有 {len(fixed)} 处改好了、等你复核：" + "；".join(where[n] for n in fixed[:6]) + "。")
     from . import plan as plans
     from . import motion
     try:  # before export: every action against the class rules, on the frames as they are now
@@ -102,18 +110,22 @@ def export(pid, label="", skip_grip=False, skip_build=False):
                     report=env.rel(motion.folder(design) / "report.md"))
         if msum["open"]:
             notes.append(f"动作检查有 {msum['open']} 条没看过的发现（其中问题 {msum['problems']} 条），在 {msum['report']}。导出不阻止，先看证据图。")
+            player.append(f"程序自查动作时还有 {msum['open']} 处没逐条看完，可能有小瑕疵。")
     except Exception as exc:  # noqa: BLE001 - the motion review must never stop an export
         msum = dict(error=f"{type(exc).__name__}: {exc}")
     unchecked = plans.unverified_grips(design, data)
     if unchecked:
         notes.append(f"有 {len(unchecked)} 帧的握持没人核对过（工作台帧号 {[s + 1 for s in unchecked[:12]]}）。")
+        player.append(f"有 {len(unchecked)} 帧拿武器的样子还没人逐帧对过（第 {_frames([s + 1 for s in unchecked])} 帧）。")
     hidden = plans.hidden_grips(design, data)
     stage_view = stage_manifest(design, data)
     notes += [n for n in stage_view.get("notes", []) if n not in notes]
     if stage_view.get("not_reviewed"):
         notes.append(f"有 {len(stage_view['not_reviewed'])} 组动作 Agent 还没看图复核（{'、'.join(stage_view['not_reviewed'][:8])}）。导出不阻止，先告诉玩家。")
+        player.append(f"这些动作还没有逐帧看过：{'、'.join(stage_view['not_reviewed'][:8])}。")
     if stage_view.get("repairs_for_player"):
         notes.append(f"有 {len(stage_view['repairs_for_player'])} 处自动修了两次还不理想，留着最好的一版，请玩家看过再分享。")
+        player.append(f"有 {len(stage_view['repairs_for_player'])} 处自动修了两次还不太理想，留的是最好的一版，分享前请你看一眼。")
     npk = out / f"{data['npk_stem']}_v{int(data['version']):02d}.NPK"
     from . import stage as stages
     digest = stages.frames_digest(design, data)
@@ -121,6 +133,7 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         last = (read_jsonl(env.DESIGN / design / "exports.jsonl") or [{}])[-1]
         if npk.exists() and last.get("frames_digest") != digest:
             notes.append(f"上次导出后画面有变化，已重新打包 {npk.name}。")
+            player.append("上次导出后画面有改动，这次是重新打包的。")
         run_kit(design, "build")
     if not npk.exists():
         raise UserError(f"没有找到打包结果 {npk.name}。")
@@ -158,7 +171,7 @@ def export(pid, label="", skip_grip=False, skip_build=False):
                     issues=dict(open=open_, fixed_awaiting_review=fixed), grip_unchecked=[s + 1 for s in unchecked],
                     grip_hidden=[s + 1 for s in hidden], grip_report_stale=still, motion=msum, frames_digest=digest,
                     stage=stage_view,
-                    notes=notes, contains_mock=mock, ingame_verified=False,
+                    notes=notes, player_notes=player, contains_mock=mock, ingame_verified=False,
                     statement="离线打包和回读校验已通过。是否在游戏里正常显示需要玩家进游戏确认。")
     write_json(target / "manifest.json", manifest)
     (target / "先看我.txt").write_text(
@@ -168,12 +181,26 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         + ("· video 文件夹里的 .NPK 放进 ImagePacks2；.bk2 替换游戏 Video/Character/Cutscene_buf 里的同名文件（先备份原文件）。\n"
            if any(f.startswith("video/") for f in files) else "")
         + "卸载：退出游戏，把放进去的文件拿走即可。\n\n"
-        + "\n".join(notes) + ("\n" if notes else "")
+        + "\n".join(player) + ("\n" if player else "")
         + ("注意：本版包含测试用的模拟素材，不要分享。\n" if mock else "")
         + "离线校验通过，游戏内效果请自己确认。\n", "utf-8", newline="\r\n")
     append_jsonl(env.DESIGN / design / "exports.jsonl", dict(op="export", folder=env.rel(target), npk=npk.name, sha256=sha256(npk), label=label,
                                                             frames_digest=digest))
-    return dict(folder=str(target), files=files, notes=notes, npk=npk.name, contains_mock=mock)
+    return dict(folder=str(target), files=files, notes=notes, player_notes=player, npk=npk.name, contains_mock=mock)
+
+
+def _frames(numbers, most=12):
+    """Player frame numbers in plain words: 3、4、19 (and N more)."""
+    numbers = list(numbers)
+    text = "、".join(map(str, numbers[:most]))
+    return text + (f" 等 {len(numbers)} 帧" if len(numbers) > most else "")
+
+
+def _issue_place(item):
+    """Where an issue is, in the player's words: 跑步第 19 帧."""
+    frames = [s + 1 for s in (item.get("frames") or [])]
+    name = item.get("unit") or ""  # character issues are filed per action group (its name)
+    return f"{name}第 {_frames(frames, 4)} 帧" if frames else (name or f"第 {item['issue']} 条")
 
 
 def stage_manifest(design, data):
