@@ -18,7 +18,7 @@
 | 发一份给朋友 / 只要能接着做 | `dnfmodel backup <工程> --light`（精简导出，不含快照），对方 `dnfmodel import <zip>` |
 | 我以前在 dnfmodel 仓库里做的工程 | `dnfmodel import <旧仓库目录> --project <ID>`；不写 `--project` 就导入登记表里的全部工程 |
 
-`find`、`status`、`resume` 都接受工程 ID、名字、角色名的一部分（“纲手”“乱菊”）。
+`find`、`status`、`resume` 都接受工程 ID、名字、角色名的一部分（“纲手”“乱菊”）。一个名字对上好几个工程时（两个“赤燕”），`resume` 和 `status` 的第一行会写“注意：有 N 个看起来一样的工程……”，`--json` 里 `ambiguous: true`，`picked.candidates` 列出每个工程画了多少帧、在哪个阶段。这时先用玩家听得懂的话问是哪一个（“全套那个还是小样那个？”），确认后用工程 ID 接着做。给的是工程 ID 时不会有这个提醒。
 
 ## resume 之后
 
