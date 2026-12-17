@@ -98,6 +98,10 @@ def _stop(server):
 
 
 class MediaWorkspace(Workspace):
+    def setUp(self):
+        super().setUp()
+        self.env["DNFMODEL_SECRET_STORE"] = "off"  # a key saved in this machine's credential store never reaches a test
+
     def fake_game(self, sounds=("sounds/char/fighter/ft_1punch.ogg", "sounds/char/fighter/effect/ft_hit.ogg")):
         """A minimal client: one readable skin NPK (so it counts as a game folder) and a fighter sound pack."""
         from dnf_resources import write_npk

@@ -42,7 +42,7 @@ SCRIPTS = [
     "dnfmodel/audio.py", "dnfmodel/video.py", "dnfmodel/bible.py", "dnfmodel/migrate.py", "dnfmodel/plan.py", "dnfmodel/sheet.py",
     "dnfmodel/motion.py",
     # Command modules registered by cli.COMMAND_MODULES: shipped once they exist (still an explicit list of names).
-    *(f"dnfmodel/{n}.py" for n in ("stage", "repair", "classdb", "boards", "efficiency")
+    *(f"dnfmodel/{n}.py" for n in ("stage", "repair", "classdb", "boards", "efficiency", "media")
       if (ROOT / "scripts" / "dnfmodel" / f"{n}.py").is_file()),
     "dnfmodel/data/interview.json", "dnfmodel/data/modules.json", "dnfmodel/data/classes.json",
     *(f"workbench/{n}.py" for n in ("addons", "ani", "bootstrap", "buff", "categories", "character_preview", "customize",

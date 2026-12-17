@@ -361,14 +361,16 @@ def cmd_sheet(a):
         lines = [f"第 {t['frame']} 帧（文件 {t['slot']}）：{t['text']}" + (f" {t['points']}" if t["points"] else "") for t in r["targets"]]
         return emit(r, a.json, "\n".join(lines) or "没有改动。用 --slots 查看，--set 登记，--detect 从原版武器图层估计。")
     if a.grip_ok:
-        r = sheet.confirm_grips(a.project, slots, a.note, hand=a.hand)
-        return emit(r, a.json, f"已记录握点确认：第 {_frames_text(r['confirmed'])} 帧。"
+        r = sheet.confirm_grips(a.project, slots, a.note, hand=a.hand, hidden=a.hidden)
+        return emit(r, a.json, f"已记录握点{'被遮挡（Agent 看过，看不到握持）' if a.hidden else '确认'}：第 {_frames_text(r['confirmed'])} 帧。"
                                + (f"还有第 {_frames_text(r['unverified'])} 帧没核对。" if r["unverified"] else "所有已画的帧握点都核对过了。"))
     r = sheet.check(a.project, slots or None, a.batch)
     lines = [f"检查图：{r['board']}" + ("" if r["weapon"] else f"（没有叠武器：{r['weapon_note']}）")]
     for f in r["frames"]:
         if f["flags"]:
             lines.append(f"  第 {f['frame']} 帧：" + "；".join(f["flags"]))
+        if f.get("notes"):
+            lines.append(f"  第 {f['frame']} 帧（说明）：" + "；".join(f["notes"]))
     lines.append(r["note"])
     emit(r, a.json, "\n".join(lines))
 
@@ -788,6 +790,7 @@ def parser():
     sp.add_argument("--grip-ok", action="store_true", help="check：看过带武器的检查图，确认 --slots 这几帧拳头握住了武器（要写 --note）")
     sp.add_argument("--note", help="check --grip-ok：看到了什么")
     sp.add_argument("--hand", choices=["1", "2", "both"], help="check --grip-ok：两个握点的帧要写看的是哪只手")
+    sp.add_argument("--hidden", action="store_true", help="check --grip-ok：看过了，但这只手被挡住看不到握持（不算核对通过，也不算没核对）")
     sp.add_argument("--set", help="targets：登记原版握点（世界坐标），如 0:236,324|262,314;1:240,320")
     sp.add_argument("--none", action="append", help="targets：这些帧原版不握武器，如 30-33")
     sp.add_argument("--detect", action="store_true", help="targets：从原版武器图层估计没登记的握点（需要游戏客户端）")
@@ -930,7 +933,7 @@ def parser():
 
 
 # Modules that register their own subcommands (each owns its parser block and command function).
-COMMAND_MODULES = ("stage", "repair", "classdb", "boards", "efficiency")
+COMMAND_MODULES = ("stage", "repair", "classdb", "boards", "efficiency", "media")
 
 
 def main(argv=None):
