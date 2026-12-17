@@ -99,14 +99,17 @@ def _composite_group(design, data, slots):
 
 
 def _layer_rows(rows, slots):
-    """Original layer measurements of one group as relative head and torso offsets from its first frame, like image_track."""
+    """Original layer measurements of one group as relative head and torso offsets from its first frame, like image_track.
+    Body parts the class data may add (parts: hands, shoulders, hips, soles, lean ...) are passed through untouched."""
     out = []
     first = rows[slots[0]]
     for s in slots:
         m = rows[s]
         rel = lambda key: None if m.get(key) is None or first.get(key) is None else [m[key][0] - first[key][0], m[key][1] - first[key][1]]  # noqa: E731
         out.append(dict(box=m.get("box"), feet=m.get("feet") or [], bottom=m.get("shoe_bottom"), head=rel("face"),
-                        torso=rel("torso"), face=m.get("face"), torso_abs=m.get("torso"), source=m.get("source")))
+                        torso=rel("torso"), face=m.get("face"), torso_abs=m.get("torso"), source=m.get("source"),
+                        face_box=m.get("face_box"), torso_box=m.get("torso_box"), parts=m.get("parts") or {},
+                        delay_ms=m.get("delay_ms")))
     return out
 
 
@@ -177,6 +180,15 @@ def check_group(name, slots, orig, new, rule, frames_text):
                     flag = True
                     add("feet_planted", f"{where}原版 x 变化 {int(_rng(o['x']))}px", f"新版 x 变化 {int(_rng(n['x']))}px", frames_text,
                         conf, "脚在滑：站立动作的脚应踩在原地，重画脚的位置。")
+            if len(o_sides) == 2 and len(n_sides) == 2:
+                gap_o = float(np.median(o_sides[0]["bottom"]) - np.median(o_sides[1]["bottom"]))
+                gap_n = float(np.median(n_sides[0]["bottom"]) - np.median(n_sides[1]["bottom"]))
+                if abs(gap_n - gap_o) >= t.get("foot_level_px", TRIAL["foot_level_px"]):
+                    flag = True
+                    add("feet_planted", f"原版两脚底高度差 {gap_o:+.0f}px（画面左减右；站姿透视，两脚本来不等高）",
+                        f"新版高度差 {gap_n:+.0f}px" + ("（被拉平了）" if abs(gap_n) <= 1 else ""), frames_text, conf,
+                        "两只脚的前后站位（高度差）和原版不一样：照原版让一只脚靠后（更高），不要把两脚拉平；整只脚重画，不要只平移鞋。",
+                        "suggest" if abs(gap_n - gap_o) < 5 else "problem")
             states["feet_planted"] = "flag" if flag else "pass"
     # 2. head and torso: amplitude, phase and single-frame jumps against the original's own rhythm.
     for part, label in (("head", "头部"), ("torso", "躯干")):
@@ -224,6 +236,9 @@ def check_group(name, slots, orig, new, rule, frames_text):
                         f"新版变 {int(abs(n[k2] - n[k]))}px", [slots[k] + 1, slots[k2] + 1], "low",
                         ("循环接缝处头部跳了：首尾两格对不上。" if seam else "相邻两帧头部突跳：看这两格，单格比例或位置不对就重画这一格。"))
         states["jumps"] = "no_data" if nodata and not flag else "flag" if flag else "pass"
+        if "seam" in checks and loop:
+            seam_hit = any(f["check"] == "seam" for f in found)
+            states["seam"] = "flag" if seam_hit else "no_data" if nodata else "pass"
     # 4. walking and running: the same support and airborne phases, and two half cycles that match each other.
     if "support" in checks:
         o_b, n_b = [r.get("bottom") for r in orig], [r.get("bottom") for r in new]
@@ -285,6 +300,979 @@ def check_group(name, slots, orig, new, rule, frames_text):
     return found, states
 
 
+# ---------------------------------------------------------------- round 4: images, walk and run, consistency
+#
+# The checks above compare positions. These add what a position cannot show: a part of the picture that pops for one
+# frame, a body that breaks apart or is cut by the cell, a held pose that jitters, cells in the wrong order, colours and
+# height that change inside a group or between batches, and the walk and run relations (arms against legs, support foot,
+# lean). Every limit is measured against the original's own motion in the same group (stable is not frozen, consistent is
+# not identical); the numbers below are trial suggestions (试验建议) from the 赤燕 female fighter acceptance and synthetic
+# cases, overridable by name in motion_rules.json "thresholds". They are never gates: a finding is a lead with a picture.
+
+TRIAL = dict(
+    foot_level_px=3,       # 试验建议: the height gap between the two feet differing this much from the original's = levelled feet
+    heel_min_px=0.75,      # 试验建议: an original sole line moving this much (mean px) is a foot allowed to move (heel lift)
+    heel_still_px=0.25,    # 试验建议: a new sole line moving less than this is locked
+    region_extra=0.15,     # 试验建议: one step's silhouette change outside head and torso beyond the original's own (share of union)
+    region_ratio=1.6,      # 试验建议: ... and this many times the original's own change
+    hold_same=0.02,        # 试验建议: original neighbours whose outlines differ in less than this share are one held pose (inferred)
+    hold_jitter=0.06,      # 试验建议: a held pose of the new drawing may differ this much in outline between its frames
+    flash_px=6,            # 试验建议: centroid jump beyond the original's own step, at least this many px ...
+    flash_frac=0.06,       # 试验建议: ... and this share of the figure height
+    cut_run_px=10,         # 试验建议: an opaque straight run this long on the box edge reads as cut by the cell
+    piece_frac=0.004,      # 试验建议: a separate piece counts from this share of the figure area (at least 12 px)
+    area_drop=0.22,        # 试验建议: a frame's area against the original, this far under the group's usual ratio = part missing
+    height_tol=0.08,       # 试验建议: a frame's height against the original, this far off the group's usual ratio
+    area_grow=0.18,        # 试验建议: a frame's area against the original, this far over the group's usual ratio = drawn bigger
+    palette_extra=0.06,    # 试验建议: one frame's colour distance to its group beyond the original frame's own
+    palette_abs=0.10,      # 试验建议: ... and at least this (half L1 of 512-bin histograms)
+    palette_rel=1.8,       # 试验建议: ... and this many times the group's median distance
+    color_min_share=0.03,  # 试验建议: a main colour covers at least this share of the figure
+    color_shift=42,        # 试验建议: RGB distance of one main colour's mean that reads as another colour
+    color_drop=0.2,        # 试验建议: a main colour falling under this share of its usual share
+    face_abs=0.10,         # 试验建议: face crop difference to the group's median face (0..1)
+    face_rel=2.5,          # 试验建议: ... and this many times the group's median difference
+    batch_extra=0.5,       # 试验建议: a batch's colour shift beyond the within-batch spread (factor)
+    order_margin=0.08,     # 试验建议: a frame overlapping another original frame this much better than its own (IoU)
+    lean_px=3,             # 试验建议: lean (head minus torso offset) varying this much more than the original's
+    arm_px=6,              # 试验建议: an arm or leg extent moving at least this much in the original is a swing
+    swing_corr=0.0,        # 试验建议: swing series correlating under this with the original's are out of phase
+    spread_corr=0.3,       # 试验建议: feet spread correlating under this with the original's do not alternate like it
+    support_px=8,          # 试验建议: torso over the support foot this much further than the original's
+    chain_ratio=0.25,      # 试验建议: upper arm or forearm length varying this much inside a group
+)
+
+FAMILY_EXTRA = {
+    "idle": ["heel_lift", "region_jump", "hold", "integrity", "palette", "colors", "face", "height"],
+    "battle_idle": ["heel_lift", "region_jump", "hold", "integrity", "palette", "colors", "face", "height"],
+    "walk": ["arm_swing", "far_arm", "same_side", "feet_alternate", "support_side", "torso_lean", "arm_chain",
+             "region_jump", "integrity", "palette", "colors", "face", "height"],
+    "run": ["arm_swing", "far_arm", "same_side", "feet_alternate", "support_side", "torso_lean", "arm_chain",
+            "region_jump", "integrity", "palette", "colors", "face", "height"],
+    "jump": ["jump_order", "order", "region_jump", "flash", "hold", "integrity", "palette", "colors", "face", "height"],
+}
+FAMILY_EXTRA_DEFAULT = ["order", "region_jump", "flash", "hold", "integrity", "palette", "colors", "face", "height"]
+CORE_FAMILIES = ("idle", "battle_idle", "walk", "run", "jump")
+# Checks that need hand or joint points (class data or the agent's --points). Without them the agent judges the hands board:
+# the group lists them under agent_needed ("还要看图") and they never count as passed, but they do not hold the group's
+# other checks back as "no data".
+NEEDS_POINTS = ("same_side", "arm_chain")
+
+LABELS = dict(feet_planted="双脚站稳", heel_lift="原版抬跟", head_rhythm="头部节奏", torso_rhythm="躯干节奏", jumps="头部突跳",
+              seam="循环接缝", support="着地与腾空", half_cycles="前后两步", jump_phases="跳跃高度", absolute="整组位置",
+              region_jump="局部突变", hold="定格抖动", flash="快速闪跳", integrity="身体完整", order="格子顺序",
+              jump_order="跳跃阶段顺序", palette="颜色稳定", colors="主色突变", face="脸部一致", height="身高突变",
+              arm_swing="摆臂节奏", far_arm="远侧手臂", same_side="顺拐", feet_alternate="双脚交替", support_side="支撑脚与重心",
+              torso_lean="躯干倾角", arm_chain="肩肘腕连贯", batch_drift="批次风格", identity="与小样一致")
+
+
+def checks_of(rule):
+    """The rule's checks and the round-4 ones of its family, in order, without repeats."""
+    return list(dict.fromkeys(list(rule["checks"]) + FAMILY_EXTRA.get(rule["family"], FAMILY_EXTRA_DEFAULT)))
+
+
+def _th(rule, key):
+    return float((rule.get("thresholds") or {}).get(key, TRIAL[key]))
+
+
+def _corr(a, b):
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    if len(a) < 3 or a.std() == 0 or b.std() == 0:
+        return None
+    return float(np.corrcoef(a, b)[0, 1])
+
+
+# -- per-frame picture measurements
+
+
+def masks_of(images):
+    return [np.asarray(im)[..., 3] >= 128 for im in images]
+
+
+def _pieces(mask, frac):
+    from scipy import ndimage
+    labels, count = ndimage.label(mask, structure=np.ones((3, 3)))
+    if not count:
+        return []
+    sizes = ndimage.sum(mask, labels, range(1, count + 1))
+    least = max(12.0, frac * float(mask.sum()))
+    return sorted((int(s) for s in sizes if s >= least), reverse=True)
+
+
+def _edge_runs(mask, b):
+    """Longest opaque run along each edge of the box (top, left, right): {edge: (length, start)}. A straight cut by the cell
+    shows as a long run."""
+    def run(line):
+        best, start, cur = (0, 0), 0, 0
+        for i, v in enumerate(line):
+            if v:
+                if cur == 0:
+                    start = i
+                cur += 1
+                if cur > best[0]:
+                    best = (cur, start)
+            else:
+                cur = 0
+        return best
+    x0, y0, x1, y1 = b
+    return dict(top=run(mask[y0, x0:x1]), left=run(mask[y0:y1, x0]), right=run(mask[y0:y1, x1 - 1]))
+
+
+def _cut_edges(new_mask, orig_mask, least):
+    """Edges of the new figure that look cut by the cell: a straight opaque run of at least `least` px on the box edge with
+    the original's figure reaching past that edge along the run (what the cut took away). A boot heel or a flat hair bow
+    the original does not reach past is not a cut."""
+    b = motion_box(new_mask)
+    if b is None:
+        return []
+    x0, y0, x1, y1 = b
+    out = []
+    for edge, (length, start) in _edge_runs(new_mask, b).items():
+        if length < least:
+            continue
+        # at least 3 px past the edge: a 1-2 px offset between the two pictures is no cut
+        if edge == "top":
+            beyond = orig_mask[max(0, y0 - 14):max(0, y0 - 2), x0 + start:x0 + start + length].sum()
+        elif edge == "left":
+            beyond = orig_mask[y0 + start:y0 + start + length, max(0, x0 - 14):max(0, x0 - 2)].sum()
+        else:
+            beyond = orig_mask[y0 + start:y0 + start + length, x1 + 2:x1 + 14].sum()
+        if beyond >= least:
+            out.append(edge)
+    return out
+
+
+def sole_lines(alpha_mask, feet):
+    """Per foot piece: {column: lowest opaque row} inside the piece's columns and rows. The sole line shows a heel or toe
+    rising even when the lowest pixel stays put."""
+    out = []
+    for f in feet or []:
+        left, right = int(f.get("left", f["x"])), int(f.get("right", f["x"]))
+        top, bottom = int(f.get("top", f["bottom"])), int(f["bottom"])
+        line = {}
+        reach = max(4, int(0.35 * (bottom - top)))  # the ankle above a narrow sole is not the sole
+        for x in range(left, right + 1):
+            col = np.nonzero(alpha_mask[top:bottom + 1, x])[0] if 0 <= x < alpha_mask.shape[1] else []
+            if len(col) and top + int(col.max()) >= bottom - reach:
+                line[x] = top + int(col.max())
+        out.append(line)
+    return out
+
+
+def _sole_motion(lines):
+    """How much one screen-side foot's sole line moves over the group: max over frames of the mean |row - first row|."""
+    if not lines or any(not ln for ln in lines):
+        return None
+    first, worst = lines[0], 0.0
+    for ln in lines[1:]:
+        shared = [x for x in ln if x in first]
+        if len(shared) < 3:
+            return None
+        worst = max(worst, float(np.mean([abs(ln[x] - first[x]) for x in shared])))
+    return worst
+
+
+def _pixel_change(a, b):
+    """Share of the union of two RGBA frames whose pixels differ (alpha or colour by more than 24)."""
+    ma, mb = a[..., 3] >= 128, b[..., 3] >= 128
+    union = ma | mb
+    if not union.any():
+        return 0.0
+    diff = (ma != mb) | (np.abs(a[..., :3].astype(int) - b[..., :3].astype(int)).max(2) > 24)
+    return float((diff & union).sum() / union.sum())
+
+
+def _xor_aligned(ma, mb, keep=None, shift=2):
+    """_xor_share after the best whole-picture shift of up to `shift` px: a shape change, not a 1 px bob (the bob is the
+    feet, head and absolute checks' business)."""
+    both = ma | mb
+    ys, xs = np.nonzero(both)
+    if not len(xs):
+        return 0.0
+    y0, y1 = max(0, ys.min() - shift), min(ma.shape[0], ys.max() + shift + 1)
+    x0, x1 = max(0, xs.min() - shift), min(ma.shape[1], xs.max() + shift + 1)
+    a, b = ma[y0:y1, x0:x1], mb[y0:y1, x0:x1]
+    k = keep[y0:y1, x0:x1] if keep is not None else None
+    best = None
+    for dy in range(-shift, shift + 1):
+        for dx in range(-shift, shift + 1):
+            v = _xor_share(a, np.roll(np.roll(b, dy, 0), dx, 1), k)
+            best = v if best is None else min(best, v)
+    return best
+
+
+def _xor_share(ma, mb, keep=None):
+    union = ma | mb
+    if keep is not None:
+        union = union & keep
+    if not union.any():
+        return 0.0
+    return float(((ma ^ mb) & union).sum() / union.sum())
+
+
+def _outside(shape, rows, pad=3):
+    """Mask of everything but the original's face and upper coat boxes of these frames (layers mode only)."""
+    keep = np.ones(shape, bool)
+    for r in rows:
+        for key in ("face_box", "torso_box"):
+            b = r.get(key)
+            if b:
+                keep[max(0, b[1] - pad):b[3] + pad, max(0, b[0] - pad):b[2] + pad] = False
+    return keep if any(r.get("face_box") for r in rows) else None
+
+
+def _centroid(mask):
+    ys, xs = np.nonzero(mask)
+    return (float(xs.mean()), float(ys.mean())) if len(xs) else None
+
+
+def _height(mask):
+    ys = np.nonzero(mask.any(1))[0]
+    return float(ys[-1] - ys[0] + 1) if len(ys) else None
+
+
+# -- colours
+
+
+def _figure_pixels(img, step=1):
+    a = img[..., 3] >= 128
+    ys, xs = np.nonzero(a)
+    if step > 1:
+        ys, xs = ys[::step], xs[::step]
+    return img[ys, xs, :3].astype(np.float32), ys
+
+
+def palette_centres(images, k=8):
+    """Main colours of a set of frames: k-means in RGB from the most common coarse colours (deterministic)."""
+    px = np.concatenate([_figure_pixels(np.asarray(im), 2)[0] for im in images]) if images else np.zeros((0, 3), np.float32)
+    if not len(px):
+        return np.zeros((0, 3), np.float32)
+    q = (px // 32).astype(int)
+    idx = q[:, 0] * 64 + q[:, 1] * 8 + q[:, 2]
+    counts = np.bincount(idx, minlength=512)
+    centres = []
+    for b in np.argsort(-counts):
+        if counts[b] < max(8, 0.005 * len(px)):
+            break
+        c = px[idx == b].mean(0)
+        if all(np.linalg.norm(c - x) > 40 for x in centres):
+            centres.append(c)
+        if len(centres) == k:
+            break
+    centres = np.array(centres, np.float32)
+    for _ in range(8):
+        lab = np.argmin(((px[:, None, :] - centres[None]) ** 2).sum(2), 1)
+        for j in range(len(centres)):
+            if (lab == j).any():
+                centres[j] = px[lab == j].mean(0)
+    return centres
+
+
+def colour_stats(img, centres):
+    """Per main colour: share of the figure, mean RGB, mean height in the figure (0 top .. 1 bottom)."""
+    px, ys = _figure_pixels(np.asarray(img))
+    k = len(centres)
+    if not len(px) or not k:
+        return dict(share=np.zeros(k), mean=np.zeros((k, 3)), y=np.full(k, np.nan))
+    lab = np.argmin(((px[:, None, :] - centres[None]) ** 2).sum(2), 1)
+    top, bottom = ys.min(), max(ys.max(), ys.min() + 1)
+    share, mean, yy = np.zeros(k), np.zeros((k, 3)), np.full(k, np.nan)
+    for j in range(k):
+        sel = lab == j
+        share[j] = sel.mean()
+        if sel.any():
+            mean[j] = px[sel].mean(0)
+            yy[j] = float((ys[sel].mean() - top) / (bottom - top))
+    return dict(share=share, mean=mean, y=yy)
+
+
+def _hist(img, bits=3):
+    px, _ = _figure_pixels(np.asarray(img))
+    if not len(px):
+        return np.zeros(1 << (3 * bits))
+    q = px.astype(int) >> (8 - bits)
+    idx = (q[:, 0] << (2 * bits)) | (q[:, 1] << bits) | q[:, 2]
+    h = np.bincount(idx, minlength=1 << (3 * bits)).astype(float)
+    return h / h.sum()
+
+
+def _hex(c):
+    return "#%02x%02x%02x" % tuple(int(round(v)) for v in c)
+
+
+def _where(y):
+    if y != y:  # nan
+        return "人物"
+    return "人物上部（多为头发、头部）" if y < 0.3 else "人物中部（多为上衣、手臂）" if y < 0.65 else "人物下部（多为腿、鞋）"
+
+
+def _face_crop(img, centre, r):
+    x, y = int(round(centre[0])), int(round(centre[1]))
+    a = np.asarray(img).astype(np.float32)
+    h, w = a.shape[:2]
+    out = np.zeros((2 * r + 1, 2 * r + 1, 4), np.float32)
+    x0, y0, x1, y1 = x - r, y - r, x + r + 1, y + r + 1
+    sx0, sy0, sx1, sy1 = max(0, x0), max(0, y0), min(w, x1), min(h, y1)
+    if sx1 > sx0 and sy1 > sy0:
+        out[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = a[sy0:sy1, sx0:sx1]
+    return out
+
+
+def _crop_distance(a, b, shift=2):
+    best = None
+    for dy in range(-shift, shift + 1):
+        for dx in range(-shift, shift + 1):
+            bb = np.roll(np.roll(b, dy, 0), dx, 1)
+            w = np.maximum(a[..., 3], bb[..., 3]) / 255.0
+            if w.sum() < 1:
+                continue
+            d = float((np.abs(a[..., :3] - bb[..., :3]).mean(2) * w).sum() / w.sum() / 255.0
+                      + np.abs(a[..., 3] - bb[..., 3]).mean() / 255.0 * 0.5)
+            best = d if best is None else min(best, d)
+    return best
+
+
+# -- point data (class parts of the original, agent points of a drawing)
+
+
+def part_points(row, *names):
+    """Points of a body part from a measurement row: row[name] or row["parts"][name], as [x, y], [[x, y], ...], {x, y}, or a
+    dict holding them under value / points / xy (plus source, confidence, visible), the way kit/motion_tracks.py parts
+    (version 2+) and the agent's --points give them. Hidden, unknown or missing -> None (no data, never an empty pass).
+    Aliases: shoulders = neck_shoulder, hips = hip."""
+    alias = dict(shoulders=("shoulders", "neck_shoulder"), hips=("hips", "hip"))
+    keys = [k for name in names for k in alias.get(name, (name,))]
+
+    def pts_of(v):
+        if isinstance(v, dict) and "x" in v and "y" in v:
+            return [[float(v["x"]), float(v["y"])]]
+        if isinstance(v, (list, tuple)) and len(v) == 2 and all(isinstance(t, (int, float)) and not isinstance(t, bool) for t in v):
+            return [[float(v[0]), float(v[1])]]
+        out = []
+        for p in v if isinstance(v, (list, tuple)) else []:
+            out += pts_of(p) or []
+        return out
+
+    for name in keys:
+        for holder in (row, row.get("parts") or {}):
+            v = holder.get(name) if isinstance(holder, dict) else None
+            if v is None:
+                continue
+            if isinstance(v, dict) and not ("x" in v and "y" in v):
+                if v.get("source") == "unknown" or v.get("confidence") == "none" or v.get("visible") is False:
+                    return None
+                v = next((v[k] for k in ("points", "value", "xy") if v.get(k) is not None), None)
+                if v is None:
+                    continue
+            pts = pts_of(v)
+            return pts or None
+    return None
+
+
+def _band_extent(mask, y0, y1, axis_x):
+    """Front (right of the axis) and back (left) extent of the figure inside rows y0..y1. DNF sprites face right."""
+    y0, y1 = max(0, int(y0)), min(mask.shape[0], int(y1))
+    cols = np.nonzero(mask[y0:y1].any(0))[0] if y1 > y0 else []
+    if not len(cols):
+        return None, None
+    return float(cols.max() - axis_x), float(axis_x - cols.min())
+
+
+def image_checks(name, slots, rule, orig, new, orig_images, new_images):
+    """Picture checks of one drawn group: region jumps, held-pose jitter, flashes, integrity, cell order, jump order,
+    colours, faces and height, and the walk/run relations. orig/new: measurement rows; images: RGBA PIL images in world
+    coordinates. Returns (findings, states) in the format of check_group."""
+    checks = checks_of(rule)
+    found, states = [], {}
+    loop = rule["loop"]
+    n = len(slots)
+    frames = lambda ks: [slots[k] + 1 for k in ks]  # noqa: E731
+
+    def add(check, expected, actual, ks, confidence, suggestion, severity="problem"):
+        if confidence == "low":
+            severity = "suggest"
+        found.append(dict(check=check, action=name, frames=frames(ks) if ks else [slots[0] + 1, slots[-1] + 1],
+                          expected=expected, actual=actual, confidence=confidence, suggestion=suggestion, severity=severity))
+
+    if orig_images is None or new_images is None or len(orig_images) != n or len(new_images) != n:
+        for c in checks:
+            if c not in states and c not in rule["checks"]:
+                states[c] = "no_data"
+        return found, states
+    O = [np.asarray(im.convert("RGBA")) for im in orig_images]
+    N = [np.asarray(im.convert("RGBA")) for im in new_images]
+    om, nm = [o[..., 3] >= 128 for o in O], [x[..., 3] >= 128 for x in N]
+    steps = list(range(n - 1)) + ([n - 1] if loop and n > 2 else [])
+
+    # held poses of the original: neighbours with the same outline (inferred from pixels when no timing is known)
+    held = [_xor_aligned(om[k], om[k + 1]) < _th(rule, "hold_same") for k in range(n - 1)] + [False]
+
+    if "heel_lift" in checks:
+        ok = all(len(r.get("feet") or []) == 2 for r in new) and all(len(r.get("feet") or []) == 2 for r in orig)
+        if not ok:
+            states["heel_lift"] = "no_data"
+        else:
+            from_img = [om[k] for k in range(n)]
+            flag = False
+            for side in (0, 1):
+                o_lines = [sole_lines(from_img[k], [orig[k]["feet"][side]])[0] for k in range(n)]
+                n_lines = [sole_lines(nm[k], [new[k]["feet"][side]])[0] for k in range(n)]
+                a_o, a_n = _sole_motion(o_lines), _sole_motion(n_lines)
+                if a_o is None or a_n is None:
+                    continue
+                if a_o >= _th(rule, "heel_min_px") and a_n < _th(rule, "heel_still_px"):
+                    flag = True
+                    add("heel_lift", f"原版{'画面左侧' if side == 0 else '画面右侧'}脚的鞋底线有起伏（平均 {a_o:.1f}px：抬跟或踮脚）",
+                        f"新版这只脚完全不动（{a_n:.1f}px）", None, "medium",
+                        "原版允许这只脚抬跟，新版把它锁死了，看起来会僵：照原版重画这只脚的抬跟，不要只复制同一条腿。", "suggest")
+            states["heel_lift"] = "flag" if flag else "pass"
+
+    if "region_jump" in checks:
+        flag = False
+        for k in steps:
+            k2 = (k + 1) % n
+            if held[k] and "hold" in checks:
+                continue  # a held pose is the hold check's
+            keep = _outside(om[k].shape, [orig[k], orig[k2]])
+            c_o, c_n = _xor_aligned(om[k], om[k2], keep), _xor_aligned(nm[k], nm[k2], keep)
+            if c_n - c_o > _th(rule, "region_extra") and c_n > c_o * _th(rule, "region_ratio"):
+                flag = True
+                seam = k2 == 0
+                add("region_jump", f"原版这一步{'头和躯干以外' if keep is not None else '整体轮廓'}变化 {c_o:.0%}",
+                    f"新版变化 {c_n:.0%}" + ("（循环首尾）" if seam else ""), [k, k2], "medium",
+                    ("循环首尾接不上：" if seam else "") + "这一步里头发、飘带、四肢或衣摆突然变了一大块，原版没有：看相邻画面，"
+                    "单格画得不一样就照前后格重画这一格。")
+        states["region_jump"] = "flag" if flag else "pass"
+
+    if "hold" in checks:
+        runs, cur = [], []
+        for k in range(n - 1):
+            if held[k]:
+                cur = cur or [k]
+                cur.append(k + 1)
+            elif cur:
+                runs.append(cur)
+                cur = []
+        if cur:
+            runs.append(cur)
+        bad = False
+        for run in runs:
+            ch = [_xor_aligned(nm[k], nm[k + 1]) for k in run[:-1]]
+            if max(ch) > _th(rule, "hold_jitter"):
+                bad = True
+                add("hold", f"原版第 {slots[run[0]] + 1}–{slots[run[-1]] + 1} 帧轮廓相同（停留姿势，按像素推断）",
+                    "新版相邻格轮廓变化 " + "、".join(f"{c:.0%}" for c in ch), run, "medium",
+                    "原版在这里定格，新版每格都不一样，播放时会抖：可以用同一幅新画稿填这几格（原版也是这么做的），或者把差异改小。")
+        states["hold"] = "flag" if bad else "pass"
+
+    if "flash" in checks:
+        flag = False
+        for k in range(n - 1):
+            co, co2, cn, cn2 = _centroid(om[k]), _centroid(om[k + 1]), _centroid(nm[k]), _centroid(nm[k + 1])
+            h = _height(om[k]) or 1
+            if None in (co, co2, cn, cn2):
+                continue
+            d_o, d_n = np.hypot(co2[0] - co[0], co2[1] - co[1]), np.hypot(cn2[0] - cn[0], cn2[1] - cn[1])
+            if d_n - d_o > max(_th(rule, "flash_px"), _th(rule, "flash_frac") * h):
+                flag = True
+                add("flash", f"原版这一步人物重心移动 {d_o:.0f}px", f"新版移动 {d_n:.0f}px", [k, k + 1], "medium",
+                    "快速过渡也不能闪跳：看这两格，人物整体位置或大小跳了就照原版位置重画（不要整格平移掩盖）。")
+        states["flash"] = "flag" if flag else "pass"
+
+    if "integrity" in checks:
+        flag = False
+        ratios = [float(nm[k].sum()) / max(1.0, float(om[k].sum())) for k in range(n)]
+        med = float(np.median(ratios))
+        for k in range(n):
+            p_o, p_n = _pieces(om[k], _th(rule, "piece_frac")), _pieces(nm[k], _th(rule, "piece_frac"))
+            if len(p_n) > len(p_o):
+                flag = True
+                add("integrity", f"原版第 {slots[k] + 1} 帧人物是 {len(p_o)} 块", f"新版断成 {len(p_n)} 块（另有 {sum(p_n[1:])} 像素没连上）",
+                    [k], "medium", "身体断开或有漏件、碎块：看这一格的手臂、腿和发梢是否断了，补上连接或删掉碎块。")
+            if ratios[k] < med * (1 - _th(rule, "area_drop")):
+                flag = True
+                add("integrity", f"这组新版面积通常是原版的 {med:.2f} 倍", f"第 {slots[k] + 1} 帧只有 {ratios[k]:.2f} 倍",
+                    [k], "medium", "这一格比同组其他格小一大块：可能漏画了手、腿或头发，或被裁掉，看证据图。")
+            b_n = motion_box(nm[k])
+            if b_n is None:
+                continue
+            touch = [side for side, hit in (("左", b_n[0] == 0), ("上", b_n[1] == 0), ("右", b_n[2] >= nm[k].shape[1]),
+                                            ("下", b_n[3] >= nm[k].shape[0])) if hit]
+            cut = _cut_edges(nm[k], om[k], int(_th(rule, "cut_run_px")))
+            if touch or cut:
+                flag = True
+                add("integrity", "原版轮廓边缘是自然收尾的", "新版" + ("贴到画布边：" + "、".join(touch) if touch else "")
+                    + ("轮廓" + "、".join({"top": "上", "left": "左", "right": "右"}[c] for c in cut) + "边是一条直线（像被格子裁掉）" if cut else ""),
+                    [k], "medium", "人物被裁切：重新导入时放大格子或换一张没有裁切的画稿，不要拼接。")
+        states["integrity"] = "flag" if flag else "pass"
+
+    if "order" in checks and n >= 2:
+        iou = lambda a, b: float((a & b).sum() / max(1, (a | b).sum()))  # noqa: E731
+        flag = False
+        for k in range(n):
+            own = iou(nm[k], om[k])
+            for j in range(n):
+                if j == k or iou(om[j], om[k]) > 0.8:
+                    continue
+                other = iou(nm[k], om[j])
+                if other > own + _th(rule, "order_margin"):
+                    flag = True
+                    add("order", f"第 {slots[k] + 1} 帧应该是原版第 {slots[k] + 1} 帧的姿势（重合 {own:.2f}）",
+                        f"它和原版第 {slots[j] + 1} 帧更重合（{other:.2f}）", [k, j], "medium",
+                        "格子顺序或切图可能错了：对照原版这两帧的姿势；是切错就按格重新导入（--order），不是就记为看过没问题。")
+                    break
+        states["order"] = "flag" if flag else "pass"
+
+    if "jump_order" in checks:
+        o_b, n_b = [r.get("bottom") for r in orig], [r.get("bottom") for r in new]
+        if None in o_b or None in n_b or n < 3:
+            states["jump_order"] = "no_data"
+        else:
+            wrong = []
+            for k in range(n - 1):
+                d_o, d_n = o_b[k + 1] - o_b[k], n_b[k + 1] - n_b[k]
+                if abs(d_o) >= 3 and abs(d_n) >= 2 and np.sign(d_o) != np.sign(d_n):
+                    wrong.append(k)
+            apex_o, apex_n = int(np.argmin(o_b)), int(np.argmin(n_b))
+            moved = abs(apex_o - apex_n) >= 2 and max(o_b) - min(o_b) >= 6
+            if wrong or moved:
+                ks = sorted({k for w in wrong for k in (w, w + 1)} | ({apex_o, apex_n} if moved else set()))
+                add("jump_order", f"原版最高点在第 {slots[apex_o] + 1} 帧，" + ("、".join(f"#{slots[k] + 1}→#{slots[k + 1] + 1}"
+                                                                         f"{'上升' if o_b[k + 1] < o_b[k] else '下落'}" for k in wrong) or "各步方向一致"),
+                    f"新版最高点在第 {slots[apex_n] + 1} 帧，" + ("、".join(f"#{slots[k] + 1}→#{slots[k + 1] + 1}"
+                                                                 f"{'上升' if n_b[k + 1] < n_b[k] else '下落'}" for k in wrong) or "方向一致"),
+                    ks, "medium", "起跳、上升、最高点、下落、着地的顺序和原版不一样：先核对切图顺序，再看这几格的高度。")
+            states["jump_order"] = "flag" if (wrong or moved) else "pass"
+
+    if "palette" in checks:
+        h_n, h_o = [_hist(x) for x in N], [_hist(o) for o in O]
+        med_n, med_o = np.median(h_n, 0), np.median(h_o, 0)
+        d_n = [float(np.abs(h - med_n).sum() / 2) for h in h_n]
+        d_o = [float(np.abs(h - med_o).sum() / 2) for h in h_o]
+        usual = float(np.median(d_n))
+        bad = [k for k in range(n) if d_n[k] > d_o[k] + _th(rule, "palette_extra") and d_n[k] > _th(rule, "palette_abs")
+               and d_n[k] > usual * _th(rule, "palette_rel")]
+        for k in bad:
+            add("palette", f"同组其他格颜色差约 {usual:.2f}（原版这一格 {d_o[k]:.2f}）", f"第 {slots[k] + 1} 帧颜色差 {d_n[k]:.2f}",
+                [k], "medium", "这一格配色和同组明显不同（常见于另一批次重画的格）：看脸部拼图和证据图，颜色或画风变了就照同组重画。")
+        states["palette"] = "flag" if bad else "pass"
+
+    if "colors" in checks and n >= 2:
+        centres = palette_centres(new_images, 6)
+        stats = [colour_stats(x, centres) for x in N]
+        share = np.array([s["share"] for s in stats])
+        means = np.array([s["mean"] for s in stats])
+        flag = False
+        for j in range(len(centres)):
+            med_share = float(np.median(share[:, j]))
+            if med_share < _th(rule, "color_min_share"):
+                continue
+            med_mean = np.median(means[share[:, j] > 0, j], 0) if (share[:, j] > 0).any() else centres[j]
+            for k in range(n):
+                shift = float(np.linalg.norm(means[k, j] - med_mean)) if share[k, j] > 0 else 0.0
+                gone = share[k, j] < med_share * _th(rule, "color_drop")
+                if shift > _th(rule, "color_shift") or gone:
+                    flag = True
+                    where = _where(float(np.nanmean([s["y"][j] for s in stats])))
+                    add("colors", f"{where}的主色 {_hex(med_mean)} 平常占 {med_share:.0%}",
+                        f"第 {slots[k] + 1} 帧" + (f"这块颜色几乎没了（{share[k, j]:.0%}）" if gone else f"变成 {_hex(means[k, j])}"),
+                        [k], "low", "一格里肤色、发色、衣服主色或配饰突然变了或消失：看这一格，是姿势挡住了就记为没问题，颜色画错就重画。")
+        states["colors"] = "flag" if flag else "pass"
+
+    if "face" in checks:
+        # frames whose original face layer is hidden (back turned, covered) are occluded: never compared, never passed
+        layers = any(r.get("face_box") for r in orig)
+        boxes = [r.get("face_box") for r in orig]
+        widths = [b[2] - b[0] for b in boxes if b]
+        r = max(10, int(max(widths) * 0.9)) if widths else 12
+        crops, valid = [], []
+        for k in range(n):
+            at = new[k].get("head_at")
+            if at is None or (layers and not boxes[k]):
+                continue
+            c = _face_crop(N[k], at, r)
+            if (c[..., 3] >= 128).mean() < 0.25:
+                continue
+            crops.append(c)
+            valid.append(k)
+        if len(valid) < 2:
+            states["face"] = "no_data"
+        else:
+            med = np.median(np.stack(crops), 0)
+            d = [_crop_distance(c, med) for c in crops]
+            if any(v is None for v in d):
+                states["face"] = "no_data"
+            else:
+                usual = float(np.median(d))
+                bad = [i for i in range(len(valid)) if d[i] > _th(rule, "face_abs") and d[i] > usual * _th(rule, "face_rel")]
+                for i in bad:
+                    k = valid[i]
+                    add("face", f"同组脸部和中间值差约 {usual:.2f}", f"第 {slots[k] + 1} 帧差 {d[i]:.2f}", [k], "low",
+                        "这一格的脸（五官、发型、比例）和同组不一样：看脸部拼图，画成另一个人就重画这一格的头部。")
+                states["face"] = "flag" if bad else "pass"
+
+    if "height" in checks:
+        ratios = []
+        for k in range(n):
+            h_o, h_n = _height(om[k]), _height(nm[k])
+            ratios.append(None if not h_o or not h_n else h_n / h_o)
+        if None in ratios:
+            states["height"] = "no_data"
+        else:
+            med = float(np.median(ratios))
+            areas = [float(nm[k].sum()) / max(1.0, float(om[k].sum())) for k in range(n)]
+            med_a = float(np.median(areas))
+            bad = [k for k in range(n) if abs(ratios[k] / med - 1) > _th(rule, "height_tol")
+                   or areas[k] / med_a - 1 > _th(rule, "area_grow")]
+            for k in bad:
+                d_h, d_a = ratios[k] / med - 1, areas[k] / med_a - 1
+                # height and area agreeing (both up or both down) is a scale change; disagreeing is mostly hair, a skirt
+                # or a pose reaching further than the original's (the picture decides)
+                agree = d_a > _th(rule, "area_grow") or (d_h * d_a > 0 and abs(d_a) > 0.05)
+                add("height", f"这组新版身高通常是原版的 {med:.2f} 倍、面积 {med_a:.2f} 倍",
+                    f"第 {slots[k] + 1} 帧身高 {ratios[k]:.2f} 倍、面积 {areas[k]:.2f} 倍" + ("" if agree else
+                                                                                  "（身高和面积变化不一致，多半是头发、衣摆或姿势伸展不同）"),
+                    [k], "medium" if agree else "low",
+                    "人物在这一格突然变高/变矮或整体变大（比例不一致）：照同组比例重画或重新导入这一格（不要只拉伸）。")
+            states["height"] = "flag" if bad else "pass"
+
+    # walk and run: arms against legs, the support foot, lean
+    if rule["family"] in ("walk", "run"):
+        _walk_checks(name, slots, rule, orig, new, om, nm, checks, states, add)
+    return found, states
+
+
+def motion_box(mask):
+    ys, xs = np.nonzero(mask)
+    if not len(xs):
+        return None
+    return [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
+
+
+def _torso_band(o_row, n_row, mask_o):
+    """Rows of the arm band (upper coat to as far below it again) and the body axis x, original and new."""
+    tb = o_row.get("torso_box")
+    if tb:
+        y0, y1, axis_o = tb[1], tb[3] + (tb[3] - tb[1]), (tb[0] + tb[2]) / 2
+    elif o_row.get("torso_at"):
+        y0, y1, axis_o = o_row["torso_at"][1] - 11, o_row["torso_at"][1] + 22, o_row["torso_at"][0]
+    else:
+        return None
+    axis_n = (n_row.get("torso_at") or [None])[0]
+    if axis_n is None:
+        axis_n = axis_o
+    return y0, y1, axis_o, axis_n
+
+
+def _walk_checks(name, slots, rule, orig, new, om, nm, checks, states, add):
+    n = len(slots)
+    bands = [_torso_band(orig[k], new[k], om[k]) for k in range(n)]
+    have_band = all(b is not None for b in bands)
+    # arms: front and back extent of the arm band (silhouette; cannot tell which arm is which)
+    if "arm_swing" in checks or "far_arm" in checks:
+        if not have_band:
+            states["arm_swing"] = states["far_arm"] = "no_data"
+        else:
+            ext_o = [_band_extent(om[k], bands[k][0], bands[k][1], bands[k][2]) for k in range(n)]
+            ext_n = [_band_extent(nm[k], bands[k][0], bands[k][1], bands[k][3]) for k in range(n)]
+            if any(e[0] is None for e in ext_o + ext_n):
+                states["arm_swing"] = states["far_arm"] = "no_data"
+            else:
+                flag_s = False
+                for side, label in ((0, "身前"), (1, "身后")):
+                    so, sn = [e[side] for e in ext_o], [e[side] for e in ext_n]
+                    if _rng(so) < _th(rule, "arm_px"):
+                        continue
+                    c = _corr(so, sn)
+                    if _rng(sn) <= _rng(so) * rule["thresholds"].get("stiff_ratio", 0.34):
+                        flag_s = True
+                        add("arm_swing", f"原版手臂{label}伸出量 {[int(v) for v in so]}（摆幅 {int(_rng(so))}px）",
+                            f"新版 {[int(v) for v in sn]}（摆幅 {int(_rng(sn))}px）", None, "low",
+                            f"手臂{label}几乎不摆（锁死）：看手部和轨迹拼图，照原版重画摆臂。")
+                    elif c is not None and c < _th(rule, "swing_corr"):
+                        flag_s = True
+                        add("arm_swing", f"原版手臂{label}伸出量 {[int(v) for v in so]}", f"新版 {[int(v) for v in sn]}（和原版相关 {c:.2f}）",
+                            None, "low", f"手臂{label}摆动的节奏和原版对不上（原版往前时新版往后）：看轨迹拼图，核对每格手臂的前后位置。")
+                states["arm_swing"] = "flag" if flag_s else "pass"
+                # the far arm swinging behind the back: frames where the original reaches far behind and the drawing does not
+                bo, bn = [e[1] for e in ext_o], [e[1] for e in ext_n]
+                rel_o = [v - float(np.median(bo)) for v in bo]
+                rel_n = [v - float(np.median(bn)) for v in bn]
+                miss = [k for k in range(n) if rel_o[k] >= _th(rule, "arm_px")
+                        and rel_n[k] < rel_o[k] - max(_th(rule, "arm_px"), 0.5 * rel_o[k])]
+                for k in miss:
+                    add("far_arm", f"原版第 {slots[k] + 1} 帧身后比平常多伸出 {rel_o[k]:.0f}px（手臂后摆）",
+                        f"新版只多 {rel_n[k]:.0f}px", [k], "low",
+                        "远侧手臂的后摆可能丢了或变短（头发也会挡住，先看手部拼图）：远手在原版里看得见，新版就要画出来。")
+                states["far_arm"] = "flag" if miss else "pass"
+    # feet alternate: how far the legs reach in front of and behind the body, measured the same way on both pictures
+    # (the shoe layers would see a lifted foot the drawing's lowest band cannot, so they are not compared with it)
+    if "feet_alternate" in checks:
+        if not have_band:
+            states["feet_alternate"] = "no_data"
+        else:
+            def legs(mask, row, band, axis):
+                ground = (motion_box(mask) or [0, 0, 0, band[1]])[3]
+                y0 = band[1] + (ground - band[1]) * 0.45
+                f, b = _band_extent(mask, y0, ground, axis)
+                return None if f is None else f + b
+            so = [legs(om[k], orig[k], bands[k], bands[k][2]) for k in range(n)]
+            sn = [legs(nm[k], new[k], bands[k], bands[k][3]) for k in range(n)]
+            if None in so or None in sn:
+                states["feet_alternate"] = "no_data"
+            elif _rng(so) < _th(rule, "arm_px"):
+                states["feet_alternate"] = "pass"
+            else:
+                c = _corr(so, sn)
+                bad = c is None or c < _th(rule, "spread_corr")
+                if bad:
+                    add("feet_alternate", f"原版两腿前后张开 {[int(v) for v in so]}px", f"新版 {[int(v) for v in sn]}px"
+                        + (f"（和原版相关 {c:.2f}）" if c is not None else "（新版几乎不变）"), None, "medium",
+                        "两脚交替的节奏和原版不同：看脚底叠加图和相邻画面，每一步前脚落地、后脚蹬地要和原版同一格出现。")
+                states["feet_alternate"] = "flag" if bad else "pass"
+    # support foot and the centre of mass over it (torso centre as the proxy)
+    if "support_side" in checks:
+        def support(r):
+            f = r.get("feet") or []
+            if len(f) != 2 or abs(f[0]["bottom"] - f[1]["bottom"]) < 2:
+                return None
+            return 0 if f[0]["bottom"] > f[1]["bottom"] else 1
+        wrong, far = [], []
+        compared = 0
+        for k in range(n):
+            s_o, s_n = support(orig[k]), support(new[k])
+            if s_o is None or s_n is None:
+                continue
+            compared += 1
+            if s_o != s_n:
+                wrong.append(k)
+                continue
+            t_o = orig[k].get("torso_abs") or orig[k].get("torso_at")
+            t_n = new[k].get("torso_at")
+            if t_o and t_n:
+                d_o = t_o[0] - orig[k]["feet"][s_o]["x"]
+                d_n = t_n[0] - new[k]["feet"][s_n]["x"]
+                if abs(d_n - d_o) > _th(rule, "support_px"):
+                    far.append((k, d_o, d_n))
+        if not compared:
+            states["support_side"] = "no_data"
+        else:
+            if wrong:
+                add("support_side", "原版着地（较低）的脚：" + "、".join(f"#{slots[k] + 1} 画面{'左' if support(orig[k]) == 0 else '右'}" for k in wrong),
+                    "新版：" + "、".join(f"#{slots[k] + 1} 画面{'左' if support(new[k]) == 0 else '右'}" for k in wrong), wrong, "medium",
+                    "支撑脚换错了：这几格踩地的是另一只脚，看脚底叠加图后重画腿。")
+            for k, d_o, d_n in far:
+                add("support_side", f"原版第 {slots[k] + 1} 帧躯干在支撑脚{'前' if d_o > 0 else '后'} {abs(d_o):.0f}px",
+                    f"新版{'前' if d_n > 0 else '后'} {abs(d_n):.0f}px", [k], "low",
+                    "重心和支撑脚的关系和原版不同（人会像要摔倒或往后坐）：看这一格的躯干和腿。")
+            states["support_side"] = "flag" if (wrong or far) else "pass"
+    if "torso_lean" in checks:
+        def lean(rows):
+            if any(r.get("head") is None or r.get("torso") is None for r in rows):
+                return None
+            return [r["head"][0] - r["torso"][0] for r in rows]
+        lo, ln = lean(orig), lean(new)
+        if lo is None or ln is None:
+            states["torso_lean"] = "no_data"
+        else:
+            bad = _rng(ln) > _rng(lo) + _th(rule, "lean_px")
+            if bad:
+                add("torso_lean", f"原版头相对躯干的前后 {_rel(lo)}（变化 {_rng(lo):.0f}px）", f"新版 {_rel(ln)}（{_rng(ln):.0f}px）", None,
+                    "low", "躯干前倾忽大忽小：跑步应保持差不多的前倾，看轨迹拼图里头和躯干两条线。")
+            states["torso_lean"] = "flag" if bad else "pass"
+    # with points the agent (or the class data) gave: near hand and near foot, shoulder-elbow-hand chain
+    if "same_side" in checks:
+        hands = [part_points(r, "hands") for r in new]
+        soles = [part_points(r, "soles") for r in new]
+        axis = [(r.get("torso_at") or [None])[0] for r in new]
+        if any(h is None or len(h) < 1 for h in hands) or any(s is None or len(s) < 1 for s in soles) or None in axis:
+            states["same_side"] = "no_data"
+        else:
+            hx = [hands[k][0][0] - axis[k] for k in range(n)]
+            fx = [soles[k][0][0] - axis[k] for k in range(n)]
+            c = _corr(hx, fx)
+            o_h = [part_points(r, "hands") for r in orig]
+            o_s = [part_points(r, "soles") for r in orig]
+            c_o = None
+            if all(o_h) and all(o_s) and all(r.get("torso_abs") for r in orig):
+                c_o = _corr([o_h[k][0][0] - orig[k]["torso_abs"][0] for k in range(n)],
+                            [o_s[k][0][0] - orig[k]["torso_abs"][0] for k in range(n)])
+            bad = c is not None and c > 0.3 and (c_o is None or c_o < 0)
+            if bad:
+                add("same_side", "走跑时近侧手和近侧脚反向摆" + (f"（原版相关 {c_o:.2f}）" if c_o is not None else "（通用规则）"),
+                    f"新版近侧手和近侧脚同向（相关 {c:.2f}）", None, "medium", "顺拐：同一侧的手脚一起往前。照原版重画手臂的前后。")
+            states["same_side"] = "flag" if bad else "pass" if c is not None else "no_data"
+    if "arm_chain" in checks:
+        sh = [part_points(r, "shoulders") for r in new]
+        el = [part_points(r, "elbows") for r in new]
+        ha = [part_points(r, "hands", "wrists") for r in new]
+        if any(v is None for v in sh + el + ha):
+            states["arm_chain"] = "no_data"
+        else:
+            flag = False
+            for arm in range(min(min(len(v) for v in sh), min(len(v) for v in el), min(len(v) for v in ha))):
+                up = [float(np.hypot(*np.subtract(sh[k][arm], el[k][arm]))) for k in range(n)]
+                fo = [float(np.hypot(*np.subtract(el[k][arm], ha[k][arm]))) for k in range(n)]
+                for seg, vals, label in (("upper", up, "上臂"), ("fore", fo, "前臂")):
+                    med = float(np.median(vals)) or 1.0
+                    bad = [k for k in range(n) if abs(vals[k] / med - 1) > _th(rule, "chain_ratio")]
+                    if bad:
+                        flag = True
+                        add("arm_chain", f"第 {arm + 1} 只手的{label}长度在同组约 {med:.0f}px",
+                            "、".join(f"#{slots[k] + 1} {vals[k]:.0f}px" for k in bad), bad, "medium",
+                            f"{label}忽长忽短，肩肘腕不连贯：重画这几格的手臂，不要拉伸。")
+            states["arm_chain"] = "flag" if flag else "pass"
+
+
+# ---------------------------------------------------------------- consistency across groups and batches
+
+
+def batches_of(design):
+    """{slot: batch} from the latest real import of each frame (sheets/<batch>/placement.json)."""
+    out, when = {}, {}
+    for path in sorted((env.DESIGN / design / "sheets").glob("*/placement.json")):
+        rec = read_json(path, {}) or {}
+        for imp in rec.get("imports", []):
+            if imp.get("dry_run"):
+                continue
+            t = imp.get("t") or ""
+            for f in imp.get("frames", []):
+                s = f.get("slot")
+                if s is not None and t >= when.get(s, ""):
+                    out[s], when[s] = imp.get("batch") or path.parent.name, t
+    return out
+
+
+def confirmed_sample(design):
+    """(slots, note) of the sample the player confirmed (production.json pilot + approval), or ([], why)."""
+    prod = read_json(env.DESIGN / design / "production.json", {}) or {}
+    pilot = prod.get("pilot") or {}
+    slots = [int(s) for s in pilot.get("slots") or []]
+    if not slots:
+        return [], "没有小样记录"
+    approved = prod.get("pilot_approved") or prod.get("approved_actions")
+    if not approved:
+        return [], "小样还没有被确认"
+    note = "小样（" + "、".join(pilot.get("actions") or []) + "）"
+    if prod.get("reapproval"):
+        note += "；其中 " + "、".join(prod["reapproval"]) + " 改过、待重新确认"
+    return slots, note
+
+
+def identity_checks(design, data, groups, have, native, rules, override=None):
+    """Colours of every batch and every action against the confirmed sample. Returns dict(checks, findings, sample, batches)."""
+    t = dict(TRIAL, **{k: v for k, v in (rules.get("thresholds") or {}).items() if isinstance(v, (int, float))})
+    sample, note = confirmed_sample(design)
+    sample = [s for s in sample if s in have]
+    batches = batches_of(design)
+    found, states = [], {}
+    images = {}
+
+    def img(s):
+        if s not in images:
+            images[s] = (override or {}).get(s) or Image.open(native / f"{s:04d}.png").convert("RGBA")
+        return images[s]
+
+    def stats_of(slots, centres):
+        st = [colour_stats(img(s), centres) for s in slots]
+        share = np.mean([x["share"] for x in st], 0)
+        mean = np.zeros((len(centres), 3))
+        for j in range(len(centres)):
+            w = np.array([x["share"][j] for x in st])
+            if w.sum() > 0:
+                mean[j] = (np.array([x["mean"][j] for x in st]) * w[:, None]).sum(0) / w.sum()
+        return share, mean, st
+
+    ref_slots, ref_note = sample, note
+    by_batch = {}
+    for s in sorted(have):
+        by_batch.setdefault(batches.get(s, "未知批次"), []).append(s)
+    if not ref_slots and by_batch:
+        first = min((b for b in by_batch if b != "未知批次"), key=lambda b: min(by_batch[b]), default=None)
+        if first:
+            ref_slots, ref_note = by_batch[first], f"没有确认过的小样，暂以最早的批次 {first} 为参照"
+    if not ref_slots:
+        return dict(checks={"batch_drift": "no_data", "identity": "no_data"}, findings=[], sample=dict(slots=[], note=note), batches={})
+    centres = palette_centres([img(s) for s in ref_slots], 8)
+    ref_share, ref_mean, ref_st = stats_of(ref_slots, centres)
+    spread = []
+    for j in range(len(centres)):
+        vals = [np.linalg.norm(x["mean"][j] - ref_mean[j]) for x in ref_st if x["share"][j] > 0.01]
+        spread.append(float(np.median(vals)) if vals else 0.0)
+
+    def drift(slots):
+        share, mean, _ = stats_of(slots, centres)
+        out = []
+        for j in range(len(centres)):
+            if ref_share[j] < t["color_min_share"]:
+                continue
+            if share[j] < ref_share[j] * t["color_drop"]:
+                out.append(("gone", j, share[j], None))
+            elif share[j] > 0.005:
+                shift = float(np.linalg.norm(mean[j] - ref_mean[j]))
+                if shift > max(t["color_shift"], spread[j] * (1 + t["batch_extra"]) + t["color_shift"] / 2):
+                    out.append(("shift", j, share[j], mean[j]))
+        return out
+
+    def describe(items):
+        parts = []
+        for kind, j, share, mean in items:
+            where = _where(float(np.nanmean([x["y"][j] for x in ref_st])))
+            parts.append(f"{where}主色 {_hex(ref_mean[j])}（小样占 {ref_share[j]:.0%}）" +
+                         (f"几乎没有（{share:.0%}）" if kind == "gone" else f"变成 {_hex(mean)}"))
+        return "；".join(parts)
+
+    batch_rows = {}
+    flag_b = False
+    for b, slots in sorted(by_batch.items(), key=lambda kv: min(kv[1])):
+        items = [i for i in drift(slots) if i[0] == "shift"]  # a batch of other poses may hide a colour: only shifts
+        batch_rows[b] = dict(frames=[s + 1 for s in slots], shifts=len(items))
+        if items and set(slots) - set(ref_slots):
+            flag_b = True
+            found.append(dict(check="batch_drift", action="人物一致性", frames=[s + 1 for s in slots],
+                              expected=f"参照：{ref_note}", actual=f"批次 {b}：" + describe(items), confidence="medium",
+                              severity="problem", suggestion="这一批的颜色和确认过的小样不同（画风漂移）：并排看这批和小样的脸部拼图，"
+                              "确实变了就按小样的配色重画这一批，不要只调色。"))
+    states["batch_drift"] = "flag" if flag_b else "pass"
+    flag_i = False
+    if not sample:
+        states["identity"] = "no_data"
+    else:
+        for name, slots in groups.items():
+            if not all(s in have for s in slots) or set(slots) <= set(sample):
+                continue
+            items = drift(slots)
+            if items:
+                flag_i = True
+                found.append(dict(check="identity", action=name, frames=[slots[0] + 1, slots[-1] + 1], expected=f"和{note}一致",
+                                  actual=describe(items), confidence="low" if all(i[0] == "gone" for i in items) else "medium",
+                                  severity="suggest" if all(i[0] == "gone" for i in items) else "problem",
+                                  suggestion="这组的主要颜色或配饰和小样不同：看脸部拼图（第一列是小样），是姿势挡住了就记为没问题，"
+                                             "颜色、发型或配饰变了就照小样重画。"))
+        states["identity"] = "flag" if flag_i else "pass"
+    return dict(checks=states, findings=found, sample=dict(slots=[s + 1 for s in ref_slots], note=ref_note), batches=batch_rows)
+
+
+def _priority(f, family, holds_frames):
+    """high: a problem in a frequent action or on a held frame (the player looks at it longest); normal; low: a lead
+    measured from the picture only."""
+    on_hold = bool(set(f["frames"]) & set(holds_frames))
+    if f["severity"] == "problem" and (family in CORE_FAMILIES or on_hold):
+        return "high"
+    if f["confidence"] == "low" and not on_hold:
+        return "low"
+    return "high" if on_hold else "normal"
+
+
+BOARD_FOR = dict(feet_planted=["feet", "tracks"], heel_lift=["feet"], support=["feet", "tracks"], jump_phases=["feet", "tracks"],
+                 jump_order=["tracks", "near"], head_rhythm=["tracks", "faces"], torso_rhythm=["tracks"], jumps=["near", "tracks"],
+                 seam=["seam"], half_cycles=["tracks"], absolute=["tracks"], region_jump=["near"], hold=["near"], flash=["near"],
+                 integrity=["near"], order=["near"], palette=["faces", "near"], colors=["near", "faces"], face=["faces"],
+                 height=["near", "faces"], arm_swing=["hands", "tracks"], far_arm=["hands"], same_side=["hands", "feet"],
+                 feet_alternate=["feet"], support_side=["feet"], torso_lean=["tracks"], arm_chain=["hands"],
+                 identity=["faces"], batch_drift=["faces"])
+
+
 # ---------------------------------------------------------------- report
 
 
@@ -321,89 +1309,214 @@ def _reviews(design):
     return read_json(folder(design) / "reviews.json", {}) or {}
 
 
-def analyse(pid, actions=(), write=True, log=None):
-    """The motion report of these actions (all drawn ones by default). Writes design/<id>/motion/ unless write=False."""
-    row, design, data = _design(pid)
-    motion, tracks = _kit()
-    rules = motion.load_rules()
-    groups = plans.clips(design)
+POINT_KEYS = ("hands", "soles", "shoulders", "elbows", "wrists", "hips", "toes", "heels")
+
+
+def _holds(data, slots, orig):
+    """Frames shown for a long time (delay_ms >= 200 from patch.json or the class data), and where that came from."""
+    hits, source = [], None
+    for k, s in enumerate(slots):
+        d = ((data.get("review_frames") or {}).get(str(s)) or {}).get("delay_ms")
+        if d is None and orig and orig[k].get("delay_ms") is not None:
+            d = orig[k]["delay_ms"]
+        if d is not None:
+            source = "delay_ms"
+            if d >= 200:
+                hits.append(s + 1)
+    return hits, source
+
+
+class Context:
+    """What one project's motion checks and boards read: rules, the original's rows, the frames. Loaded once per run."""
+
+    def __init__(self, pid, log=None, frames=None):
+        """frames: {slot: PIL image or path} that stand in for those native frames (a repair candidate judged before anyone
+        adopts it); they count as drawn."""
+        self.row, self.design, self.data = _design(pid)
+        self.motion, self.tracks = _kit()
+        self.rules = self.motion.load_rules()
+        self.groups = plans.clips(self.design)
+        self.native = out_dir(self.design, self.data) / "native_frames"
+        self.have = plans.drawn(self.design, self.data)
+        self.orig_rows, self.orig_info = original(self.design, self.data, log)
+        self.points = read_json(folder(self.design) / "points.json", {}) or {}
+        self.ref = env.MATERIALS / (self.data.get("materials") or f"{self.design}_source") / "reference_composite" / "frames"
+        self._cache = {}
+        self.override = {}
+        for slot, value in (frames or {}).items():
+            im = value if isinstance(value, Image.Image) else Image.open(value)
+            self.override[int(slot)] = im.convert("RGBA")
+            self._cache[("new", int(slot))] = self.override[int(slot)]
+        self.have = set(self.have) | set(self.override)
+
+    def sha(self, slot):
+        """Content hash of the new frame as checked: the stand-in's pixels, else the file's bytes."""
+        if slot in self.override:
+            im = self.override[slot]
+            return hashlib.sha1(im.tobytes() + str(im.size).encode()).hexdigest()[:16]
+        return _sha(self.native / f"{slot:04d}.png")
+
+    def image(self, which, slot):
+        key = (which, slot)
+        if key not in self._cache:
+            path = (self.native if which == "new" else self.ref) / f"{slot:04d}.png"
+            self._cache[key] = Image.open(path).convert("RGBA") if path.is_file() else None
+        return self._cache[key]
+
+    def group(self, name, slots=None):
+        """dict(rule, slots, orig, new, orig_images, new_images, holds) for one action; orig/new None when not drawn or no
+        original."""
+        slots = slots or self.groups[name]
+        rule = self.motion.rules_for(name, self.data, self.rules)
+        g = dict(name=name, slots=slots, rule=rule, orig=None, new=None, orig_images=None, new_images=None,
+                 drawn=[s for s in slots if s in self.have])
+        if self.orig_info["source"] == "layers":
+            g["orig"] = _layer_rows(self.orig_rows, slots)
+        else:
+            g["orig"] = _composite_group(self.design, self.data, slots)
+        oi = [self.image("orig", s) for s in slots]
+        g["orig_images"] = oi if all(oi) else None
+        g["holds"], g["hold_source"] = _holds(self.data, slots, g["orig"])
+        if len(g["drawn"]) < len(slots) or g["orig"] is None:
+            return g
+        g["new_images"] = [self.image("new", s) for s in slots]
+        marks = {k: self.points[str(s)] for k, s in enumerate(slots) if str(s) in self.points}
+        if self.orig_info["source"] == "layers":
+            priors = dict(head=[self.orig_rows[s].get("face") for s in slots], torso=[self.orig_rows[s].get("torso") for s in slots])
+        else:
+            priors = dict(head=[r.get("head_at") for r in g["orig"]], torso=[r.get("torso_at") for r in g["orig"]])
+        g["new"] = self.tracks.image_track(g["new_images"], marks, priors)
+        for k, mark in marks.items():  # body parts the agent marked (hands as near|far, soles as near|far ...)
+            for key in POINT_KEYS:
+                if mark.get(key):
+                    g["new"][k][key] = dict(points=mark[key], source="agent", confidence="medium")
+        return g
+
+
+def analyse(pid, actions=(), write=True, log=None, boards=True, frames=None):
+    """The motion report of these actions (all drawn ones by default). Writes design/<id>/motion/ unless write=False.
+    With boards (and write) every finding gets the review boards that show it (dnfmodel boards).
+    frames: {slot: PIL image or path} judged in place of those native frames (a candidate before adoption). Such a report is
+    only returned: nothing is written (no report, no boards, no evidence), whatever write says."""
+    if frames:
+        write = False
+    ctx = Context(pid, log, frames)
+    row, design, data, rules = ctx.row, ctx.design, ctx.data, ctx.rules
+    groups = ctx.groups
     if actions:
         missing = [a for a in actions if a not in groups]
         if missing:
             raise UserError(f"没有动作“{'、'.join(missing)}”。可选：" + "、".join(groups))
         groups = {a: groups[a] for a in actions}
-    native = out_dir(design, data) / "native_frames"
-    have = plans.drawn(design, data)
-    orig_rows, orig_info = original(design, data, log)
-    points = read_json(folder(design) / "points.json", {}) or {}
-    ref = env.MATERIALS / (data.get("materials") or f"{design}_source") / "reference_composite" / "frames"
+    native, have, orig_info = ctx.native, ctx.have, ctx.orig_info
     reviews = _reviews(design)
     equipment = ((data.get("weapon") or {}).get("kind"))
     results, findings = [], []
     for name, slots in groups.items():
-        rule = motion.rules_for(name, data, rules)
-        drawn = [s for s in slots if s in have]
+        g = ctx.group(name, slots)
+        rule = g["rule"]
+        all_checks = checks_of(rule)
         entry = dict(action=name, family=rule["family"], loop=rule["loop"], loop_source=rule["loop_source"],
-                     frames=[s + 1 for s in slots], drawn=len(drawn), source=rule["source"], class_gap=rule["gap"],
+                     frames=[s + 1 for s in slots], drawn=len(g["drawn"]), source=rule["source"], class_gap=rule["gap"],
                      sequence=dict(slots=slots, order="资源槽顺序（推断：没有读到 ANI 播放序列）",
                                    durations=[(data.get("review_frames") or {}).get(str(s), {}).get("delay_ms") for s in slots]),
+                     holds=dict(frames=g["holds"], source=g["hold_source"] or "缺时长资料：定格只按原版相同的相邻画面推断"),
                      checks={}, findings=[])
-        if len(drawn) < len(slots):
-            entry["checks"] = {c: "no_data" for c in rule["checks"]}
-            entry["state"] = "not_drawn" if not drawn else "partial"
+        if len(g["drawn"]) < len(slots):
+            entry["checks"] = {c: "no_data" for c in all_checks}
+            entry["state"] = "not_drawn" if not g["drawn"] else "partial"
             results.append(entry)
             continue
-        if orig_info["source"] == "layers":
-            orig = _layer_rows(orig_rows, slots)
-        else:
-            orig = _composite_group(design, data, slots)
-            if orig is None:
-                entry["checks"] = {c: "no_data" for c in rule["checks"]}
-                entry["state"] = "no_original"
-                results.append(entry)
-                continue
-        new_images = [Image.open(native / f"{s:04d}.png").convert("RGBA") for s in slots]
-        marks = {k: points[str(s)] for k, s in enumerate(slots) if str(s) in points}
-        if orig_info["source"] == "layers":
-            priors = dict(head=[orig_rows[s].get("face") for s in slots], torso=[orig_rows[s].get("torso") for s in slots])
-        else:
-            priors = dict(head=[r.get("head_at") for r in orig], torso=[r.get("torso_at") for r in orig])
-        new = tracks.image_track(new_images, marks, priors)
+        if g["orig"] is None:
+            entry["checks"] = {c: "no_data" for c in all_checks}
+            entry["state"] = "no_original"
+            results.append(entry)
+            continue
+        orig, new = g["orig"], g["new"]
         frames_text = [slots[0] + 1, slots[-1] + 1]
         found, states = check_group(name, slots, orig, new, rule, frames_text)
-        shas = {str(s): _sha(native / f"{s:04d}.png") for s in slots}
+        more, more_states = image_checks(name, slots, rule, orig, new, g["orig_images"], g["new_images"])
+        found += more
+        states.update({k: v for k, v in more_states.items() if k not in states or states[k] != "flag"})
+        for c in all_checks:
+            states.setdefault(c, "no_data")
+        shas = {str(s): ctx.sha(s) for s in slots}
         for k, f in enumerate(found):
             f["id"] = f"{name}:{f['check']}:{'-'.join(map(str, f['frames']))}:{k}"
+            f["label"] = LABELS.get(f["check"], f["check"])
+            f["priority"] = _priority(f, rule["family"], g["holds"])
             r = reviews.get(f["id"])
             f["status"] = "open"
-            if r and all(shas.get(str(fr - 1)) == r["frames_sha"].get(str(fr - 1)) for fr in range(f["frames"][0], f["frames"][-1] + 1)
+            if r and all(shas.get(str(fr - 1)) == r["frames_sha"].get(str(fr - 1)) for fr in range(min(f["frames"]), max(f["frames"]) + 1)
                          if str(fr - 1) in shas):
                 f["status"] = {"ok": "agent_ok", "redraw": "agent_redraw"}[r["verdict"]]
                 f["review_note"] = r["note"]
         if found and write:
-            orig_images = [Image.open(ref / f"{s:04d}.png").convert("RGBA") for s in slots]
-            ev = _evidence(folder(design) / "evidence" / f"{slots[0] + 1:04d}_{len(slots)}.png", slots, orig_images, new_images,
+            orig_images = g["orig_images"] or [Image.new("RGBA", (500, 500)) for _ in slots]
+            ev = _evidence(folder(design) / "evidence" / f"{slots[0] + 1:04d}_{len(slots)}.png", slots, orig_images, g["new_images"],
                            orig, new)
+            made = {}
+            if boards:
+                from . import boards as board_mod
+                kinds = sorted({k for f in found for k in BOARD_FOR.get(f["check"], ["near"])})
+                for f in found:
+                    f["boards"] = {}
+                    for kind in BOARD_FOR.get(f["check"], ["near"]):
+                        key = (kind, tuple(f["frames"]) if kind == "near" else ())
+                        if key not in made:
+                            try:
+                                made[key] = board_mod.render(ctx, g, kind, frames=f["frames"] if kind == "near" else None)
+                            except Exception as exc:  # noqa: BLE001 - a board that cannot be drawn never hides the finding
+                                made[key] = dict(path=None, why=str(exc))
+                        if made[key].get("path"):
+                            f["boards"][kind] = made[key]["path"]
+                del kinds
             for f in found:
                 f["evidence"] = env.rel(ev) if ev else None
-        entry.update(checks=states, findings=found, frames_sha=shas,
+        eye = [c for c in NEEDS_POINTS if states.get(c) == "no_data"]
+        entry.update(checks=states, findings=found, frames_sha=shas, agent_needed=[LABELS[c] for c in eye],
                      state="flag" if any(f["status"] in ("open", "agent_redraw") for f in found) else
-                     "no_data" if any(v == "no_data" for v in states.values()) else "pass",
+                     "no_data" if any(v == "no_data" for k, v in states.items() if k not in NEEDS_POINTS) else "pass",
                      head_source=(new[0].get("source") or {}).get("head"), original_source=orig_info["source"],
                      rule=dict(prompt=rule["prompt"], known=rule["known"], inferred=rule["inferred"], review=rule["review"]))
         findings += found
         results.append(entry)
+    ident = identity_checks(design, data, ctx.groups, have, native, rules, ctx.override)
+    for k, f in enumerate(ident["findings"]):
+        f["id"] = f"{f['action']}:{f['check']}:{'-'.join(map(str, f['frames'][:2]))}:{k}"
+        f["label"] = LABELS.get(f["check"], f["check"])
+        f["priority"] = "high" if f["severity"] == "problem" else "low"
+        r = reviews.get(f["id"])
+        f["status"] = "open"
+        if r:
+            cur = {str(fr - 1): ctx.sha(fr - 1) for fr in f["frames"]}
+            if all(cur[k2] == r["frames_sha"].get(k2) for k2 in cur):
+                f["status"] = {"ok": "agent_ok", "redraw": "agent_redraw"}[r["verdict"]]
+                f["review_note"] = r["note"]
+        if write and boards:
+            from . import boards as board_mod
+            target = f["action"] if f["action"] in ctx.groups else None
+            try:
+                b = board_mod.render(ctx, ctx.group(target) if target else None, "faces",
+                                     frames=None if target else [fr for fr in f["frames"]])
+                f["boards"] = {"faces": b["path"]} if b.get("path") else {}
+            except Exception as exc:  # noqa: BLE001
+                f["boards"] = {}
+                f["board_error"] = str(exc)
+    findings += ident["findings"]
     report = dict(schema=1, project=row["id"], design=design, t=now(), analysis=ANALYSIS, rules_version=rules["version"],
-                  clips_sha=clips_sha(design), equipment=equipment, original=orig_info, groups=results,
+                  clips_sha=clips_sha(design), equipment=equipment, original=orig_info, groups=results, identity=ident,
+                  thresholds=dict(rules=rules.get("thresholds"), trial=TRIAL, note="TRIAL 是本模块的试验建议；motion_rules.json 同名阈值优先。"),
                   findings=len(findings), open=sum(f["status"] == "open" for f in findings),
                   problems=sum(f["status"] == "open" and f["severity"] == "problem" for f in findings),
+                  high=sum(f["status"] == "open" and f.get("priority") == "high" for f in findings),
                   summary=dict(checked=sum(g.get("state") in ("pass", "flag", "no_data") for g in results),
                                flagged=[g["action"] for g in results if g.get("state") == "flag"],
                                passed=[g["action"] for g in results if g.get("state") == "pass"],
                                no_data=[g["action"] for g in results if g.get("state") == "no_data"],
                                not_drawn=[g["action"] for g in results if g.get("state") in ("not_drawn", "partial")]),
-                  note="程序只量位置和节奏：脸层、上衣层、鞋层（原版）和画稿的头、躯干、脚。看不出拳头是否握住、遮挡对不对、"
-                       "表情和服装是否一致，这些由 Agent 看证据图判断。没数据的检查记为 no_data，不算通过。阈值是试验建议。")
+                  note="程序只量位置、轮廓和颜色：脸层、上衣层、鞋层（原版）和画稿的头、躯干、脚、轮廓、主色。看不出拳头是否握住、遮挡对不对、"
+                       "表情是否传神，这些由 Agent 看审核拼图判断（dnfmodel boards）。没数据的检查记为 no_data，不算通过。阈值是试验建议。")
     if write:
         target = folder(design)
         target.mkdir(parents=True, exist_ok=True)
@@ -451,11 +1564,17 @@ def review(pid, finding, verdict, note):
         raise UserError("要写一句看到了什么，例如 --note \"证据图里脚跟抬起是原版就有的，不是漂移\"。")
     report = read_json(folder(design) / "report.json", {}) or {}
     hit = next((f for g in report.get("groups", []) for f in g.get("findings", []) if f["id"] == finding), None)
-    if not hit:
+    ident = next((f for f in (report.get("identity") or {}).get("findings", []) if f["id"] == finding), None)
+    if not hit and not ident:
         raise UserError(f"报告里没有 {finding}。先运行 dnfmodel motion {row['id']}，用报告里的 id。")
-    group = next(g for g in report["groups"] if any(f["id"] == finding for f in g.get("findings", [])))
+    if hit:
+        group = next(g for g in report["groups"] if any(f["id"] == finding for f in g.get("findings", [])))
+        shas = group.get("frames_sha", {})
+    else:
+        native = out_dir(design, data) / "native_frames"
+        shas = {str(fr - 1): _sha(native / f"{fr - 1:04d}.png") for fr in ident["frames"]}
     reviews = _reviews(design)
-    reviews[finding] = dict(verdict=verdict, note=note.strip(), t=now(), frames_sha=group.get("frames_sha", {}))
+    reviews[finding] = dict(verdict=verdict, note=note.strip(), t=now(), frames_sha=shas)
     write_json(folder(design) / "reviews.json", reviews)
     return dict(project=row["id"], finding=finding, verdict=verdict)
 
@@ -532,15 +1651,26 @@ def original_summary(pid, log=None):
 def as_text(report):
     lines = [f"动作检查（{report['project']}，原版来自{'客户端图层' if report['original']['source'] == 'layers' else '参考合成图（没有客户端，置信度低）'}）"]
     s = report["summary"]
-    lines.append(f"通过 {len(s['passed'])} 组，有发现 {len(s['flagged'])} 组（其中要处理的问题 {report.get('problems', 0)} 条，"
-                 f"其余是待看图确认的线索），缺数据 {len(s['no_data'])} 组，未画完 {len(s['not_drawn'])} 组。")
-    for g in report["groups"]:
-        for f in g.get("findings", []):
-            frames = f["frames"]
-            where = f"第 {frames[0]}–{frames[-1]} 帧" if len(frames) == 2 and frames[1] - frames[0] > 1 else "第 " + "、".join(map(str, frames)) + " 帧"
-            mark = {"open": "", "agent_ok": "（Agent 看过：没问题）", "agent_redraw": "（Agent 看过：要重画）"}[f["status"]]
-            kind = "问题" if f["severity"] == "problem" else "线索"
-            lines.append(f"- {kind}：{g['action']} {where}［{f['check']}，置信度 {f['confidence']}］{mark}\n  预期：{f['expected']}\n  实际：{f['actual']}\n"
-                         f"  建议：{f['suggestion']}" + (f"\n  看：{f['evidence']}" if f.get("evidence") else "") + f"\n  id：{f['id']}")
+    lines.append(f"通过 {len(s['passed'])} 组，有发现 {len(s['flagged'])} 组（其中要处理的问题 {report.get('problems', 0)} 条、"
+                 f"高优先级 {report.get('high', 0)} 条，其余是待看图确认的线索），缺数据 {len(s['no_data'])} 组，未画完 {len(s['not_drawn'])} 组。")
+    ident = report.get("identity") or {}
+    every = [(g["action"], f) for g in report["groups"] for f in g.get("findings", [])] + [(f["action"], f) for f in ident.get("findings", [])]
+    order = {"high": 0, "normal": 1, "low": 2}
+    eye = [f"{g['action']}（{'、'.join(g['agent_needed'])}）" for g in report["groups"] if g.get("agent_needed")]
+    if eye:
+        lines.append("没有手部点、要 Agent 看手部拼图判断的：" + "；".join(eye) + "。")
+    for action, f in sorted(every, key=lambda af: order.get(af[1].get("priority"), 1)):
+        frames = f["frames"]
+        where = (f"第 {frames[0]}–{frames[-1]} 帧" if len(frames) == 2 and frames[1] - frames[0] > 1 else
+                 "第 " + "、".join(map(str, frames[:12])) + (" 等" if len(frames) > 12 else "") + " 帧")
+        mark = {"open": "", "agent_ok": "（Agent 看过：没问题）", "agent_redraw": "（Agent 看过：要重画）"}[f["status"]]
+        kind = "问题" if f["severity"] == "problem" else "线索"
+        pri = {"high": "【高】", "low": "【低】"}.get(f.get("priority"), "")
+        boards = f.get("boards") or {}
+        lines.append(f"- {pri}{kind}：{action} {where}［{f.get('label', f['check'])}，置信度 {f['confidence']}］{mark}\n  预期：{f['expected']}\n"
+                     f"  实际：{f['actual']}\n  建议：{f['suggestion']}" + (f"\n  看：{f['evidence']}" if f.get("evidence") else "")
+                     + ("".join(f"\n  拼图（{k}）：{v}" for k, v in boards.items())) + f"\n  id：{f['id']}")
+    if ident.get("sample"):
+        lines.append(f"人物一致性参照：{ident['sample'].get('note')}（第 {'、'.join(map(str, ident['sample'].get('slots', [])[:12]))} 帧）")
     lines.append(report["note"])
     return "\n".join(lines)
