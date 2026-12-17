@@ -532,6 +532,16 @@ class LowFindings(Review):
         again = self.run_cli("repair", "apply", PID, job["job"], "--candidate", str(native / "0002.png"), ok=False)
         self.assertNotEqual(again.returncode, 0)
 
+    def test_l9_the_readme_says_when_a_list_was_cut(self):
+        design, _ = self.project(drawn=range(20))
+        (design / "clips.json").write_text(json.dumps(dict(clips=[dict(name=f"动作{k}", action=f"动作{k}", start=2 * k, end=2 * k + 1)
+                                                                  for k in range(10)]), ensure_ascii=False), "utf-8")
+        r = self.py(EXPORT.format(skip=False, label="", allow=False).replace('notes=r["notes"]', 'notes=r["player_notes"]'))
+        self.assertTrue(r["ok"], r)
+        line = next(n for n in r["notes"] if "逐帧看过" in n)
+        self.assertIn("10 组", line)
+        self.assertIn("还有 2 组没列出", line)
+
     def test_l3_grip_wording_does_not_assume_a_sword(self):
         for name in ("scripts/dnfmodel/cli.py", "scripts/dnfmodel/status.py", "scripts/dnfmodel/sheet.py", "scripts/workbench/issues.py"):
             self.assertFalse("刀柄" in (ROOT / name).read_text("utf-8"), name)

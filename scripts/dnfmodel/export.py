@@ -191,9 +191,9 @@ def export(pid, label="", skip_grip=False, skip_build=False, allow_old=False):
                      "导出不阻止，但先告诉玩家这些还没解决。")
         where = {i["issue"]: _issue_place(i) for i in state}
         if open_:
-            player.append(f"还有 {len(open_)} 处你标的问题没改：" + "；".join(where[n] for n in open_[:6]) + "。")
+            player.append(f"还有 {len(open_)} 处你标的问题没改：" + "；".join(where[n] for n in open_[:6]) + _more(open_, 6) + "。")
         if fixed:
-            player.append(f"还有 {len(fixed)} 处改好了、等你复核：" + "；".join(where[n] for n in fixed[:6]) + "。")
+            player.append(f"还有 {len(fixed)} 处改好了、等你复核：" + "；".join(where[n] for n in fixed[:6]) + _more(fixed, 6) + "。")
     from . import plan as plans
     from . import motion
     try:  # before export: every action against the class rules, on the frames as they are now
@@ -219,7 +219,8 @@ def export(pid, label="", skip_grip=False, skip_build=False, allow_old=False):
     notes += [n for n in stage_view.get("notes", []) if n not in notes]
     if stage_view.get("not_reviewed"):
         notes.append(f"有 {len(stage_view['not_reviewed'])} 组动作 Agent 还没看图复核（{'、'.join(stage_view['not_reviewed'][:8])}）。导出不阻止，先告诉玩家。")
-        player.append(f"这些动作还没有逐帧看过：{'、'.join(stage_view['not_reviewed'][:8])}。")
+        rest = stage_view["not_reviewed"]
+        player.append(f"有 {len(rest)} 组动作还没有逐帧看过：{'、'.join(rest[:8])}{_more(rest, 8, '组')}。")
     if stage_view.get("repairs_for_player"):
         notes.append(f"有 {len(stage_view['repairs_for_player'])} 处自动修了两次还不理想，留着最好的一版，请玩家看过再分享。")
         player.append(f"有 {len(stage_view['repairs_for_player'])} 处自动修了两次还不太理想，留的是最好的一版，分享前请你看一眼。")
@@ -319,6 +320,11 @@ def export(pid, label="", skip_grip=False, skip_build=False, allow_old=False):
     append_jsonl(env.DESIGN / design / "exports.jsonl", dict(op="export", folder=env.rel(target), npk=npk.name, sha256=sha256(npk), label=label,
                                                             frames_digest=digest))
     return dict(folder=str(target), files=files, notes=notes, player_notes=player, npk=npk.name, contains_mock=mock)
+
+
+def _more(items, shown, unit="处"):
+    """'，还有 18 组' when a list in 先看我.txt was cut (review3 L9: 8 of 26 groups read as all of them)."""
+    return f"，还有 {len(items) - shown} {unit}没列出" if len(items) > shown else ""
 
 
 def _frames(numbers, most=12):
