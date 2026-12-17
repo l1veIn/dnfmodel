@@ -634,5 +634,62 @@ class ExportSaysWhatWasNotChecked(Review):
         self.assertTrue(any("没有握点检查报告" in n for n in r["notes"]), r["notes"])
 
 
+# ---------------------------------------------------------------- 14. the original's source and the client's files
+
+
+class MotionOriginal(Review):
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=range(20))
+
+    def test_a_cache_that_is_null_is_computed_again(self):
+        r = self.py("""
+            from dnfmodel import motion
+            _, tracks = motion._kit()
+            import pathlib
+            d = pathlib.Path(sys.argv[1]).parent / "cache_probe"
+            d.mkdir(exist_ok=True)
+            out = {}
+            for name, text in (("null", "null"), ("list", "[]"), ("frames", '{"frames": []}'), ("cut", '{"fra')):
+                (d / name).write_text(text, "utf-8")
+                out[name] = tracks.read_cache(d / name)
+            print(json.dumps(out))
+        """)
+        self.assertEqual(r, dict(null={}, list={}, frames={}, cut={}))
+
+    def test_a_client_error_is_not_no_client(self):
+        r = self.py("""
+            from dnfmodel import motion, common
+            _, tracks = motion._kit()
+            motion._client = lambda design: ("P", "source", "game")
+            def broken(*a, **k):
+                raise AttributeError("'NoneType' object has no attribute 'get'")
+            tracks.original_tracks = broken
+            tracks.skeleton_key = lambda P: "probe"
+            rows, info = motion.original("flowchar", common.patch_data("flowchar"))
+            print(json.dumps(info, ensure_ascii=False))
+        """)
+        self.assertEqual(r["source"], "composite")
+        self.assertTrue(r["error"])
+        self.assertIn("AttributeError", r["reason"])
+
+    def test_a_client_update_makes_results_stale(self):
+        self.run_cli("motion", PID, ok=False)
+        r = self.py("""
+            from dnfmodel import motion, common
+            data = common.patch_data("flowchar")
+            before = motion.current_state("flowchar", data)
+            motion.client_fingerprint = lambda design: "client-is-here-now"
+            after = motion.current_state("flowchar", data)
+            print(json.dumps(dict(before=before, after=after), ensure_ascii=False))
+        """)
+        self.assertNotIn("stale", r["before"].values())
+        measured = [k for k, v in r["before"].items() if v in ("pass", "flag", "no_data")]
+        self.assertTrue(measured)
+        for name in measured:
+            self.assertEqual(r["after"][name], "stale", name)
+
+
 if __name__ == "__main__":
     unittest.main()

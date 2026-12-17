@@ -524,18 +524,25 @@ def measure_original(P, source, i, torso_layer, head=()):
                 parts=parts, areas=areas, sha=hashlib.sha1(world.tobytes()).hexdigest()[:16])
 
 
+def read_cache(path):
+    """The cache as a dict, or {} (recompute) when it is missing, cut, or not the cache's shape (null, a list, frames that
+    are not a dict): a broken cache is computed again, never taken for "no client"."""
+    try:
+        data = json.loads(Path(path).read_text("utf-8")) if Path(path).is_file() else {}
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict) or not isinstance(data.get("frames", {}), dict):
+        return {}
+    return data
+
+
 def original_tracks(P, source, game, cache_dir, frames=None, log=None):
     """{slot: measurement} for these frames (all by default), from the cache when it still matches the client."""
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
     path = cache_dir / f"{skeleton_key(P)}.json"
     fp = fingerprint(P, game)
-    data = {}
-    if path.is_file():
-        try:
-            data = json.loads(path.read_text("utf-8"))
-        except ValueError:
-            data = {}
+    data = read_cache(path)
     if data.get("fingerprint") != fp or data.get("version") != VERSION:
         data = dict(fingerprint=fp, version=VERSION, skeleton=skeleton_key(P), frames={})
     wanted = list(range(P.frames)) if frames is None else list(frames)

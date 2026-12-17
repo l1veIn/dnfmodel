@@ -66,28 +66,65 @@ def clips_sha(design):
 # ---------------------------------------------------------------- the original
 
 
+def _client(design):
+    """(P, source, game) of this project's class on the game client. Raises when there is no client or no kit: that, and
+    only that, is "no client"."""
+    os.environ["PATCH_ID"] = design
+    from kit import source
+    from kit.config import P
+    from dnf_paths import require_game
+    if P is None or P.id != design:
+        raise RuntimeError("kit loaded for another project")
+    return P, source, require_game()
+
+
+def client_fingerprint(design):
+    """The fingerprint of the client files the original analysis reads (kit motion_tracks.fingerprint), or None without a
+    client. A group measured under another fingerprint (the client was updated) or from the composites while a client is
+    here now is out of date."""
+    try:
+        _, tracks = _kit()
+        P, _, game = _client(design)
+        return tracks.fingerprint(P, game)
+    except BaseException as exc:  # noqa: BLE001 - no client, no kit: nothing to compare with
+        if isinstance(exc, KeyboardInterrupt):
+            raise
+        return None
+
+
 def original(design, data, log=None):
-    """({slot: measurement}, info). From the client's layers when possible, else from the reference composite pictures."""
+    """({slot: measurement}, info). From the client's layers when possible, else from the reference composite pictures.
+
+    Only a missing client or kit falls back quietly. A client that is there but fails to measure (a broken cache, a reader
+    error) gets one more try without the cache; if it still fails the composites are used and info says it was an error,
+    not "no client"."""
     _, tracks = _kit()
     try:
-        os.environ["PATCH_ID"] = design
-        from kit import source
-        from kit.config import P
-        from dnf_paths import require_game
-        if P is None or P.id != design:
-            raise RuntimeError("kit loaded for another project")
-        rows, info = tracks.original_tracks(P, source, require_game(), env.WORK / "kb" / "motion", log=log)
-        info["source"] = "layers"
-        return rows, info
+        client = _client(design)
     except BaseException as exc:  # noqa: BLE001 - no client (or no kit): measure the composites instead, and say so
         if isinstance(exc, KeyboardInterrupt):
             raise
-        why = str(exc) or type(exc).__name__
+        client, why, error = None, str(exc) or type(exc).__name__, False
+    if client is not None:
+        P, source, game = client
+        cache = env.WORK / "kb" / "motion"
+        for attempt in (1, 2):
+            try:
+                rows, info = tracks.original_tracks(P, source, game, cache, log=log)
+                info["source"] = "layers"
+                return rows, info
+            except Exception as exc:  # noqa: BLE001 - try again without the cache, then say what failed
+                why, error = f"{type(exc).__name__}: {exc}", True
+                bad = cache / f"{tracks.skeleton_key(P)}.json"
+                if attempt == 1 and bad.is_file():
+                    bad.replace(bad.with_name(bad.name + ".bad"))
+                    continue
+                break
     ref = env.MATERIALS / (data.get("materials") or f"{design}_source") / "reference_composite" / "frames"
     rows = {}
     for path in sorted(ref.glob("[0-9][0-9][0-9][0-9].png")):
         rows[int(path.stem)] = None  # filled per group (relative head and torso need the group's first frame)
-    return rows, dict(source="composite", reason=why, path=str(ref))
+    return rows, dict(source="composite", reason=why, error=error, path=str(ref))
 
 
 def _composite_group(design, data, slots):
@@ -1490,6 +1527,7 @@ def analyse(pid, actions=(), write=True, log=None, boards=True, frames=None):
                      state="flag" if any(f["status"] in ("open", "agent_redraw") for f in found) else
                      "no_data" if any(v == "no_data" for k, v in states.items() if k not in NEEDS_POINTS) else "pass",
                      head_source=(new[0].get("source") or {}).get("head"), original_source=orig_info["source"],
+                     original_fingerprint=orig_info.get("fingerprint"),
                      rule=dict(prompt=rule["prompt"], known=rule["known"], inferred=rule["inferred"], review=rule["review"]))
         findings += found
         results.append(entry)
@@ -1635,6 +1673,7 @@ def current_state(design, data=None):
     clips = clips_sha(design)
     equipment = (data.get("weapon") or {}).get("kind")
     groups = {g["action"]: _legacy_group(g, report) for g in report.get("groups", [])}
+    client = {}   # the client fingerprint, looked up once and only when a checked group needs it
     shas = {}
     for name, slots in plans.clips(design).items():
         g = groups.get(name)
@@ -1645,11 +1684,27 @@ def current_state(design, data=None):
         for s in slots:
             if s not in shas:
                 shas[s] = plans.frame_sha(design, data, s)
-        if not _group_current(g, rules_version, clips, equipment) or any(shas[s] != recorded.get(str(s)) for s in slots):
+        if not _group_current(g, rules_version, clips, equipment) or any(shas[s] != recorded.get(str(s)) for s in slots) \
+                or _original_changed(g, design, client):
             out[name] = "stale"
         else:
             out[name] = "no_data" if g["state"] == "no_original" else g["state"]   # no original to compare with: missing data
     return out
+
+
+def _original_changed(g, design, client):
+    """True when the original a group was measured against is not the one there is now: measured from the composites (no
+    client) and a client is here now, or measured from a client whose files changed since (an update)."""
+    if g.get("state") not in ("pass", "flag", "no_data") or not g.get("original_source"):
+        return False
+    if "fp" not in client:
+        client["fp"] = client_fingerprint(design)
+    now_fp = client["fp"]
+    if now_fp is None:
+        return False   # no client now: what was measured stands (and says where it came from)
+    if g["original_source"] == "composite":
+        return True
+    return bool(g.get("original_fingerprint")) and g["original_fingerprint"] != now_fp
 
 
 def missing_original_text(pid, files):
@@ -1757,7 +1812,11 @@ def original_summary(pid, log=None):
 
 
 def as_text(report):
-    lines = [f"动作检查（{report['project']}，原版来自{'客户端图层' if report['original']['source'] == 'layers' else '参考合成图（没有客户端，置信度低）'}）"]
+    o = report["original"]
+    where = ("客户端图层" if o["source"] == "layers" else
+             f"参考合成图（读客户端图层出错：{o.get('reason')}；改用参考合成图，置信度低）" if o.get("error") else
+             "参考合成图（没有客户端，置信度低）")
+    lines = [f"动作检查（{report['project']}，原版来自{where}）"]
     s = report["summary"]
     lines.append(f"通过 {len(s['passed'])} 组，有发现 {len(s['flagged'])} 组（其中要处理的问题 {report.get('problems', 0)} 条、"
                  f"高优先级 {report.get('high', 0)} 条，其余是待看图确认的线索），缺数据 {len(s['no_data'])} 组，未画完 {len(s['not_drawn'])} 组"
