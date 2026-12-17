@@ -746,6 +746,16 @@ def _downscale(rgb, alpha, scale, line_keep=0.35):
     return Image.fromarray(out, "RGBA"), removed
 
 
+POSE_IOU = 0.30        # TRIAL: a cell overlapping the original outline less than this does not show the same pose
+BATCH_POSE_IOU = 0.50  # TRIAL: median of a batch below this: probably a sheet for another class or action (blind run: 0.43
+                       # for a fighter sheet on swordman frames, 0.62-0.71 for the right class)
+
+
+def _iou(a, b):
+    inter = (a & b).sum()
+    return float(inter / max((a | b).sum(), 1))
+
+
 def _place(sprite, origin_mask, feet, search=(14, 3)):
     """Offset of the sprite on the 500x500 canvas: feet on the original's ground line and feet centre, then a small search
     for the best silhouette overlap with the original pose. Returns (x, y, overlap)."""
@@ -1021,6 +1031,12 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         if nb is None:
             raise UserError(f"第 {slot + 1} 帧放到画布外面去了，检查 --anchors 的偏移。")
         flags = []
+        # How much of the placed figure lies on the original's outline, whatever the alignment: a cell drawn for another
+        # action, another class or another cell order hardly overlaps (女格斗家 sheet on 女鬼剑 frames 153 and 157: 7%).
+        pose_iou = _iou(np.asarray(world.getchannel("A")) >= VISIBLE, o_alpha)
+        if pose_iou < POSE_IOU:
+            flags.append(f"这一格的姿势和原版第 {slot + 1} 帧不像（轮廓重合 {round(pose_iou * 100)}%，低于试验阈值 {round(POSE_IOU * 100)}%）："
+                         "可能放错了动作表、格子顺序或职业，先看检查图再决定，不要直接导入")
         rel = (nb[3] - nb[1]) / max(1, ob[3] - ob[1])
         if abs(r["ratio"] / np.median(ratios) - 1) > 0.12:
             flags.append(f"高度和本批其他帧差 {round((np.median(ratios) / r['ratio'] - 1) * 100)}%：姿势或比例可能不对，看图决定是否重画")
@@ -1040,9 +1056,15 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         frames.append((slot, world))
         report.append(dict(slot=slot, frame=slot + 1, sheet_box=r["box"], scale=round(s, 4), offset=[px, py], align=mode,
                            height_vs_original=round(rel, 3), foot_delta=int(foot_delta), overlap=None if overlap is None else round(overlap, 3),
+                           pose_overlap=round(pose_iou, 3),
                            grips=grips, grip_source=_grip_info(data, slot)["source"], no_grip=no_grip,
                            hands_anchored=sorted(k + 1 for k in anchored), grip_residual=residual or None,
                            specks_removed=specks, flags=flags))
+    poses = [f["pose_overlap"] for f in report]
+    if poses and float(np.median(poses)) < BATCH_POSE_IOU:
+        notes.append(f"整批的轮廓和原版重合偏低（中位 {round(float(np.median(poses)) * 100)}%，同一职业的动作表一般在 60% 以上，试验阈值 "
+                     f"{round(BATCH_POSE_IOU * 100)}%）：先确认这张动作表是给这个工程（{data.get('class')}，{data.get('frames')} 帧）画的、"
+                     "格子顺序和动作对得上。")
     if order_note:
         notes.append(order_note["text"])
         for k in order_note["cells"]:

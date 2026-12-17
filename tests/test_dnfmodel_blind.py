@@ -305,6 +305,48 @@ class IdleInference(unittest.TestCase):
         self.assertTrue(attack["phases"]["candidates"])
 
 
+# ---------------------------------------------------------------- 4. a cell that shows another pose
+
+
+class PoseMismatch(Blind):
+
+    def cross(self, h):
+        """A pose that is nothing like the standing original: two thin diagonals spanning a wide box, the same height."""
+        im = Image.new("RGBA", (360, h + 4))
+        d = ImageDraw.Draw(im)
+        d.line((0, 0, 359, h - 1), fill=(60, 90, 200, 255), width=14)
+        d.line((359, 0, 0, h - 1), fill=(60, 90, 200, 255), width=14)
+        return im
+
+    def sheet(self, path, odd=(2,)):
+        im = Image.new("RGBA", (1600, 520))
+        for k, x in enumerate((0, 400, 800, 1200)):
+            fig = self.cross(360) if k in odd else figure(360, 140, (60, 90, 200, 255))
+            im.alpha_composite(fig, (x + 20, 500 - fig.height))
+        im.save(path)
+        return path
+
+    def test_cell_unlike_the_original_pose_is_flagged(self):
+        self.project()
+        r = self.json_cli("sheet", "import", PID, str(self.sheet(self.base / "s.png")), "--order", "4,5,6,7", "--dry-run")
+        by = {f["frame"]: f for f in r["frames"]}
+        self.assertTrue(any("姿势和原版第 7 帧不像" in x for x in by[7]["flags"]), by[7])
+        for frame in (5, 6, 8):
+            self.assertFalse(any("不像" in x for x in by[frame]["flags"]), by[frame])
+            self.assertGreater(by[frame]["pose_overlap"], 0.5)
+        self.assertLess(by[7]["pose_overlap"], 0.3)
+        self.assertIn(7, r["flagged"])
+        text = self.run_cli("sheet", "import", PID, str(self.base / "s.png"), "--order", "4,5,6,7", "--dry-run").stdout
+        self.assertIn("第 7 帧", text)
+        self.assertIn("不像", text)
+
+    def test_whole_sheet_for_another_pose_gets_a_batch_note(self):
+        self.project()
+        r = self.json_cli("sheet", "import", PID, str(self.sheet(self.base / "all.png", odd=(0, 1, 2, 3))), "--order", "4,5,6,7",
+                          "--dry-run")
+        self.assertTrue(any("整批的轮廓和原版重合偏低" in n for n in r["notes"]), r["notes"])
+
+
 # ---------------------------------------------------------------- 3. resume without a name, two look-alike projects
 
 
