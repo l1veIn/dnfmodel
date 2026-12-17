@@ -870,7 +870,14 @@ def summary(design, data=None, limit=3):
                             machine=sum(g["machine"]["state"] in ("pass", "flag", "no_data", "hidden") for g in groups),
                             agent=sum(g["agent"]["state"] == "ok" for g in groups),
                             player=sum(g["player"]["state"] == "approved" for g in groups)),
-                self_check=self_check_text(c), next=_next(c, waiting, batches))
+                self_check=self_check_text(c),
+                next=_unfinished_import_next(design) or _next(c, waiting, batches))
+
+
+def _unfinished_import_next(design):
+    """An unfinished sheet import comes first, said the same way as status (review3 M3)."""
+    finish = plans.interrupted_import_command(design)
+    return f"先补完上次没做完的动作表导入：{finish}。图片已经有了，不用重新出图。" if finish else None
 
 
 def next_batches(design, data=None, limit=3):

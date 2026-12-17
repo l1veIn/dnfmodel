@@ -17,7 +17,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_dnfmodel import ROOT  # noqa: E402
-from test_dnfmodel_flow import Base  # noqa: E402
+from test_dnfmodel_flow import Base, Sheet  # noqa: E402
 
 SCRIPTS = ROOT / "scripts"
 PID = "flowchar"
@@ -279,6 +279,101 @@ class OldPackage(Review):
         rows = self.json_cli("export", PID, "--list")
         self.assertFalse(rows[0]["current"])
         self.assertIn("不是现在的画面", self.run_cli("export", PID, "--list").stdout)
+
+
+# ---------------------------------------------------------------- M3. one story after an interrupted import
+
+class InterruptedImport(Review):
+    """What a killed `sheet import` leaves: the journal says writing, five of eight frames are whole PNGs."""
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=[0, 1, 2, 3, 8, *range(12, 20)])
+        self.sheet = self.base / "动作表 小样.png"
+        Image.new("RGBA", (40, 40), (128, 128, 128, 255)).save(self.sheet)
+        (self.design / "sheet_import.json").write_text(json.dumps(dict(
+            state="writing", batch="pilot", slots=[0, 1, 2, 3, 8, 9, 10, 11], image=str(self.sheet),
+            snapshot="20261218-065010_导入前_pilot", t="2026-12-18 06:50:10"), ensure_ascii=False), "utf-8")
+
+    def test_status_names_the_frames_the_picture_and_the_command(self):
+        s = self.json_cli("status", PID)
+        self.assertIn("1–4、9–12", s["interrupted"])
+        self.assertNotIn("1–12", s["interrupted"])
+        self.assertIn(str(self.sheet), s["interrupted"])
+        self.assertIn("sheet import flowchar", s["interrupted"])
+        self.assertIn("不用重新出图", s["interrupted"])
+
+    def test_next_step_says_the_same_as_the_warning(self):
+        for s in (self.json_cli("status", PID), self.json_cli("stage", PID)):
+            self.assertIn("sheet import flowchar", s["next"])
+            self.assertNotIn("sheet plan", s["next"])
+            self.assertNotIn("画小样", s["next"])
+
+    def test_sheet_check_does_not_call_whole_files_unreadable(self):
+        r = self.json_cli("sheet", "check", PID)
+        note = r["unreadable_note"]
+        self.assertNotIn("读不出画面", note)
+        self.assertIn("没做完", note)
+        self.assertIn("sheet import flowchar", note)
+        self.assertNotIn("restore", note)
+
+    def test_a_cut_file_outside_the_import_is_still_called_unreadable(self):
+        (self.native / "0014.png").write_bytes(b"")
+        note = self.json_cli("sheet", "check", PID)["unreadable_note"]
+        self.assertIn("0014.png", note)
+        self.assertIn("读不出画面", note)
+
+
+KILLED = """
+import os, sys
+from dnfmodel import cli, sheet
+real, n = os.replace, [0]
+def replace(a, b):
+    real(a, b)
+    if str(b).endswith(".png") and "native_frames" in str(b):
+        n[0] += 1
+        if n[0] == 2 and sys.argv[3] == "frames":
+            os._exit(137)     # killed after the second frame of the sheet
+os.replace = replace
+real_check = sheet.check
+def check(*a, **k):
+    if sys.argv[3] == "check" and not k.get("frames_dir"):
+        os._exit(137)         # killed after the import was recorded as done, before its check board
+    return real_check(*a, **k)
+sheet.check = check
+cli.main(["sheet", "import", "flowchar", sys.argv[2], "--order", "4,5,6,7", "--batch", "killed"])
+"""
+
+
+class KilledImportLeftovers(Review):
+    """L7 and L8: an import killed at the end, and the snapshot taken by the import that finishes a killed one."""
+
+    sheet = Sheet.sheet
+
+    def kill(self, where):
+        image = self.sheet(self.base / "表.png")
+        head = "import sys, json\nsys.path[:0] = [sys.argv[1], sys.argv[1] + '/workbench']\n"
+        r = subprocess.run([sys.executable, "-X", "utf8", "-c", head + KILLED, str(SCRIPTS), str(image), where], capture_output=True,
+                           text=True, encoding="utf-8", env=self.env, cwd=self.base, timeout=600)
+        self.assertEqual(r.returncode, 137, r.stderr)
+        return image
+
+    def test_l8_finishing_a_killed_import_keeps_the_snapshot_from_before_it(self):
+        self.project(drawn=[s for s in range(20) if s not in (4, 5, 6, 7)])
+        image = self.kill("frames")
+        first = json.loads((self.work / "design" / PID / "sheet_import.json").read_text("utf-8"))["snapshot"]
+        r = self.json_cli("sheet", "import", PID, str(image), "--order", "4,5,6,7", "--batch", "killed")
+        self.assertEqual(r["snapshot_before"], first, "the 'before' snapshot is the one without half-imported frames")
+
+    def test_l7_an_import_killed_before_its_check_is_reported(self):
+        self.project(drawn=[s for s in range(20) if s not in (4, 5, 6, 7)])
+        self.kill("check")
+        s = self.json_cli("status", PID)
+        self.assertEqual(s["frames"]["done"], 20, "the frames themselves were finished")
+        self.assertIn("sheet check flowchar", s["interrupted"])
+        self.assertIn("5–8", s["interrupted"])
+        self.json_cli("sheet", "check", PID, "--frames", "5,6,7,8")   # the command the message gives
+        self.assertFalse(self.json_cli("status", PID).get("interrupted"))
 
 
 if __name__ == "__main__":

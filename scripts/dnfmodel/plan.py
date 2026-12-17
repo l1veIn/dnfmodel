@@ -20,7 +20,7 @@ import threading
 import time
 from pathlib import Path
 
-from .common import UserError, env, now, patch_data, read_json, write_json
+from .common import UserError, env, now, patch_data, projects, read_json, write_json
 
 IDLE = re.compile("待机|站立|idle|stand", re.I)
 RUN = re.compile("跑|奔|run", re.I)
@@ -231,13 +231,57 @@ def import_in_progress(design):
     return record if isinstance(record, dict) and record.get("state") == "writing" else None
 
 
-def interrupted_import_text(design):
+def interrupted_import_command(design, pid=None):
+    """The command that finishes an unfinished sheet import: the same picture, the same batch (no new image is needed).
+    None when no import is unfinished."""
     record = import_in_progress(design)
     if not record:
-        return ""
+        return None
+    image = record.get("image") or ""
+    if not image or not Path(image).is_file():  # the picture was moved: the copy the import kept in sheets/<batch>/sources
+        copy = record.get("source_copy")
+        image = str(env.WORK / copy) if copy and (env.WORK / copy).is_file() else (image or "<动作表图片>")
+    if pid is None:
+        pid = next((r["id"] for r in projects() if design in (r.get("designs") or []) or r.get("current") == design), design)
+    quoted = f'"{image}"' if " " in image else image
+    return f"dnfmodel sheet import {pid} {quoted} --batch {record.get('batch') or 'pilot'}"
+
+
+def unchecked_import(design):
+    """The record of a sheet import that finished writing its frames but was stopped before its check board (review3 L7)."""
+    path = env.DESIGN / design / "sheet_import.json"
+    try:
+        record = read_json(path, None) if path.is_file() else None
+    except (OSError, ValueError, UserError):
+        record = None
+    return record if isinstance(record, dict) and record.get("state") == "done" and record.get("checked") is False else None
+
+
+def import_checked(design, slots):
+    """sheet check has measured these frames: an import stopped before its own check is checked now."""
+    record = unchecked_import(design)
+    if record and set(record.get("slots") or []) <= set(slots):
+        write_json(env.DESIGN / design / "sheet_import.json", dict(record, checked=True, checked_by="sheet check", checked_t=now()))
+
+
+def interrupted_import_text(design, pid=None):
+    """One explanation of an unfinished sheet import, the same in status, stage, export and sheet check (review3 M3)."""
+    record = import_in_progress(design)
+    from .sheet import frames_text
+    if not record:
+        record = unchecked_import(design)
+        if not record:
+            return ""
+        frames = [s + 1 for s in record.get("slots") or []]
+        if pid is None:
+            pid = next((r["id"] for r in projects() if design in (r.get("designs") or []) or r.get("current") == design), design)
+        return (f"上次导入动作表（批次 {record.get('batch')}，第 {frames_text(frames)} 帧）帧已经放进工程，但导入后的检查（检查图和动作检查）"
+                f"被中断了。不用重新导入：运行 dnfmodel sheet check {pid} --frames {','.join(map(str, frames))} 补上检查，"
+                f"再运行 dnfmodel motion {pid}。")
     frames = [s + 1 for s in record.get("slots") or []]
-    return (f"上次导入动作表（批次 {record.get('batch')}，第 {frames[0] if frames else '?'}–{frames[-1] if frames else '?'} 帧）没做完，"
-            f"这些帧不算画好。重新运行同一条 sheet import 补完（导入前的快照：{record.get('snapshot') or '无'}）。")
+    return (f"上次导入动作表（批次 {record.get('batch')}，第 {frames_text(frames) or '?'} 帧）没做完，这些帧暂时不算画好。"
+            f"动作表图片已经有了，不用重新出图，也不用重画：重新运行同一条 sheet import 补完：{interrupted_import_command(design, pid)}"
+            f"（导入前的快照：{record.get('snapshot') or '无'}）。")
 
 
 def drawn(design, data=None):

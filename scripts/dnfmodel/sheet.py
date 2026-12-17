@@ -1109,7 +1109,13 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         result["check"] = check(pid, [s for s, _ in frames], batch=batch, frames_dir=preview)["board"]
         return result
     from . import history
-    snap = history.snapshot(row["id"], f"导入前_{batch}", quiet=True)
+    unfinished = plans.import_in_progress(design)
+    if unfinished and unfinished.get("snapshot"):
+        # Finishing a killed import: "before the import" is the snapshot that import took, not the half-written frames now
+        # (review3 L8: a new snapshot here would hold them, and restoring it would bring the broken frames back).
+        snap = dict(name=unfinished["snapshot"])
+    else:
+        snap = history.snapshot(row["id"], f"导入前_{batch}", quiet=True)
     redrawn = sorted({protected[s] for s in slots if s in protected})
     native = out_dir(design, data) / "native_frames"
     native.mkdir(parents=True, exist_ok=True)
@@ -1127,7 +1133,7 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     # the same import again. Each frame is written whole (temporary file, then replace).
     journal = env.DESIGN / design / "sheet_import.json"
     write_json(journal, dict(state="writing", batch=batch, slots=[s for s, _ in frames], image=str(image),
-                             snapshot=snap["name"], t=now()))
+                             source_copy=env.rel(source_copy), snapshot=snap["name"], t=now()))
     for slot, world in frames:
         tmp = native / f".{slot:04d}.png.tmp"
         world.save(tmp, format="PNG")
@@ -1153,12 +1159,16 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         how = (f"握点 {'、'.join(map(str, f['hands_anchored']))} 按拳头位置对齐" if f["hands_anchored"] else f"没给拳头位置（{f['align']}）")
         states[f["slot"]] = (hands, f"导入时{how}（批次 {batch}）")
     plans.mark_grips(design, states, data=data)
-    write_json(journal, dict(state="done", batch=batch, slots=[s for s, _ in frames], snapshot=snap["name"], t=now()))
+    # checked=False until the check board and the motion review below are written: a process killed in between leaves
+    # finished frames without their check, and status says to run sheet check (review3 L7).
+    done = dict(state="done", batch=batch, slots=[s for s, _ in frames], snapshot=snap["name"], t=now(), checked=False)
+    write_json(journal, done)
     result["grip_unverified"] = [f["frame"] for f in report if f["grips"] and len(f["hands_anchored"]) < len(f["grips"])]
     result["grip_unverified_hands"] = {f["frame"]: [k + 1 for k in range(len(f["grips"])) if k + 1 not in f["hands_anchored"]]
                                        for f in report if f["grips"] and len(f["hands_anchored"]) < len(f["grips"])}
     result["check"] = check(pid, [s for s, _ in frames], batch=batch)["board"]
     result["motion"] = motion_after(row["id"], design, data, [s for s, _ in frames])
+    write_json(journal, dict(done, checked=True))
     return result
 
 
@@ -1292,11 +1302,21 @@ def _still_to_look(design, data):
     return sorted(left)
 
 
-def unreadable_text(slots):
-    """For frames whose file is there but is no drawing (cut, empty, fully transparent, or left by an unfinished import)."""
-    files = "、".join(f"{s:04d}.png（第 {s + 1} 帧）" for s in slots[:8]) + (" 等" if len(slots) > 8 else "")
-    return (f"{files} 文件在，但读不出画面（文件不完整、是空的、全透明，或上次导入没做完），不算画好、没有检查。"
-            "用 dnfmodel snapshots 找到画好时的快照、restore --frames-only 恢复，或重画这一帧。")
+def unreadable_text(slots, design=None, pid=None):
+    """For frames whose file is there but is no drawing. Frames of an unfinished sheet import are told apart: their files
+    may be whole, they only wait for the same import to finish (review3 M3); the rest are cut, empty or fully transparent."""
+    pending = set((plans.import_in_progress(design) or {}).get("slots") or []) if design else set()
+    waiting = [s for s in slots if s in pending]
+    broken = [s for s in slots if s not in pending]
+    parts = []
+    if waiting:
+        parts.append(f"第 {frames_text([s + 1 for s in waiting])} 帧是上次没做完的导入写的（文件本身可能是完整的），还不算画好、没有检查。"
+                     f"不用重画也不用恢复快照：重新运行同一条导入补完：{plans.interrupted_import_command(design, pid)}。")
+    if broken:
+        files = "、".join(f"{s:04d}.png（第 {s + 1} 帧）" for s in broken[:8]) + (" 等" if len(broken) > 8 else "")
+        parts.append(f"{files} 文件在，但读不出画面（文件不完整、是空的或全透明），不算画好、没有检查。"
+                     "用 dnfmodel snapshots 找到画好时的快照、restore --frames-only 恢复，或重画这一帧。")
+    return "".join(parts)
 
 
 def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
@@ -1312,7 +1332,7 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
     missing = [s for s in wanted if s not in files]
     slots = [s for s in wanted if s in have]
     if not slots:
-        raise UserError("还没有画好的帧可以检查。" + (unreadable_text(unreadable) if unreadable else ""))
+        raise UserError("还没有画好的帧可以检查。" + (unreadable_text(unreadable, design, row["id"]) if unreadable else ""))
     armed, why = _armed(design)
     rows, cells = [], []
     groups = {s: name for name, frames in plans.clips(design).items() for s in frames}
@@ -1366,9 +1386,11 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
             if "height_vs_original" in r and abs(r["height_vs_original"] / mid - 1) > 0.10:
                 r["flags"].append(f"身高比本批中位数{'高' if r['height_vs_original'] > mid else '矮'} {abs(round((r['height_vs_original'] / mid - 1) * 100))}%")
     board = _check_board(design, data, cells, armed, batch, board_name)
+    if not frames_dir:
+        plans.import_checked(design, slots)
     return dict(project=row["id"], batch=batch, board=env.rel(board), weapon=None if armed is None else "default",
                 weapon_note=why, frames=rows, missing=missing, unreadable=[s + 1 for s in unreadable],
-                unreadable_note=unreadable_text(unreadable) if unreadable else "", flagged=[r["frame"] for r in rows if r["flags"]],
+                unreadable_note=unreadable_text(unreadable, design, row["id"]) if unreadable else "", flagged=[r["frame"] for r in rows if r["flags"]],
                 grip_unverified=[r["frame"] for r in rows if r.get("grip_review") == "unverified"],
                 grip_hidden={str(r["frame"]): r["grip_hidden_hands"] for r in rows if r.get("grip_hidden_hands")},
                 no_target=[r["frame"] for r in rows if r.get("grip_target") == "没有登记握点"],

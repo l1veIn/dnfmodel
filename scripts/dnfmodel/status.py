@@ -302,6 +302,10 @@ def next_step(mods, issues, pending, data, pilot=None, design=None, production=N
                 "（dnfmodel decisions <工程ID> 看详情，做完用 dnfmodel decisions <工程ID> --ack <编号> --note \"做了什么\" 标记已读）。")
     if not data:
         return "继续需求访谈：dnfmodel brief next" if pending else "建立职业工程：dnfmodel new"
+    from . import plan as plans
+    finish = plans.interrupted_import_command(design) if design else None
+    if finish:   # the same story as the ⚠ line: finish the import, never draw the sheet again (review3 M3)
+        return f"先补完上次没做完的动作表导入：{finish}。图片已经有了，不用重新出图。"
     if issues["open"]:
         where = "；".join(_issue_where(i) for i in issues.get("open_rows", [])[:3])
         return f"处理工作台里的 {len(issues['open'])} 个待修问题（{where or 'dnfmodel issues'}），只改相关动作。"
