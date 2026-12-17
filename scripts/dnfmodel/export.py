@@ -129,15 +129,36 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     npk = out / f"{data['npk_stem']}_v{int(data['version']):02d}.NPK"
     from . import stage as stages
     digest = stages.frames_digest(design, data)
+    built_from = out / "npk_frames.json"   # which frames the package in output was packed from (written after each build)
     if not skip_build:
         last = (read_jsonl(env.DESIGN / design / "exports.jsonl") or [{}])[-1]
         if npk.exists() and last.get("frames_digest") != digest:
             notes.append(f"上次导出后画面有变化，已重新打包 {npk.name}。")
             player.append("上次导出后画面有改动，这次是重新打包的。")
+        built_from.unlink(missing_ok=True)
         run_kit(design, "build")
     if not npk.exists():
         raise UserError(f"没有找到打包结果 {npk.name}。")
-    validation = read_json(out / "validation.json", {})
+    validation = read_json(out / "validation.json", {}) or {}
+    npk_sha = sha256(npk)
+    if validation.get("sha256") != npk_sha:
+        # A build killed while writing (or an older tool writing in place) leaves a package its validation.json does not
+        # describe: never ship it as "checked".
+        raise UserError(f"{npk.name} 和打包时的校验记录（validation.json）对不上"
+                        + ("（没有校验记录）" if not validation else "（文件被改过或打包中途被打断）")
+                        + "，不能导出。去掉 --skip-build 重新打包后再导出。")
+    if skip_build:
+        record = read_json(built_from, {}) or {}
+        packed = record.get("frames_digest") if record.get("sha256") == npk_sha else None
+        if packed is None:
+            notes.append(f"--skip-build：不知道 {npk.name} 是哪一版画面打的包，导出记录不算“已导出最新版本”。要确定就去掉 --skip-build。")
+            player.append("这次没有重新打包，包里可能不是最新的画面。")
+        elif packed != digest:
+            notes.append(f"--skip-build：{npk.name} 是画面改动之前打的包，导出的是旧画面。去掉 --skip-build 重新导出才是现在的样子。")
+            player.append("这次导出的是改动之前的画面，不是最新的样子。")
+        digest = packed
+    else:
+        write_json(built_from, dict(sha256=npk_sha, frames_digest=digest, t=now()))
     target = env.EXPORTS / row["id"] / f"{stamp()}_{(label or 'v%02d' % int(data['version']))[:40]}"
     target.mkdir(parents=True)
     files = []

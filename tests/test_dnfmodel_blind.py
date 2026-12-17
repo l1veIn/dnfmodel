@@ -459,6 +459,7 @@ class PlayerReadme(Blind):
             data = common.patch_data('flowchar')
             npk = common.out_dir('flowchar', data) / f"{data['npk_stem']}_v01.NPK"
             npk.write_bytes(b'not a real npk')
+            (npk.parent / 'validation.json').write_text(json.dumps(dict(sha256=common.sha256(npk))), 'utf-8')  # as a build leaves it
             r = export.export('flowchar', skip_build=True, skip_grip=True)
             print(json.dumps(r, ensure_ascii=False))
         """)
