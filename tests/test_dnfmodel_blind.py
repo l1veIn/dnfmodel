@@ -473,6 +473,69 @@ class PlayerReadme(Blind):
         self.assertTrue(any("告诉玩家" in n for n in out["notes"]))
 
 
+# ---------------------------------------------------------------- 8. a second project: preferences, same class, gender, failed new
+
+
+class SecondProject(Blind):
+
+    def test_new_brief_carries_what_the_player_said_in_another(self):
+        self.run_cli("brief", "start", "chiyan", "--name", "赤燕", "--class", "女格斗家")
+        self.run_cli("brief", "set", "chiyan", "budget.paid=none", "scope.after_pilot=stop")
+        self.run_cli("brief", "note", "chiyan", "先看看效果，不想额外花钱")
+        r = self.json_cli("brief", "start", "chiyan_pr", "--name", "赤燕", "--class", "女圣职者")
+        self.assertEqual(r["carried"]["project"], "chiyan")
+        self.assertEqual(r["carried"]["answers"], {"budget.paid": "none", "scope.after_pilot": "stop"})
+        data = json.loads((self.work / "design" / "chiyan_pr" / "brief.json").read_text("utf-8"))
+        self.assertEqual(data["answers"]["budget.paid"]["source"], "default")
+        self.assertEqual(data["answers"]["budget.paid"]["from"], "chiyan")
+        text = self.run_cli("brief", "start", "chiyan_mg", "--name", "赤燕", "--class", "女法师").stdout
+        self.assertIn("沿用了玩家在工程", text)
+        self.assertIn("先看看效果", text)
+        pending = self.json_cli("brief", "next", "chiyan_pr", "--count", "30")
+        asked = [q["key"] for q in pending["questions"]]
+        self.assertNotIn("budget.paid", asked)
+        # the player changes their mind here: their words win
+        self.run_cli("brief", "set", "chiyan_pr", "budget.paid=ask")
+        data = json.loads((self.work / "design" / "chiyan_pr" / "brief.json").read_text("utf-8"))
+        self.assertEqual((data["answers"]["budget.paid"]["value"], data["answers"]["budget.paid"]["source"]), ("ask", "user"))
+
+    def test_gender_follows_the_class(self):
+        self.run_cli("brief", "start", "chiyan", "--name", "赤燕", "--class", "女格斗家")
+        data = json.loads((self.work / "design" / "chiyan" / "brief.json").read_text("utf-8"))
+        self.assertEqual(data["answers"]["character.gender"]["value"], "female")
+        self.assertEqual(data["answers"]["character.gender"]["source"], "default")
+        self.run_cli("brief", "set", "chiyan", "target.class=男格斗家")
+        data = json.loads((self.work / "design" / "chiyan" / "brief.json").read_text("utf-8"))
+        self.assertEqual(data["answers"]["character.gender"]["value"], "male")
+        self.run_cli("brief", "set", "chiyan", "character.gender=other")
+        self.run_cli("brief", "set", "chiyan", "target.class=女格斗家")
+        data = json.loads((self.work / "design" / "chiyan" / "brief.json").read_text("utf-8"))
+        self.assertEqual(data["answers"]["character.gender"]["value"], "other", "what the player said stays")
+        self.run_cli("brief", "start", "solo", "--name", "某人")
+        self.run_cli("brief", "set", "solo", "target.class=女法师", "--source", "agent")
+        self.assertNotIn("character.gender", [q["key"] for q in self.json_cli("brief", "next", "solo", "--count", "30")["questions"]])
+
+    def test_new_names_projects_of_the_same_class(self):
+        self.project()                                  # 女格斗家改流程角色
+        r = self.run_cli("new", "second", "--role", "女格斗家", "--name", "第二个", "--reference", str(self.base / "没有这张图.png"), ok=False)
+        self.assertIn("同职业的工程", r.stdout)
+        self.assertIn("flowchar", r.stdout)
+        self.assertIn("同一时间只能装一个", r.stdout)
+
+    def test_failed_new_explains_the_interview_entry_and_it_can_be_dropped(self):
+        self.run_cli("brief", "start", "chiyan_pr", "--name", "赤燕", "--class", "女圣职者")
+        r = self.run_cli("new", "chiyan_pr", "--role", "女圣职者", "--name", "赤燕", "--reference", str(self.base / "没有这张图.png"), ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("brief drop chiyan_pr", r.stderr)
+        self.run_cli("brief", "drop", "chiyan_pr")
+        ids = [p["id"] for p in json.loads((self.work / "design" / "projects.json").read_text("utf-8"))["projects"]]
+        self.assertNotIn("chiyan_pr", ids)
+        self.assertTrue((self.work / "design" / "chiyan_pr" / "brief.json").is_file(), "the answers stay")
+        self.project()
+        r = self.run_cli("brief", "drop", "flowchar", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+
+
 # ---------------------------------------------------------------- 3. resume without a name, two look-alike projects
 
 

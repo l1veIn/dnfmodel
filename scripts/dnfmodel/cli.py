@@ -113,7 +113,12 @@ def cmd_brief(a):
     from . import brief
     if a.action == "start":
         data = brief.start(a.id, **{"character.name": a.name, "character.work": a.work, "target.class": getattr(a, "cls", None)})
-        return emit(brief.next_questions(a.id), a.json, f"已开始记录 {a.id} 的需求。\n" + _questions_text(brief.next_questions(a.id)))
+        r = dict(brief.next_questions(a.id), carried=data.get("carried"))
+        carried = brief.carried_text(data)
+        return emit(r, a.json, f"已开始记录 {a.id} 的需求。\n" + (carried + "\n" if carried else "") + _questions_text(r))
+    if a.action == "drop":
+        r = brief.drop(a.id)
+        return emit(r, a.json, f"已从项目列表去掉访谈中的 {a.id}。" + (f"需求记录还在 {r['brief']}，以后 brief start {a.id} 可以接着用。" if r["brief"] else ""))
     if a.action == "next":
         r = brief.next_questions(a.id, a.count)
         return emit(r, a.json, _questions_text(r))
@@ -135,7 +140,7 @@ def cmd_brief(a):
         return emit(r, a.json, f"已记下玩家的原话：{text}")
     if a.action == "show":
         s = brief.summary(a.id)
-        text = [f"{a.id} 的需求"] + [f"- {v['ask']} {v['value']}{'（推荐值）' if v['source'] == 'default' else ''}" for v in s["answers"].values()]
+        text = [f"{a.id} 的需求"] + [f"- {v['ask']} {v['value']}{('（沿用' + v['from'] + '）') if v.get('from') else '（推荐值）' if v['source'] == 'default' else ''}" for v in s["answers"].values()]
         text.append("模块：" + "、".join(m["label"] for m in s["modules"]))
         if s["pending"]:
             text.append(f"还有 {len(s['pending'])} 项没问。")
@@ -162,7 +167,29 @@ def cmd_estimate(a):
     emit(r, a.json, brief.as_text(r))
 
 
+def same_class_projects(role, ident):
+    """Built projects of the same class (registry), newest first: [{id, name, character, frames}]."""
+    from . import brief
+    from .common import registry
+    info = brief.class_info(role)
+    if not info:
+        return []
+    out = []
+    for row in registry()["projects"]:
+        if row["id"] == ident or row.get("stage") == "interview":
+            continue
+        cls = row.get("class") or ""
+        if cls and (brief.class_info(cls) or {}).get("id") == info["id"]:
+            out.append(dict(id=row["id"], name=row.get("name"), character=row.get("character")))
+    return out
+
+
 def cmd_new(a):
+    others = same_class_projects(a.role, a.id)
+    if others:
+        print(f"这台电脑上已经有 {len(others)} 个同职业的工程：" + "、".join(f"{o['name']}（{o['id']}）" for o in others[:6])
+              + "。这次是另建一个新工程，旧的不受影响；但同一职业同一时间只能装一个整身补丁，装新的前要拿掉旧的。"
+              "如果玩家其实是想继续旧的，先停下来问清楚。", flush=True)
     script = env.HERE / "new_character.py"
     args = [sys.executable, "-X", "utf8", str(script), a.id, "--role", a.role, "--name", a.name]
     if a.reference:
@@ -186,6 +213,12 @@ def cmd_new(a):
             if row["id"] == a.id:
                 row.pop("stage", None)
         save_registry(reg)
+    else:
+        from .common import registry
+        row = next((p for p in registry()["projects"] if p["id"] == a.id and p.get("stage") == "interview"), None)
+        if row:
+            print(f"建项没成功。项目列表里的 {a.id}（访谈中）是 brief start 留下的需求记录，不是坏工程：改好问题后再运行同一条 new 就会接着用它；"
+                  f"不做了就运行 dnfmodel brief drop {a.id} 把它从列表里去掉（需求记录文件保留）。", file=sys.stderr)
     return result
 
 
@@ -796,7 +829,7 @@ def parser():
     sp.add_argument("--gender", choices=["female", "male"])
     sp.add_argument("--limit", type=int, default=3)
     sp = add("brief", cmd_brief, "需求访谈记录")
-    sp.add_argument("action", choices=["start", "next", "set", "defaults", "modules", "show", "note"])
+    sp.add_argument("action", choices=["start", "next", "set", "defaults", "modules", "show", "note", "drop"])
     sp.add_argument("id")
     sp.add_argument("pairs", nargs="*", help="set 时的 key=value；note 时是玩家原话")
     sp.add_argument("--name")
