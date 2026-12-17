@@ -746,5 +746,38 @@ class CoarseEstimate(Review):
         self.assertIn("每张", r["model_calls"]["note"])
 
 
+# ---------------------------------------------------------------- coordinator (c): Chinese sent by curl in the console's encoding
+
+
+from test_workbench_player import DESIGN_ID, ServerCase  # noqa: E402
+
+
+class BodyEncoding(ServerCase):
+
+    def raw(self, path, body):
+        import urllib.error
+        import urllib.request
+        request = urllib.request.Request(self.url + path, data=body, headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=60) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as error:
+            with error:
+                return error.code, json.loads(error.read())
+
+    def test_a_body_in_the_chinese_windows_encoding_is_read(self):
+        body = json.dumps(dict(button="pilot_change", asset="character", unit="奔跑", frame=5, note="后面那只手甩得太靠前"),
+                          ensure_ascii=False).encode("gbk")
+        status, r = self.raw(f"/api/p/{DESIGN_ID}/decision", body)
+        self.assertEqual(status, 200, r)
+        self.assertEqual(r["decision"]["note"], "后面那只手甩得太靠前")
+
+    def test_bytes_that_are_no_text_get_a_chinese_answer(self):
+        status, r = self.raw(f"/api/p/{DESIGN_ID}/decision", b'{"note": "' + bytes([0xff, 0xfe, 0x80]) + b'"}')
+        self.assertEqual(status, 400, r)
+        self.assertIn("UTF-8", r["error"])
+        self.assertIn("--data-binary", r["error"])
+
+
 if __name__ == "__main__":
     unittest.main()
