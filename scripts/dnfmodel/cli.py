@@ -26,7 +26,11 @@ def _kv(pairs):
 
 def _design_of(text):
     row = resolve_project(text)
-    return row, row.get("current") or row["designs"][0]
+    design = row.get("current") or next(iter(row.get("designs") or []), None)
+    if not design:  # registered only (an early trial, an interview): there is no project folder to read yet
+        raise UserError(f"{row.get('name') or row['id']}（{row['id']}）还没有建立职业工程，没有可看的帧和问题。"
+                        f"需要的话先用 dnfmodel new {row['id']} --role <职业> --name <角色名> 建立。")
+    return row, design
 
 
 # ---------------------------------------------------------------- commands
@@ -165,6 +169,7 @@ def cmd_new(a):
         args += ["--reference", a.reference]
     if a.weapon:
         args += ["--weapon", a.weapon]
+    env.ensure_workspace()  # a new --home / DNFMODEL_HOME folder: the child runs inside it ("目录名称无效" otherwise)
     result = subprocess.call(args, cwd=env.WORK)
     if result == 0:
         try:
@@ -408,8 +413,22 @@ def cmd_issues(a):
     import issues
     row, design = _design_of(a.project)
     if a.json:
-        return emit(issues.replay(design), True)
+        import player
+        return emit(dict(issues.replay(design), decisions=player.pending(design)), True)
     issues.cmd_list(design, a.all)
+
+
+def cmd_decisions(a):
+    """What the player clicked in the workbench (continue, change, restyle, accept, previous ...), for the agent to act on."""
+    import player
+    row, design = _design_of(a.project)
+    if a.ack is not None:
+        if not (a.note or "").strip():
+            raise UserError("要写一句做了什么，例如 --note \"已按玩家要求恢复上一版第 19 帧\"。")
+        r = player.ack(design, a.ack, a.note.strip())
+        return emit(r, a.json, f"已记下：工作台决定 #{a.ack} 处理完毕。")
+    rows = player.decisions(design, include_done=a.all)
+    emit(dict(project=row["id"], decisions=rows), a.json, player.as_text(rows))
 
 
 def cmd_issue_fix(a):
@@ -780,6 +799,11 @@ def parser():
     sp.add_argument("--verdict", choices=["ok", "redraw"], help="--review：ok 看过没问题，redraw 要重画")
     sp.add_argument("--note", help="--review：看到了什么")
     sp.add_argument("--points", help="新画稿的关键点（世界坐标）：9:head=250,283;feet=232,385|257,380，多帧用 / 隔开")
+    sp = add("decisions", cmd_decisions, "玩家在工作台点的按钮（满意继续、这里要改、还是上一个好…），处理完用 --ack 编号 --note 记下")
+    sp.add_argument("project")
+    sp.add_argument("--all", action="store_true", help="包括已处理的")
+    sp.add_argument("--ack", type=int, help="把这个编号的决定标为已处理")
+    sp.add_argument("--note", help="--ack：做了什么")
     sp = add("issues", cmd_issues, "工作台里标记的问题")
     sp.add_argument("project")
     sp.add_argument("--all", action="store_true")

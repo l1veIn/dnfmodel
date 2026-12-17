@@ -47,11 +47,12 @@ SCRIPTS = [
     "dnfmodel/data/interview.json", "dnfmodel/data/modules.json", "dnfmodel/data/classes.json",
     *(f"workbench/{n}.py" for n in ("addons", "ani", "bootstrap", "buff", "categories", "character_preview", "customize",
                                      "frame_edit", "game", "illustration_drafts", "issues", "open_workbench", "progress",
-                                     "render", "server", "studio", "worker", "product")),
+                                     "render", "server", "studio", "worker", "product", "player")),
     "workbench/example_projects.json",
     *(f"workbench/static/{n}" for n in ("ani.css", "ani.html", "ani.js", "ani_browser.js", "ani_player.js", "ani_viewport.js",
                                         "app.js", "buff.js", "dash.css", "dash.js", "frame_edit.css", "frame_edit.js", "game.js",
-                                        "index.html", "review.html", "skill_player.js", "studio.js", "style.css")),
+                                        "index.html", "review.html", "simple.js", "skill_player.js", "studio.js",
+                                        "style.css")),
 ]
 KIT_FILES = [
     "scripts/patch.py",

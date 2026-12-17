@@ -145,15 +145,63 @@ def design_state(ident, refresh=False):
     return dict(assets=listing, issues=state["issues"], units=state["units"])
 
 
-def post_event(ident, payload):
-    index = unit_index(ident)
+def post_event(ident, payload, index=None):
+    index = unit_index(ident) if index is None else index
     event = issues.validate(payload, index, by="user")
     if event["op"] in ("reopen", "verify", "withdraw", "note") and not any(i["issue"] == event["issue"] for i in issues.replay(ident)["issues"]):
         raise ValueError("unknown issue")
+    if event["op"] == "open" and event["asset"] == "character":
+        # The pixels the player was looking at: a later session can tell whether the frame changed since.
+        try:
+            import player
+            marked = set(event["frames"]) | {m["frame"] for m in event["marks"]}
+            if "frame" in event.get("context", {}):
+                marked.add(event["context"]["frame"])
+            event["frames_sha"] = player.frame_shas(ident, marked)
+        except Exception:  # noqa: BLE001 - an old runtime without player.py still records the issue
+            pass
     with issues.LOCK:
         if event["op"] == "open":
             event["issue"] = issues.next_issue(ident)
         return issues.append(ident, event)
+
+
+def player_overview(ident):
+    import player
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", ident):
+        raise KeyError(ident)
+    return player.overview(ident)
+
+
+def post_decision(ident, payload):
+    """A plain-view button: optionally an issue first (\"这里需要修改\"), the review verdict a repair button implies, then the
+    decision itself. Nothing here starts any drawing; the agent reads the decision."""
+    import player
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", ident) or not (DESIGN / ident / "patch.json").exists():
+        raise KeyError(ident)
+    button = payload.get("button")
+    if button not in player.BUTTONS:
+        raise ValueError(f"unknown button {button!r}")
+    index = unit_index(ident) if payload.get("unit") is not None or payload.get("issue_draft") else None
+    extra, issue_event = {}, None
+    draft = payload.get("issue_draft")
+    if draft is not None:
+        if button not in ("pilot_change", "full_change") or not isinstance(draft, dict):
+            raise ValueError("an issue goes with a change button")
+        issue_event = post_event(ident, dict(draft, op="open", context=payload.get("context")), index)
+        payload = dict(payload, issue=issue_event["issue"])
+    if button in ("repair_accept", "repair_more") and isinstance(payload.get("issue"), int) and draft is None:
+        known = {i["issue"]: i for i in issues.replay(ident)["issues"]}
+        item = known.get(payload["issue"])
+        if item is None:
+            raise ValueError("unknown issue")
+        op = "verify" if button == "repair_accept" else "reopen"
+        if item["status"] == "fixed" or (op == "reopen" and item["status"] == "verified"):
+            note = payload.get("note") or ("工作台：这次可以了" if op == "verify" else "工作台：继续调整")
+            issues.append(ident, dict(op=op, by="user", issue=item["issue"], note=note[:issues.NOTE_LIMIT]))
+            extra["issue_op"] = op
+    decision = player.record(ident, {k: v for k, v in payload.items() if k != "issue_draft"}, index, extra)
+    return dict(decision=decision, issue=issue_event, message="已记录你的决定，等待 Agent 读取。")
 
 
 # ---------------------------------------------------------------- projects (dashboard)
@@ -425,6 +473,17 @@ class Handler(BaseHTTPRequestHandler):
                 if what == "atlas":
                     body, kind = ask(ident, "/atlas", asset=q["asset"], unit=q["unit"], side=q["side"], weapon=q.get("weapon", "0"), box=q.get("box", ""), v=q.get("v", ""))
                     return self._send(body, kind or "image/webp", cache="max-age=86400")
+                if what == "player":
+                    return self._json(player_overview(ident))
+                if what == "decisions":
+                    import player
+                    if not (DESIGN / ident / "patch.json").exists():
+                        raise KeyError(ident)
+                    return self._json(dict(decisions=player.decisions(ident, include_done=q.get("all") == "1")))
+                if what == "repair-file":
+                    import player
+                    path, kind = player.repair_file(ident, q["path"])
+                    return self._send(path.read_bytes(), kind, cache="no-store")
                 if what == "version":
                     body, _ = ask(ident, "/version", asset=q["asset"], unit=q["unit"])
                     units_cache.pop(ident, None)
@@ -463,6 +522,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("expected an object")
             if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "frame-edit":
                 return self._frame_edit(parts[2], payload=payload)
+            if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "decision":
+                result = post_decision(parts[2], payload)
+                return self._json(dict(result, state=design_state(parts[2]) if result["issue"] or result["decision"].get("issue_op") else None))
             if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "event":
                 event = post_event(parts[2], payload)
                 return self._json(dict(event=event, state=design_state(parts[2])))
@@ -503,6 +565,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(reveal(parts[2], payload))
         except (ValueError, TypeError, KeyError) as error:
             return self._json(dict(error=str(error)), 400)
+        except (RuntimeError, urllib.error.URLError) as error:  # the design's frame worker could not answer
+            return self._json(dict(error=str(error)), 502)
         return self._json(dict(error="not found"), 404)
 
     def log_message(self, *args):

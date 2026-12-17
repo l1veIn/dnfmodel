@@ -27,6 +27,113 @@ MARK_LIMIT = 40
 USER_OPS = {"open", "reopen", "verify", "withdraw", "pass", "clear", "note"}
 CLAUDE_OPS = {"fixed", "note"}
 STATUS_TEXT = {"open": "待修", "fixed": "已修待复核", "verified": "已复核", "withdrawn": "已撤回"}
+# The scene the player was looking at when they opened an issue, so a later session can show exactly the same picture.
+# Older issues have none of this and stay readable.
+CONTEXT_TEXT = {"mode": 20, "weapon": 60, "weapon_label": 60, "weapon_kind": 60, "equipment": 120, "view": 20, "backdrop": 20,
+                "stage": 20, "preview_signature": 40, "speed_text": 60, "hash": 600}
+CONTEXT_NUMBER = {"frame": int, "k": int, "zoom": float, "fps": float}
+CONTEXT_FLAG = ("grip_focus", "playing")
+CONTEXT_LIST = {"weapon_layers": 8}
+VIEW_TEXT = {"side": "并排", "overlay": "叠加", "new": "只看新版"}
+
+
+def clean_context(context):
+    """Only known keys with plain values; anything else is dropped, a wrong type is refused."""
+    if context in (None, {}):
+        return {}
+    if not isinstance(context, dict):
+        raise ValueError("bad context")
+    clean = {}
+    for key, limit in CONTEXT_TEXT.items():
+        value = context.get(key)
+        if value is None or value == "":
+            continue
+        if not isinstance(value, str) or len(value) > limit:
+            raise ValueError(f"bad context {key}")
+        clean[key] = value
+    for key, kind in CONTEXT_NUMBER.items():
+        value = context.get(key)
+        if value is None:
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not -1e6 < value < 1e6:
+            raise ValueError(f"bad context {key}")
+        clean[key] = int(value) if kind is int else round(float(value), 3)
+    for key in CONTEXT_FLAG:
+        if key in context:
+            if not isinstance(context[key], bool):
+                raise ValueError(f"bad context {key}")
+            clean[key] = context[key]
+    for key, limit in CONTEXT_LIST.items():
+        value = context.get(key)
+        if value is None:
+            continue
+        if not isinstance(value, list) or len(value) > limit or not all(isinstance(v, str) and len(v) <= 60 for v in value):
+            raise ValueError(f"bad context {key}")
+        clean[key] = value
+    layers = context.get("layers")
+    if layers is not None:
+        if not isinstance(layers, dict) or len(layers) > 12:
+            raise ValueError("bad context layers")
+        clean["layers"] = {}
+        for k, v in layers.items():
+            if not isinstance(k, str) or len(k) > 30 or not isinstance(v, (bool, str)) or (isinstance(v, str) and len(v) > 60):
+                raise ValueError("bad context layers")
+            clean["layers"][k] = v
+    return clean
+
+
+def repro(ident, issue):
+    """The review page address that reopens the issue as it was opened: project, action, frame, weapon, layers, view."""
+    from urllib.parse import urlencode
+    ctx = issue.get("context") or {}
+    marks, frames = issue.get("marks") or [], issue.get("frames") or []
+    frame = ctx.get("frame") if isinstance(ctx.get("frame"), int) else marks[0]["frame"] if marks else frames[0] if frames else None
+    query = dict(p=ident, a=issue.get("asset", "character"), u=issue.get("unit", ""))
+    if frame is not None:
+        query["f"] = frame
+    if ctx.get("weapon"):
+        query["w"] = ctx["weapon"]
+    layers = ctx.get("layers") or {}
+    if "weapon" in layers:
+        query["wo"] = int(bool(layers["weapon"]))
+    if "front" in layers:
+        query["ft"] = int(bool(layers["front"]))
+    for key, short in (("view", "view"), ("fps", "fps"), ("backdrop", "bd")):
+        if ctx.get(key) is not None:
+            query[short] = ctx[key] if not isinstance(ctx[key], float) or not ctx[key].is_integer() else int(ctx[key])
+    if ctx.get("grip_focus"):
+        query["gf"] = 1
+    query.update(issue=issue.get("issue"), mode="pro")
+    return "/review#" + urlencode(query)
+
+
+def context_text(issue):
+    """One line of the scene for the agent: weapon, layers, view, version."""
+    ctx = issue.get("context") or {}
+    if not ctx:
+        return ""
+    parts = []
+    if ctx.get("weapon_label") or ctx.get("weapon"):
+        parts.append(f"装备 {ctx.get('weapon_label') or ctx.get('weapon')}"
+                     + (f"（{'、'.join(ctx['weapon_layers'])}）" if ctx.get("weapon_layers") else ""))
+    layers = ctx.get("layers") or {}
+    if layers:
+        names = {"weapon": "装备层", "front": "前景试验"}
+        parts.append("图层 " + "，".join(f"{names.get(k, k)}{'开' if v is True else '关' if v is False else v}" for k, v in layers.items()))
+    if ctx.get("view"):
+        parts.append(VIEW_TEXT.get(ctx["view"], ctx["view"]))
+    if ctx.get("zoom"):
+        parts.append(f"放大 {ctx['zoom']:g}×")
+    if ctx.get("fps"):
+        parts.append(f"速度 {ctx['fps']:g}")
+    if ctx.get("grip_focus"):
+        parts.append("握点特写")
+    if ctx.get("mode"):
+        parts.append({"simple": "简洁视图", "pro": "专业视图"}.get(ctx["mode"], ctx["mode"]))
+    shas = issue.get("frames_sha") or {}
+    if shas:
+        parts.append("画面 " + " ".join(f"{int(s) + 1}:{v or '缺帧'}" for s, v in list(shas.items())[:4]))
+    return "；".join(parts)
 
 
 def log_path(ident):
@@ -69,6 +176,9 @@ def replay(ident):
         elif op == "open":
             issues[e["issue"]] = dict(issue=e["issue"], asset=e["asset"], unit=e["unit"], frames=e.get("frames", []), marks=e.get("marks", []),
                                       note=e.get("note", ""), status="open", opened=e["t"], history=[e])
+            for key in ("context", "frames_version", "frames_sha"):  # absent in issues opened before the scene was kept
+                if e.get(key) is not None:
+                    issues[e["issue"]][key] = e[key]
         elif e.get("issue") in issues:
             item = issues[e["issue"]]
             item["history"].append(e)
@@ -132,10 +242,17 @@ def validate(event, units, by="user"):
             for m in marks:
                 if not isinstance(m, dict) or m.get("frame") not in found["frames"]:
                     raise ValueError("mark outside the unit")
-                clean_marks.append({k: int(m[k]) for k in ("frame", "x", "y", "r") if isinstance(m.get(k), (int, float))})
+                # r is the circle the player drew; w/h, when given, a rectangle around (x, y): the range of the problem
+                clean_marks.append({k: int(m[k]) for k in ("frame", "x", "y", "r", "w", "h")
+                                    if isinstance(m.get(k), (int, float)) and not isinstance(m.get(k), bool)})
             if not note.strip() and not frames and not clean_marks:
                 raise ValueError("an issue needs a note, a frame or a mark")
             clean.update(frames=sorted(set(frames)), marks=clean_marks)
+            context = clean_context(event.get("context"))
+            if context:
+                if "frame" in context and context["frame"] not in found["frames"]:
+                    raise ValueError("context frame outside the unit")
+                clean["context"] = context
     else:
         if not isinstance(event.get("issue"), int):
             raise ValueError("issue number required")
@@ -161,6 +278,11 @@ def cmd_list(ident, show_all=False):
         reopened = sum(1 for h in i["history"] if h["op"] == "reopen")
         print(f"#{i['issue']} [{STATUS_TEXT[i['status']]}{'，退回 ' + str(reopened) + ' 次' if reopened else ''}] {i['asset']}/{i['unit']}"
               + (f"  frames {frames}" if frames else "") + (f"  marks {marks}" if marks else ""))
+        scene = context_text(i)
+        if scene:
+            print(f"    现场：{scene}")
+        if i["status"] in ("open", "fixed"):
+            print(f"    复现：{repro(ident, i)}")
         for h in i["history"]:
             if h.get("note"):
                 print(f"    {h['t']} {h['by']} {h['op']}: {h['note']}")
@@ -169,6 +291,13 @@ def cmd_list(ident, show_all=False):
     verdicts = {k: v for k, v in state["units"].items()
                 if unit_summary(state, *k.split("/", 1))["status"] == "pass"}
     print(f"{len(verdicts)} units passed")
+    try:  # the player's workbench buttons that no agent has read yet (player.py may be missing in an old runtime)
+        import player
+        waiting = player.pending(ident)
+    except Exception:  # noqa: BLE001
+        waiting = []
+    if waiting:
+        print(player.as_text(waiting))
 
 
 def _unit_version(ident, asset, unit):
