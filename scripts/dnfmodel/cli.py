@@ -321,6 +321,14 @@ def cmd_pilot(a):
 def cmd_sheet(a):
     from . import sheet
     slots = [x for part in (a.slots or []) for x in _slots(part)]
+    if a.action == "plan" and a.next:
+        from . import stage
+        row, design = _design_of(a.project)
+        batches = stage.next_batches(design, None, 1)
+        if not batches:
+            raise UserError("当前阶段没有还要画的批次。用 dnfmodel stage " + a.project + " 看阶段和等玩家的事。")
+        a.clip, slots = list(batches[0]["actions"]), []
+        print(f"按阶段建议的下一批：{'、'.join(a.clip)}（{batches[0].get('reason', '')}）", file=sys.stderr)
     if a.action == "plan":
         r = sheet.plan(a.project, a.clip or (), slots, a.batch, a.cols, record_pilot=a.pilot)
         text = (f"动作表参考已准备（{'、'.join(r['actions']) or '指定帧'}，第 {r.get('frames_text') or len(r['slots'])} 帧）：\n"
@@ -778,6 +786,7 @@ def parser():
     sp.add_argument("--batch", help="批次名（plan 生成，import 用同一个名字）")
     sp.add_argument("--cols", type=int)
     sp.add_argument("--pilot", action="store_true", help="plan：把这些动作记为小样")
+    sp.add_argument("--next", action="store_true", help="plan：按当前制作阶段建议的下一批（dnfmodel stage 里的第一批）")
     sp.add_argument("--order", help="import：图里人物从左到右、从上到下对应的文件序号，如 9,10,11,12")
     sp.add_argument("--boxes", help="import：每个人物的框 [[x0,y0,x1,y1],...]（JSON 或文件），自动切分失败时用")
     sp.add_argument("--anchors", help="import：拳头位置（图片像素）。简写 9:196,372，两只拳头 9:196,372|240,380，只给握点 2：9#2:240,380；"

@@ -292,7 +292,8 @@ def mark_grips(design, states, source="tool", data=None):
 def _overall(hands):
     if any(h in (None, "unverified") for h in hands):
         return "unverified"
-    return "looked" if "looked" in hands else "anchored"
+    # A hidden hand was looked at too (it is covered, so there is no hold to judge): the frame counts as looked.
+    return "looked" if "looked" in hands or "hidden" in hands else "anchored"
 
 
 def grip_state(design, data=None, slot=0, review=None):
@@ -308,17 +309,39 @@ def grip_state(design, data=None, slot=0, review=None):
                 note=entry.get("note"), recorded=entry.get("state"))
 
 
+def _estimated_grip(meta):
+    """True when the frame has grip points that only a tool estimated (detected, candidates, estimated=true): nobody put
+    them on the original, so a drawing measured against them has not been checked by anyone."""
+    try:
+        from kit import grips
+        parsed = grips.parse(meta)
+        return parsed["kind"] == "set" and (parsed["source"] not in grips.CHECKED or bool((meta or {}).get("estimated")))
+    except ImportError:  # no kit (a stripped install): read the same fields directly
+        meta = meta or {}
+        if meta.get("no_grip"):
+            return False
+        if "grip" in meta:
+            return bool(meta.get("grip")) and (meta.get("estimated") or meta.get("grip_source") not in (None, "reference", "agent"))
+        return bool(meta.get("grip_candidates"))
+
+
 def unverified_grips(design, data=None):
-    """File numbers of drawn frames whose hold (any hand) nobody has checked on the current pixels."""
+    """File numbers of drawn frames whose hold (any hand) nobody has checked on the current pixels.
+
+    Two kinds: frames with a review record that is unverified or stale (imported without a fist position, or redrawn since),
+    and frames drawn straight into native_frames whose grip points the tool only estimated, with no record at all."""
     data = data if data is not None else (patch_data(design) or {})
     have = set(drawn(design, data))
     review = grip_review(design)
+    hints = data.get("review_frames") or {}
     out = []
-    for s in review:
-        if int(s) in have:
-            state = grip_state(design, data, int(s), review)
-            if state and state["state"] == "unverified":
-                out.append(int(s))
+    for s in have:
+        state = grip_state(design, data, s, review) if str(s) in review else None
+        if state is not None:
+            if state["state"] == "unverified":
+                out.append(s)
+        elif _estimated_grip(hints.get(str(s))):
+            out.append(s)
     return sorted(out)
 
 

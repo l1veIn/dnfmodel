@@ -74,6 +74,11 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     unchecked = plans.unverified_grips(design, data)
     if unchecked:
         notes.append(f"有 {len(unchecked)} 帧的握持没人核对过（工作台帧号 {[s + 1 for s in unchecked[:12]]}）。")
+    stage_view = stage_manifest(design, data)
+    if stage_view.get("not_reviewed"):
+        notes.append(f"有 {len(stage_view['not_reviewed'])} 组动作 Agent 还没看图复核（{'、'.join(stage_view['not_reviewed'][:8])}）。导出不阻止，先告诉玩家。")
+    if stage_view.get("repairs_for_player"):
+        notes.append(f"有 {len(stage_view['repairs_for_player'])} 处自动修了两次还不理想，留着最好的一版，请玩家看过再分享。")
     npk = out / f"{data['npk_stem']}_v{int(data['version']):02d}.NPK"
     if not skip_build:
         if npk.exists() and npk.stat().st_mtime < newest:
@@ -113,6 +118,7 @@ def export(pid, label="", skip_grip=False, skip_build=False):
                                                       game_runtime_validated=validation.get("game_runtime_validated", False)),
                     grip=dict(flagged=report.get("flagged", []), manual=len(report.get("manual", [])), missing=report.get("missing", [])),
                     issues=dict(open=open_, fixed_awaiting_review=fixed), grip_unchecked=[s + 1 for s in unchecked], motion=msum,
+                    stage=stage_view,
                     notes=notes, contains_mock=mock, ingame_verified=False,
                     statement="离线打包和回读校验已通过。是否在游戏里正常显示需要玩家进游戏确认。")
     write_json(target / "manifest.json", manifest)
@@ -128,6 +134,24 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         + "离线校验通过，游戏内效果请自己确认。\n", "utf-8", newline="\r\n")
     append_jsonl(env.DESIGN / design / "exports.jsonl", dict(op="export", folder=env.rel(target), npk=npk.name, sha256=sha256(npk), label=label))
     return dict(folder=str(target), files=files, notes=notes, npk=npk.name, contains_mock=mock)
+
+
+def stage_manifest(design, data):
+    """The production stage as the export records it: phase and, per level, which action groups are not there yet.
+    Uses the frames as they are now (after the motion review that export just ran)."""
+    try:
+        from . import stage
+        s = stage.summary(design, data, limit=0)
+    except Exception as exc:  # noqa: BLE001 - the stage view must never stop an export
+        return dict(error=f"{type(exc).__name__}: {exc}")
+    groups = s.get("groups", [])
+    return dict(phase=s["phase"], phase_text=s["phase_text"], counts=s.get("counts", {}),
+                machine_not_passed=[g["action"] for g in groups if g["machine"]["state"] not in ("pass",)],
+                not_reviewed=[g["action"] for g in groups if g["agent"]["state"] != "ok"],
+                player_approved=[g["action"] for g in groups if g["player"]["state"] == "approved"],
+                player_to_look=[g["action"] for g in groups if g["player"]["state"] in ("changed", "asked_again", "missing")],
+                repairs_for_player=[r["key"] for r in s.get("repairs", {}).get("escalated", [])],
+                waiting=[w["text"] for w in s.get("waiting", [])], gaps=s.get("gaps", []))
 
 
 def _scrub(text):

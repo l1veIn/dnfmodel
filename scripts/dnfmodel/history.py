@@ -31,10 +31,16 @@ from pathlib import Path, PurePosixPath
 from .common import (UserError, append_jsonl, env, now, out_dir, patch_data, read_json, read_jsonl, registry, save_registry,
                      sha256, stamp, valid_id, write_json, project)
 
-KEEP_LOGS = frozenset(("workbench/issues.jsonl", "workbench/gates.jsonl", "history.jsonl", "production.json"))
+# stage.json holds the production stage records (agent reviews, repair attempts and their counts, restore events), every
+# one bound to the pixels it was made on: going back in time would reset the repair limit, so it is kept like the others.
+# workbench/decisions.jsonl: the player's button presses in the workbench (workbench/player.py), append-only like issues.
+# motion/reviews.json: the agent's verdicts on motion findings, each bound to the pixels it judged (like stage.json).
+KEEP_LOGS = frozenset(("workbench/issues.jsonl", "workbench/gates.jsonl", "workbench/decisions.jsonl", "history.jsonl",
+                       "production.json", "stage.json", "motion/reviews.json"))
 # Records that only grow: the generated sheets the frames were cut from, their import logs and check boards. Restoring the
 # picture must not delete the raw drawings made after the snapshot (they stay in before_restore anyway, but kept is kinder).
-KEEP_FOLDERS = ("sheets/",)
+# stage_candidates/ keeps every automatic repair candidate, the best one of which the player may still pick.
+KEEP_FOLDERS = ("sheets/", "stage_candidates/")
 SKIP_DIRS = frozenset(("__pycache__", "node_modules", ".git"))
 TEMP_SUFFIX = ".dnfmodel-tmp"
 FRAME_EDITS = "design/workbench/frame_edits/"
@@ -313,6 +319,7 @@ def restore(pid, name=None, only_frames=False):
         roots.append((FRAME_EDITS, env.DESIGN / design / "workbench" / "frame_edits",
                       any(f["path"].startswith(FRAME_EDITS) for f in manifest["files"])))
     plan = _plan(source, manifest, roots)
+    stage_before = _stage_hook("before_restore", design)
     raw = any(prefix.startswith("output/parts/") for prefix, _, _ in roots)
     before = snapshot(pid, "before_restore", raw=raw, quiet=True, design=design)
     staging = Path(tempfile.mkdtemp(prefix=".restore-", dir=env.BACKUPS / row["id"]))
@@ -335,6 +342,7 @@ def restore(pid, name=None, only_frames=False):
     removed = len(plan) - written
     append_jsonl(env.DESIGN / design / "history.jsonl",
                  dict(op="restore", snapshot=pick, saved_before=before["name"], files=written, removed=removed, frames_only=only_frames))
+    staged = _stage_hook("after_restore", design, stage_before or {}, pick) or {}
     note = ""
     if not only_frames and not (env.DESIGN / design / "patch.json").is_file():
         # A snapshot from the interview, before `new`: the class project goes, the originals and drawn frames (never part of
@@ -347,7 +355,19 @@ def restore(pid, name=None, only_frames=False):
         save_registry(reg)
         note = ("这个快照在建立职业工程之前（访谈阶段）。" + ("原版资料和已画的帧不在快照范围内，保留着；" if kept else "")
                 + "用同一个项目 ID 运行 dnfmodel new 会重新建立职业工程" + ("并接着用它们。" if kept else "。"))
-    return dict(restored=pick, files=written, removed=removed, before=before["name"], design=design, note=note)
+    if staged.get("text"):
+        note = (note + "\n" if note else "") + staged["text"]
+    return dict(restored=pick, files=written, removed=removed, before=before["name"], design=design, note=note,
+                stage=dict(changed=staged.get("affected", []), missing=staged.get("missing", [])))
+
+
+def _stage_hook(name, design, *args):
+    """Production stage bookkeeping around a restore (stage.before_restore / after_restore). Never stops a restore."""
+    try:
+        from . import stage
+        return getattr(stage, name)(design, *args)
+    except Exception:  # noqa: BLE001 - the restore itself is what matters; the stage view recomputes from the pixels anyway
+        return None
 
 
 def _prune_roots(roots):
