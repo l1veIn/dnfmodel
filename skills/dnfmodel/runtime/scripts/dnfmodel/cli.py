@@ -201,7 +201,8 @@ def cmd_new(a):
         reference = Path(a.reference).expanduser()
         reference = reference if reference.is_absolute() else Path.cwd() / reference
         if not reference.is_file():
-            raise UserError(f"找不到参考图 {reference}。确认图片已经保存到这个位置（相对路径按运行命令的文件夹算），再运行同一条 new。")
+            raise UserError(f"找不到参考图 {reference}。确认图片已经保存到这个位置（相对路径按运行命令的文件夹算），再运行同一条 new。"
+                            + _interview_left(a.id))
         args += ["--reference", str(reference.resolve())]
     if a.weapon:
         args += ["--weapon", a.weapon]
@@ -223,12 +224,19 @@ def cmd_new(a):
                 row.pop("stage", None)
         save_registry(reg)
     else:
-        from .common import registry
-        row = next((p for p in registry()["projects"] if p["id"] == a.id and p.get("stage") == "interview"), None)
-        if row:
-            print(f"建项没成功。项目列表里的 {a.id}（访谈中）是 brief start 留下的需求记录，不是坏工程：改好问题后再运行同一条 new 就会接着用它；"
-                  f"不做了就运行 dnfmodel brief drop {a.id} 把它从列表里去掉（需求记录文件保留）。", file=sys.stderr)
+        hint = _interview_left(a.id)
+        if hint:
+            print("建项没成功。" + hint, file=sys.stderr)
     return result
+
+
+def _interview_left(pid):
+    """What the interview entry brief start left in the project list means after a failed new ("" when there is none)."""
+    from .common import registry
+    if not any(p["id"] == pid and p.get("stage") == "interview" for p in registry()["projects"]):
+        return ""
+    return (f"项目列表里的 {pid}（访谈中）是 brief start 留下的需求记录，不是坏工程：改好问题后再运行同一条 new 就会接着用它；"
+            f"不做了就运行 dnfmodel brief drop {pid} 把它从列表里去掉（需求记录文件保留）。")
 
 
 def cmd_bible(a):
