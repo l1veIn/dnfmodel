@@ -45,8 +45,9 @@ KEEP_LOGS = frozenset(("workbench/issues.jsonl", "workbench/gates.jsonl", "workb
                        "production.json", "stage.json", "motion/reviews.json"))
 # Records that only grow: the generated sheets the frames were cut from, their import logs and check boards. Restoring the
 # picture must not delete the raw drawings made after the snapshot (they stay in before_restore anyway, but kept is kinder).
-# stage_candidates/ keeps every automatic repair candidate, the best one of which the player may still pick.
-KEEP_FOLDERS = ("sheets/", "stage_candidates/")
+# stage_candidates/ keeps every automatic repair candidate, the best one of which the player may still pick; repair/ keeps
+# the repair jobs with their candidates and the exact copies of adopted frames' previous files (undo needs them).
+KEEP_FOLDERS = ("sheets/", "stage_candidates/", "repair/")
 SKIP_DIRS = frozenset(("__pycache__", "node_modules", ".git"))
 TEMP_SUFFIX = ".dnfmodel-tmp"
 FRAME_EDITS = "design/workbench/frame_edits/"

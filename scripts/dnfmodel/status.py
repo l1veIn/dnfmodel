@@ -45,10 +45,10 @@ def _issues(design):
                 fixed_rows=[b for b, i in zip(brief_rows, rows) if i["status"] == "fixed"])
 
 
-def _grip(out):
+def _grip(out, design=None, data=None):
     """Grip check reports, each with the frames it no longer describes: stale lists player frame numbers whose pixels
-    differ from the frame_sha the report row was made on (or, for old reports without it, frames newer than the report),
-    and frames drawn since that the report does not have."""
+    differ from the frame_sha the report row was made on (plan.frame_sha, workbench edits included; for old reports without
+    it, frames newer than the report), and frames drawn since that the report does not have."""
     import hashlib
     reports = []
     native = out / "native_frames" if out else None
@@ -60,7 +60,11 @@ def _grip(out):
 
     def sha(slot):
         if slot not in shas:
-            shas[slot] = hashlib.sha1(current[slot].read_bytes()).hexdigest()[:16]
+            if design:
+                from . import plan
+                shas[slot] = plan.pixels_sha(current[slot], design, slot)
+            else:
+                shas[slot] = hashlib.sha1(current[slot].read_bytes()).hexdigest()[:16]
         return shas[slot]
 
     for path in sorted((out / "qa" / "grip").glob("*/report.json")) if out else []:
@@ -119,7 +123,7 @@ def project_status(row):
     scope = stages.scope(design)
     after = scope["after"] if scope["by"] != "unknown" else None
     after_by = scope["by"]
-    grip = _grip(out)
+    grip = _grip(out, design, data)
     builds = _builds(row)
     issues = _issues(design) if data else dict(open=[], fixed=[], verified=0, open_rows=[], fixed_rows=[])
     mods = {}
@@ -158,6 +162,7 @@ def project_status(row):
     else:
         put("full_motion", "todo", "")
     unverified = plans.unverified_grips(design, data) if data else []
+    hidden = plans.hidden_grips(design, data) if data else []
     hold = (f"握点没核对 {len(unverified)} 帧（第 {'、'.join(str(s + 1) for s in unverified[:8])}{' 等' if len(unverified) > 8 else ''} 帧，"
             "导入时没给拳头位置，看检查图后用 --anchors 重导或 sheet check --grip-ok 记录）。") if unverified else ""
     if grip:
@@ -168,8 +173,11 @@ def project_status(row):
         status = "done" if clean and whole and total and len(have) >= total else "check"
         again = (f"检查之后改过或新画了 {len(stale)} 帧（第 {'、'.join(map(str, stale[:8]))}{' 等' if len(stale) > 8 else ''} 帧），"
                  "要重新跑握点检查。") if stale else ""
-        put("weapon_fit", status, f"最近一次握点检查（{latest['weapon']}）：待看 {len(latest['flagged'])} 帧，特殊帧 {len(latest['manual'])}，"
-                                  f"缺帧 {len(latest['missing'])}。" + again + hold)
+        covered = (f"有 {len(hidden)} 帧的手被挡住、看不到握持（第 {'、'.join(str(s + 1) for s in hidden[:8])}"
+                   f"{' 等' if len(hidden) > 8 else ''} 帧，Agent 看过，不算核对通过）。") if hidden else ""
+        put("weapon_fit", "check" if hidden and status == "done" else status,
+            f"最近一次握点检查（{latest['weapon']}）：待看 {len(latest['flagged'])} 帧，特殊帧 {len(latest['manual'])}，"
+            f"缺帧 {len(latest['missing'])}。" + again + hold + covered)
     else:
         put("weapon_fit", "todo" if not have else "check", ("还没做握点检查。" + hold) if have else "")
     if builds:
@@ -202,7 +210,8 @@ def project_status(row):
                 stage={"interview": "访谈中"}.get(row.get("stage"), row.get("stage")) or ("制作中" if data else "访谈中" if brief else "仅登记"),
                 frames=dict(done=len(have), total=total, pilot=len(pilot), pilot_drawn=pilot_view["drawn"], actions_complete=len(complete),
                             actions_total=len(plans.clips(design)) if data else 0),
-                pilot=pilot_view, production=production, workbench_decisions=decisions, issues=issues, grip=grip, motion=motion_view, grip_unverified=[s + 1 for s in unverified], references=references,
+                pilot=pilot_view, production=production, workbench_decisions=decisions, issues=issues, grip=grip, motion=motion_view, grip_unverified=[s + 1 for s in unverified],
+                grip_hidden=[s + 1 for s in hidden], references=references,
                 builds=[dict(name=b["name"], built=b["built"], installed=b["installed"]) for b in builds[:5]],
                 modules=ordered, brief_pending=pending, last_activity=last_activity(row),
                 next=next_step(ordered, issues, pending, data, pilot_view, design, production, decisions))
@@ -270,7 +279,7 @@ def next_step(mods, issues, pending, data, pilot=None, design=None, production=N
     if decisions:
         what = "；".join(_decision_text(d) for d in decisions[:3])
         return (f"工作台里玩家点了 {len(decisions)} 个决定，等待 Agent 读取：{what}。先按这些决定处理"
-                "（python scripts/workbench/player.py <工程> decisions 看详情，做完用 ack <编号> \"做了什么\" 标记已读）。")
+                "（dnfmodel decisions <工程ID> 看详情，做完用 dnfmodel decisions <工程ID> --ack <编号> --note \"做了什么\" 标记已读）。")
     if not data:
         return "继续需求访谈：dnfmodel brief next" if pending else "建立职业工程：dnfmodel new"
     if issues["open"]:
@@ -279,6 +288,8 @@ def next_step(mods, issues, pending, data, pilot=None, design=None, production=N
     if issues["fixed"]:
         where = "；".join(_issue_where(i) for i in issues.get("fixed_rows", [])[:3])
         return f"{len(issues['fixed'])} 个问题已修，请玩家在工作台复核（{where or 'dnfmodel issues'}）。不要重画其他动作。"
+    if production.get("no_clips"):
+        return production.get("next") or "这个工程没有动作分段（clips.json），没法按动作检查：先整理 clips.json。"
     again = plans_again(design)
     if again:
         names = "、".join(again)
@@ -367,6 +378,10 @@ def as_text(s):
             lines.append("缺口：" + gap)
     if s["issues"]["open"] or s["issues"]["fixed"]:
         lines.append(f"问题单：待修 {len(s['issues']['open'])}，已修待复核 {len(s['issues']['fixed'])}。")
+    if s.get("grip_hidden"):
+        frames = s["grip_hidden"]
+        lines.append(f"手被挡住、看不到握持：{len(frames)} 帧（第 {'、'.join(map(str, frames[:12]))}{' 等' if len(frames) > 12 else ''} 帧），"
+                     "Agent 看过，不算核对通过；请玩家带武器看一眼。")
     if s.get("grip_unverified"):
         frames = s["grip_unverified"]
         lines.append(f"握持没人核对：{len(frames)} 帧（第 {'、'.join(map(str, frames[:12]))}{' 等' if len(frames) > 12 else ''} 帧），"

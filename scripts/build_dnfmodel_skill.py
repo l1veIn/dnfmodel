@@ -41,9 +41,9 @@ SCRIPTS = [
     "dnfmodel/status.py", "dnfmodel/history.py", "dnfmodel/export.py", "dnfmodel/doctor.py", "dnfmodel/secrets.py",
     "dnfmodel/audio.py", "dnfmodel/video.py", "dnfmodel/bible.py", "dnfmodel/migrate.py", "dnfmodel/plan.py", "dnfmodel/sheet.py",
     "dnfmodel/motion.py",
-    # Command modules registered by cli.COMMAND_MODULES: shipped once they exist (still an explicit list of names).
-    *(f"dnfmodel/{n}.py" for n in ("stage", "repair", "classdb", "boards", "efficiency", "media")
-      if (ROOT / "scripts" / "dnfmodel" / f"{n}.py").is_file()),
+    # Command modules registered by cli.COMMAND_MODULES (an uncommitted draft must never ship just because it exists).
+    "dnfmodel/stage.py", "dnfmodel/repair.py", "dnfmodel/classdb.py", "dnfmodel/boards.py", "dnfmodel/efficiency.py",
+    "dnfmodel/media.py",
     "dnfmodel/data/interview.json", "dnfmodel/data/modules.json", "dnfmodel/data/classes.json",
     *(f"workbench/{n}.py" for n in ("addons", "ani", "bootstrap", "buff", "categories", "character_preview", "customize",
                                      "frame_edit", "game", "illustration_drafts", "issues", "open_workbench", "progress",

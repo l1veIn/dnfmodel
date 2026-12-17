@@ -321,16 +321,20 @@ def cmd_pilot(a):
 def cmd_sheet(a):
     from . import sheet
     slots = [x for part in (a.slots or []) for x in _slots(part)]
+    context = None
     if a.action == "plan" and a.next:
         from . import stage
         row, design = _design_of(a.project)
         batches = stage.next_batches(design, None, 1)
         if not batches:
             raise UserError("当前阶段没有还要画的批次。用 dnfmodel stage " + a.project + " 看阶段和等玩家的事。")
-        a.clip, slots = list(batches[0]["actions"]), []
-        print(f"按阶段建议的下一批：{'、'.join(a.clip)}（{batches[0].get('reason', '')}）", file=sys.stderr)
+        # Exactly the batch's frames (the ones still missing): frames already drawn, checked or approved are not drawn again.
+        # The action names go along as context for the prompt and the record.
+        context, slots, a.clip = list(batches[0]["actions"]), list(batches[0]["slots"]), None
+        print(f"按阶段建议的下一批：{'、'.join(context)} 第 {batches[0].get('frames_text', '')} 帧（{batches[0].get('reason', '')}）",
+              file=sys.stderr)
     if a.action == "plan":
-        r = sheet.plan(a.project, a.clip or (), slots, a.batch, a.cols, record_pilot=a.pilot)
+        r = sheet.plan(a.project, a.clip or (), slots, a.batch, a.cols, record_pilot=a.pilot, context_actions=context)
         text = (f"动作表参考已准备（{'、'.join(r['actions']) or '指定帧'}，第 {r.get('frames_text') or len(r['slots'])} 帧）：\n"
                 f"  给模型的姿势图 {r['pose']}\n  带帧号的对照 {r['key']}\n  提示词 {r['prompt']}")
         text += "".join(f"\n注意：{w}" for w in r.get("warnings") or []) + "".join(f"\n说明：{n}" for n in r.get("notes") or [])
@@ -437,7 +441,10 @@ def cmd_decisions(a):
     if a.ack is not None:
         if not (a.note or "").strip():
             raise UserError("要写一句做了什么，例如 --note \"已按玩家要求恢复上一版第 19 帧\"。")
-        r = player.ack(design, a.ack, a.note.strip())
+        try:
+            r = player.ack(design, a.ack, a.note.strip())
+        except ValueError as exc:  # an unknown number: a message, not a traceback
+            raise UserError(str(exc) + "用 dnfmodel decisions " + row["id"] + " --all 查看编号。") from None
         return emit(r, a.json, f"已记下：工作台决定 #{a.ack} 处理完毕。")
     rows = player.decisions(design, include_done=a.all)
     emit(dict(project=row["id"], decisions=rows), a.json, player.as_text(rows))

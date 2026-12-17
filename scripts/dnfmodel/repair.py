@@ -168,6 +168,72 @@ def _action_of(design, slot):
     return next((name for name, slots in _actions(design).items() if slot in slots), None)
 
 
+def _frame_fp(design, data, slot):
+    """The frame's fingerprint as every record names it (plan.frame_sha: the file plus a workbench pixel edit)."""
+    return plans.frame_sha(design, data, slot)
+
+
+def _write_frame(src, path):
+    """Replace a frame file in one step: copy beside it, then rename over it. An interruption leaves either the old or the
+    new file, never half of one."""
+    path = Path(path)
+    tmp = path.with_name(f".{path.stem}.{os.getpid()}.tmp")
+    try:
+        shutil.copyfile(src, tmp)
+        os.replace(tmp, path)
+    finally:
+        if tmp.exists():
+            tmp.unlink()
+
+
+# ---------------------------------------------------------------- the automatic attempt count (dnfmodel stage)
+#
+# Every candidate a repair job makes is one automatic attempt at one place (the action, the frame and what is repaired):
+# stage refuses a third one at the same place and collects the best for the player. The place's check is the repaired
+# area ("repair:hand", "repair:feet", "repair:whole", "repair:shift" ...), the same however the part was worded.
+
+
+def _area(job):
+    if job.get("kind") == "shift":
+        return "shift"
+    part = job.get("part") or ""
+    key = max((k for k in PARTS if k in part), key=len, default=None)
+    if key:
+        regions, hand, _ = PARTS[key]
+        return "hand" if hand else (regions[0] if regions else "part")
+    if job.get("region"):
+        return "region"
+    if job.get("marks"):
+        return "marked"
+    return "whole" if job.get("level") == 3 else "part"
+
+
+def _place(design, job=None, slot=None, area=None):
+    """(action, [frame], check) of a job's place, or None when the frame belongs to no action group."""
+    slot = job["slot"] if job is not None else slot
+    action = _action_of(design, slot)
+    if not action:
+        return None
+    return action, [slot + 1], f"repair:{area or _area(job)}"
+
+
+def _attempt_allowed(design, data, place):
+    """Raise (stage's own message) when this place already had its automatic attempts."""
+    if place:
+        from . import stage
+        stage.record_attempt(design, place[0], place[1], place[2], None, data=data, precheck=True)
+
+
+def _record_attempt(design, data, place, job, cid, result_path, warnings):
+    """Count one candidate as an attempt. Score: fewer automatic warnings is better (a clue, the agent still looks)."""
+    if not place:
+        return None
+    from . import stage
+    return stage.record_attempt(design, place[0], place[1], place[2], -float(len(warnings)), candidate=result_path,
+                                note=f"返修单 {job['id']} 候选 {cid}（评分 = 负的告警条数，只是线索）", data=data,
+                                source="repair", extra=dict(job=job["id"], candidate_id=cid))
+
+
 def _slot_of(a, data):
     """--slot is the file number, --frame the workbench number (1-based)."""
     if getattr(a, "slot", None) is not None:
@@ -1097,7 +1163,7 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
     job = dict(schema=1, id=job_id, project=row["id"], design=design, slot=slot, frame=slot + 1, level=level,
                kind="local" if level == 2 else "whole", part=part, region=region, issue=issue, marks=marks, problem=problem,
                scope_notes=notes, scope_box=_box(mask), crop=crop, zoom=zoom, feather=feather, hand=hand_pick,
-               regions_source=info["source"], base_sha=_sha(path), created=now(), status="prepared", candidates=[], adoptions=[],
+               regions_source=info["source"], base_sha=_frame_fp(design, data, slot), created=now(), status="prepared", candidates=[], adoptions=[],
                references=refs, reference_image=ref_image, weapon=_WEAPON["value"])
     _save_job(design, job)
     files = ["original.png", "context.png", "context_marked.png", "mask.png", "mask_context.png", "protect.png",
@@ -1143,14 +1209,16 @@ def _record_candidate(pid, row, design, data, job, before, result, aligned, how,
     report["board"] = env.rel(b)
     write_json(target / "report.json", report)
     (target / "report.md").write_text(_report_text(report, job), "utf-8", newline="\n")
-    entry = dict(id=cid, level=level, t=now(), source=str(source) if source else None, how=how, base_sha=_sha(_frame_path(design, data, job["slot"])),
+    entry = dict(id=cid, level=level, t=now(), source=str(source) if source else None, how=how, base_sha=_frame_fp(design, data, job["slot"]),
                  result=env.rel(target / "result.png"), sha=_sha(target / "result.png"), board=env.rel(b),
                  warnings=report["warnings"], changed=report["impact"]["changed"],
                  outside=(report["impact"].get("scope") or {}).get("outside"))
     job["candidates"].append(entry)
     job["status"] = "candidates"
     _save_job(design, job)
+    attempt = _record_attempt(design, data, _place(design, job), job, cid, target / "result.png", report["warnings"])
     return dict(project=row["id"], job=job["id"], candidate=cid, level=level, board=env.rel(b), report=env.rel(target / "report.json"),
+                attempt=attempt,
                 warnings=report["warnings"], impact=report["impact"], continuity=report["continuity"], grips=report["grips"],
                 motion=report["motion"], protection=report["protection"], how=how,
                 next=f"看拼图 {env.rel(b)}；满意就 dnfmodel repair adopt {row['id']} {job['id']} {cid}")
@@ -1192,6 +1260,7 @@ def apply(pid, job_id, candidate, whole=False, scale=None, offset=None):
     path = _frame_path(design, data, job["slot"])
     if not path.is_file():
         raise UserError(f"第 {job['frame']} 帧的文件不见了，先恢复它（dnfmodel repair rollback 或快照）。")
+    _attempt_allowed(design, data, _place(design, job))
     before = _load(path)
     level = 3 if (whole or job["level"] == 3) else 2
     weight, mask = _job_mask(design, job)
@@ -1221,6 +1290,7 @@ def shift(pid, slot=None, job_id=None, dx=0, dy=0, scale=1.0, auto=False):
     scale = float(scale or 1.0)
     if abs(scale - 1) > SHIFT_LIMIT:
         raise UserError(f"整体缩放 {round(scale * 100)}% 超过 ±{int(SHIFT_LIMIT * 100)}%：比例差这么多应该重画这一帧（三级），不是缩放。")
+    _attempt_allowed(design, data, _place(design, job if job_id else None, slot, None if job_id else "shift"))
     before = _load(path)
     vis = _vis(before)
     box = _box(vis)
@@ -1268,7 +1338,7 @@ def shift(pid, slot=None, job_id=None, dx=0, dy=0, scale=1.0, auto=False):
         shutil.copy2(path, folder / "original.png")
         job = dict(schema=1, id=job_id, project=row["id"], design=design, slot=slot, frame=slot + 1, level=1, kind="shift", part=None,
                    region=None, issue=None, marks=[], problem="整帧位置或大小微调", scope_notes=[], scope_box=None,
-                   crop=_grow(box, 16), zoom=1, feather=0, base_sha=_sha(path), created=now(), status="prepared", candidates=[],
+                   crop=_grow(box, 16), zoom=1, feather=0, base_sha=_frame_fp(design, data, slot), created=now(), status="prepared", candidates=[],
                    adoptions=[], weapon=_WEAPON["value"])
         _save_job(design, job)
     how = dict(kind="shift", **report, note="只做整体平移和等比缩放（最近邻），没有拉伸单个肢体，原版武器不动")
@@ -1350,7 +1420,7 @@ def adopt(pid, job_id, cid, allow_approved=False, reason=None, accept_warnings=N
     if cand is None:
         raise UserError(f"返修单 {job_id} 没有候选 {cid}。可选：{'、'.join(c['id'] for c in job['candidates']) or '无'}。")
     path = _frame_path(design, data, job["slot"])
-    if _sha(path) != cand["base_sha"]:
+    if _frame_fp(design, data, job["slot"]) != cand["base_sha"]:
         raise UserError(f"第 {job['frame']} 帧在做出候选 {cid} 之后又改过：候选是按旧画面合成的。重新 dnfmodel repair apply 一次再采用。")
     prot = protection(design, data, job["slot"])
     if prot["protected"]:
@@ -1371,12 +1441,30 @@ def adopt(pid, job_id, cid, allow_approved=False, reason=None, accept_warnings=N
     shutil.copy2(path, keep)
     action = prot["action"]
     saved = _plan_entries(design, action) if prot["protected"] else {}
-    shutil.copyfile(env.WORK / cand["result"], path)
+    # Written down before the frame changes, so an interruption (Ctrl-C, a stuck check) never leaves a changed frame that
+    # the job does not know about: undo finds this entry and the copy of the previous file.
+    entry = dict(n=n, candidate=cid, level=cand["level"], t=now(), snapshot=snap["name"], before=env.rel(keep), before_sha=_sha(keep),
+                 result_sha=cand.get("sha"), after_sha=None, state="writing", action=action, protected=prot["protected"],
+                 reason=reason, accepted_warnings=accept_warnings, plan_saved=saved if prot["protected"] else None)
+    job["adoptions"].append(entry)
+    job["status"] = "adopting"
+    _save_job(design, job)
+    _write_frame(env.WORK / cand["result"], path)
     if prot["protected"]:
         plans.needs_reapproval(design, [action])
-    entry = dict(n=n, candidate=cid, level=cand["level"], t=now(), snapshot=snap["name"], before=env.rel(keep), before_sha=_sha(keep),
-                 after_sha=_sha(path), action=action, protected=prot["protected"], reason=reason, accepted_warnings=accept_warnings,
-                 plan_saved=saved if prot["protected"] else None)
+    entry.update(after_sha=_frame_fp(design, data, job["slot"]), state="written")
+    job["status"] = "adopted"
+    _save_job(design, job)
+    place = _place(design, job)
+    if place:  # the adopted candidate's attempt (a candidate made before attempts were counted is counted now)
+        from . import stage
+        key = stage._key(place[0], place[1], stage.normalize_check(place[2]))  # noqa: SLF001
+        if not stage.mark_attempt(design, key, dict(job=job_id, candidate_id=cid), adopted=now()):
+            try:
+                _record_attempt(design, data, place, job, cid, env.WORK / cand["result"], cand.get("warnings") or [])
+                stage.mark_attempt(design, key, dict(job=job_id, candidate_id=cid), adopted=now())
+            except UserError:
+                pass  # the place already had its attempts: the adoption itself is the player's or agent's choice
     after_motion = None
     if action and all(s in plans.drawn(design, data) for s in _actions(design).get(action, [])):
         try:
@@ -1387,27 +1475,32 @@ def adopt(pid, job_id, cid, allow_approved=False, reason=None, accept_warnings=N
         except Exception as exc:  # noqa: BLE001
             after_motion = dict(action=action, state="no_data", note=f"{type(exc).__name__}: {exc}")
     entry["motion_after"] = after_motion
-    job["adoptions"].append(entry)
-    job["status"] = "adopted"
+    entry["state"] = "done"
     _save_job(design, job)
-    issue_hint = (f"问题单 #{job['issue']}：在工作台复核后用 patch.py {row['id']} issue-fix {job['issue']} \"说明\" 标记已修待复核。"
+    issue_hint = (f"问题单 #{job['issue']}：在工作台复核后用 dnfmodel issue-fix {row['id']} {job['issue']} \"说明\" 标记已修待复核。"
                   if job.get("issue") is not None else None)
+    edited = bool(plans.edit_record(design, job["slot"]).strip())
     return dict(project=row["id"], job=job_id, adopted=cid, frame=job["frame"], snapshot=snap["name"], before_copy=env.rel(keep),
                 reapproval=[action] if prot["protected"] else [], motion=after_motion, issue=issue_hint,
                 undo=f"dnfmodel repair undo {row['id']} {job_id}",
-                note="握点核对记录绑定画面，这一帧的握点要重新看一遍（工作台带武器）。")
+                note="握点核对记录绑定画面，这一帧的握点要重新看一遍（工作台带武器）。"
+                     + ("这一帧在工作台有手改像素，导出时会叠在新画面上：在工作台打开这一帧确认手改还对。" if edited else ""))
 
 
-def _write_back(design, data, job, target_file, label, force=False, expect_sha=None):
+def _write_back(design, data, job, target_file, label, force=False, expect_sha=None, expect_file=None):
+    """expect_sha: the frame's fingerprint after the adoption; expect_file: the raw file hash to accept when the adoption
+    was interrupted before its fingerprint was written down."""
     path = _frame_path(design, data, job["slot"])
-    if expect_sha and _sha(path) != expect_sha and not force:
+    if not force and expect_sha and _frame_fp(design, data, job["slot"]) != expect_sha:
         raise UserError(f"第 {job['frame']} 帧在采用之后又被别的操作改过，撤销会把那次修改也丢掉。确认要丢掉时加 --force。")
+    if not force and not expect_sha and expect_file and _sha(path) not in (expect_file, None):
+        raise UserError(f"第 {job['frame']} 帧和上次采用写入的画面不同，撤销会把别的修改也丢掉。确认要丢掉时加 --force。")
     folder = _job_dir(design, job["id"])
     keep = folder / "adoptions" / f"{stamp()}_{label}_replaced.png"
     keep.parent.mkdir(exist_ok=True)
     if path.is_file():
         shutil.copy2(path, keep)
-    shutil.copyfile(target_file, path)
+    _write_frame(target_file, path)
     return keep
 
 
@@ -1418,7 +1511,7 @@ def undo(pid, job_id, force=False):
     if not live:
         raise UserError(f"返修单 {job_id} 没有可撤销的采用。")
     last = live[-1]
-    keep = _write_back(design, data, job, env.WORK / last["before"], "undo", force, last["after_sha"])
+    keep = _write_back(design, data, job, env.WORK / last["before"], "undo", force, last.get("after_sha"), last.get("result_sha"))
     if last.get("action") and last.get("plan_saved"):
         _restore_plan_entries(design, last["action"], last["plan_saved"])
     last["undone"] = now()
@@ -1439,7 +1532,8 @@ def rollback(pid, job_id, force=False):
         if _sha(_frame_path(design, data, job["slot"])) == _sha(original):
             return dict(project=row["id"], job=job_id, frame=job["frame"], changed=False, note="这一帧本来就是返修前的样子。")
         raise UserError("这个返修单没有采用过候选，现在的画面是别的操作改的。确认要回到返修单建立时的画面再加 --force。")
-    keep = _write_back(design, data, job, original, "rollback", force, live[-1]["after_sha"] if live else None)
+    keep = _write_back(design, data, job, original, "rollback", force, live[-1].get("after_sha") if live else None,
+                       live[-1].get("result_sha") if live else None)
     first = live[0] if live else None
     if first and first.get("action") and first.get("plan_saved"):
         _restore_plan_entries(design, first["action"], first["plan_saved"])

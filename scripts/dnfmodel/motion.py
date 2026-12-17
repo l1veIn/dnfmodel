@@ -19,6 +19,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -1170,7 +1171,7 @@ def identity_checks(design, data, groups, have, native, rules, override=None):
 
     def img(s):
         if s not in images:
-            images[s] = (override or {}).get(s) or Image.open(native / f"{s:04d}.png").convert("RGBA")
+            images[s] = (override or {}).get(s) or plans.frame_image(design, data, s)
         return images[s]
 
     def stats_of(slots, centres):
@@ -1230,7 +1231,7 @@ def identity_checks(design, data, groups, have, native, rules, override=None):
         if items and set(slots) - set(ref_slots):
             flag_b = True
             found.append(dict(check="batch_drift", action="人物一致性", frames=[s + 1 for s in slots],
-                              expected=f"参照：{ref_note}", actual=f"批次 {b}：" + describe(items), confidence="medium",
+                              measured=sorted(set(slots) | set(ref_slots)), expected=f"参照：{ref_note}", actual=f"批次 {b}：" + describe(items), confidence="medium",
                               severity="problem", suggestion="这一批的颜色和确认过的小样不同（画风漂移）：并排看这批和小样的脸部拼图，"
                               "确实变了就按小样的配色重画这一批，不要只调色。"))
     states["batch_drift"] = "flag" if flag_b else "pass"
@@ -1244,7 +1245,8 @@ def identity_checks(design, data, groups, have, native, rules, override=None):
             items = drift(slots)
             if items:
                 flag_i = True
-                found.append(dict(check="identity", action=name, frames=[slots[0] + 1, slots[-1] + 1], expected=f"和{note}一致",
+                found.append(dict(check="identity", action=name, frames=[slots[0] + 1, slots[-1] + 1],
+                                  measured=sorted(set(slots) | set(ref_slots)), expected=f"和{note}一致",
                                   actual=describe(items), confidence="low" if all(i[0] == "gone" for i in items) else "medium",
                                   severity="suggest" if all(i[0] == "gone" for i in items) else "problem",
                                   suggestion="这组的主要颜色或配饰和小样不同：看脸部拼图（第一列是小样），是姿势挡住了就记为没问题，"
@@ -1354,13 +1356,16 @@ class Context:
         if slot in self.override:
             im = self.override[slot]
             return hashlib.sha1(im.tobytes() + str(im.size).encode()).hexdigest()[:16]
-        return _sha(self.native / f"{slot:04d}.png")
+        return plans.frame_sha(self.design, self.data, slot)
 
     def image(self, which, slot):
         key = (which, slot)
         if key not in self._cache:
-            path = (self.native if which == "new" else self.ref) / f"{slot:04d}.png"
-            self._cache[key] = Image.open(path).convert("RGBA") if path.is_file() else None
+            if which == "new":  # the pixels the NPK build and the workbench show: the file plus a workbench pixel edit
+                self._cache[key] = plans.frame_image(self.design, self.data, slot)
+            else:
+                path = self.ref / f"{slot:04d}.png"
+                self._cache[key] = Image.open(path).convert("RGBA") if path.is_file() else None
         return self._cache[key]
 
     def group(self, name, slots=None):
@@ -1410,13 +1415,16 @@ def analyse(pid, actions=(), write=True, log=None, boards=True, frames=None):
         groups = {a: groups[a] for a in actions}
     native, have, orig_info = ctx.native, ctx.have, ctx.orig_info
     reviews = _reviews(design)
+    migrated = {}  # reviews written under the old position-based ids, found again under the new id
+    current_clips = clips_sha(design)
     equipment = ((data.get("weapon") or {}).get("kind"))
     results, findings = [], []
     for name, slots in groups.items():
         g = ctx.group(name, slots)
         rule = g["rule"]
         all_checks = checks_of(rule)
-        entry = dict(action=name, family=rule["family"], loop=rule["loop"], loop_source=rule["loop_source"],
+        entry = dict(action=name, rules_version=rules["version"], analysis=ANALYSIS, clips_sha=current_clips, equipment=equipment,
+                     family=rule["family"], loop=rule["loop"], loop_source=rule["loop_source"],
                      frames=[s + 1 for s in slots], drawn=len(g["drawn"]), source=rule["source"], class_gap=rule["gap"],
                      sequence=dict(slots=slots, order="资源槽顺序（推断：没有读到 ANI 播放序列）",
                                    durations=[(data.get("review_frames") or {}).get(str(s), {}).get("delay_ms") for s in slots]),
@@ -1441,11 +1449,11 @@ def analyse(pid, actions=(), write=True, log=None, boards=True, frames=None):
         for c in all_checks:
             states.setdefault(c, "no_data")
         shas = {str(s): ctx.sha(s) for s in slots}
-        for k, f in enumerate(found):
-            f["id"] = f"{name}:{f['check']}:{'-'.join(map(str, f['frames']))}:{k}"
+        _assign_ids(found, lambda f: f"{name}:{f['check']}:{'-'.join(map(str, f['frames']))}")
+        for f in found:
             f["label"] = LABELS.get(f["check"], f["check"])
             f["priority"] = _priority(f, rule["family"], g["holds"])
-            r = reviews.get(f["id"])
+            r = _review_of(f, reviews, migrated)
             f["status"] = "open"
             if r and all(shas.get(str(fr - 1)) == r["frames_sha"].get(str(fr - 1)) for fr in range(min(f["frames"]), max(f["frames"]) + 1)
                          if str(fr - 1) in shas):
@@ -1482,17 +1490,18 @@ def analyse(pid, actions=(), write=True, log=None, boards=True, frames=None):
         findings += found
         results.append(entry)
     ident = identity_checks(design, data, ctx.groups, have, native, rules, ctx.override)
-    for k, f in enumerate(ident["findings"]):
-        f["id"] = f"{f['action']}:{f['check']}:{'-'.join(map(str, f['frames'][:2]))}:{k}"
+    _assign_ids(ident["findings"], _identity_base, old_prefix=lambda f: f"{f['action']}:{f['check']}:{'-'.join(map(str, f['frames'][:2]))}")
+    for f in ident["findings"]:
         f["label"] = LABELS.get(f["check"], f["check"])
         f["priority"] = "high" if f["severity"] == "problem" else "low"
-        r = reviews.get(f["id"])
+        # Bound to every frame the comparison measured (the group or batch and the confirmed sample), as measured now.
+        f["frames_sha"] = {str(s): ctx.sha(s) for s in f.pop("measured", None) or [fr - 1 for fr in f["frames"]]}
+        r = _review_of(f, reviews, migrated)
         f["status"] = "open"
-        if r:
-            cur = {str(fr - 1): ctx.sha(fr - 1) for fr in f["frames"]}
-            if all(cur[k2] == r["frames_sha"].get(k2) for k2 in cur):
-                f["status"] = {"ok": "agent_ok", "redraw": "agent_redraw"}[r["verdict"]]
-                f["review_note"] = r["note"]
+        if r and r.get("frames_sha") and all(f["frames_sha"].get(k2) == v for k2, v in r["frames_sha"].items()) \
+                and set(r["frames_sha"]) >= set(f["frames_sha"]):
+            f["status"] = {"ok": "agent_ok", "redraw": "agent_redraw"}[r["verdict"]]
+            f["review_note"] = r["note"]
         if write and boards:
             from . import boards as board_mod
             target = f["action"] if f["action"] in ctx.groups else None
@@ -1503,36 +1512,112 @@ def analyse(pid, actions=(), write=True, log=None, boards=True, frames=None):
             except Exception as exc:  # noqa: BLE001
                 f["boards"] = {}
                 f["board_error"] = str(exc)
-    findings += ident["findings"]
     report = dict(schema=1, project=row["id"], design=design, t=now(), analysis=ANALYSIS, rules_version=rules["version"],
-                  clips_sha=clips_sha(design), equipment=equipment, original=orig_info, groups=results, identity=ident,
+                  clips_sha=current_clips, equipment=equipment, original=orig_info, groups=results, identity=ident,
                   thresholds=dict(rules=rules.get("thresholds"), trial=TRIAL, note="TRIAL 是本模块的试验建议；motion_rules.json 同名阈值优先。"),
-                  findings=len(findings), open=sum(f["status"] == "open" for f in findings),
-                  problems=sum(f["status"] == "open" and f["severity"] == "problem" for f in findings),
-                  high=sum(f["status"] == "open" and f.get("priority") == "high" for f in findings),
-                  summary=dict(checked=sum(g.get("state") in ("pass", "flag", "no_data") for g in results),
-                               flagged=[g["action"] for g in results if g.get("state") == "flag"],
-                               passed=[g["action"] for g in results if g.get("state") == "pass"],
-                               no_data=[g["action"] for g in results if g.get("state") == "no_data"],
-                               not_drawn=[g["action"] for g in results if g.get("state") in ("not_drawn", "partial")]),
                   note="程序只量位置、轮廓和颜色：脸层、上衣层、鞋层（原版）和画稿的头、躯干、脚、轮廓、主色。看不出拳头是否握住、遮挡对不对、"
                        "表情是否传神，这些由 Agent 看审核拼图判断（dnfmodel boards）。没数据的检查记为 no_data，不算通过。阈值是试验建议。")
     if write:
         target = folder(design)
         target.mkdir(parents=True, exist_ok=True)
-        if not actions:
+        with plans.locked(target / "report.json"):
+            if actions:  # a partial run updates only its groups; the others keep their own rules version and pixels
+                old = read_json(target / "report.json", {}) or {}
+                order = list(ctx.groups)
+                keep = [_legacy_group(g, old) for g in old.get("groups", []) if g.get("action") not in groups]
+                merged = keep + results
+                merged.sort(key=lambda g: order.index(g["action"]) if g.get("action") in order else len(order))
+                report["groups"] = merged
+                report["partial"] = dict(actions=list(groups), t=report["t"])
+            _totals(report, rules["version"], current_clips, equipment)
             write_json(target / "report.json", report)
-        else:  # a partial run updates only its groups in the saved report
-            old = read_json(target / "report.json", {}) or {}
-            keep = [g for g in old.get("groups", []) if g["action"] not in groups]
-            merged = dict(report, groups=keep + results)
-            write_json(target / "report.json", merged)
-        (target / "report.md").write_text(as_text(report), "utf-8", newline="\n")
+            (target / "report.md").write_text(as_text(report), "utf-8", newline="\n")
+        if migrated:
+            with plans.locked(target / "reviews.json"):
+                saved = _reviews(design)
+                for new_id, r in migrated.items():
+                    saved.setdefault(new_id, r)
+                write_json(target / "reviews.json", saved)
+    else:
+        _totals(report, rules["version"], current_clips, equipment)
     return report
 
 
+def _legacy_group(g, report):
+    """A group of an older report: its own versions if it has them, else the report's (whatever run wrote it last)."""
+    g = dict(g)
+    for key in ("rules_version", "clips_sha", "analysis", "equipment"):
+        g.setdefault(key, report.get(key))
+    return g
+
+
+def _group_current(g, rules_version, clips, equipment):
+    """True when a group was measured with the current rules, action groups and analysis (pixels are checked apart)."""
+    return (g.get("rules_version") == rules_version and g.get("clips_sha") == clips and g.get("analysis", ANALYSIS) == ANALYSIS
+            and g.get("equipment") == equipment)
+
+
+def _totals(report, rules_version, clips, equipment):
+    """Counts and the summary over every group of the (merged) report and the identity checks. A group measured under other
+    rules or other action groups is listed as stale, never as passed or flagged."""
+    groups = report.get("groups", [])
+    current = [g for g in groups if _group_current(g, rules_version, clips, equipment)]
+    stale = [g["action"] for g in groups if g not in current and g.get("state") in ("pass", "flag", "no_data")]
+    every = [f for g in groups for f in g.get("findings", [])] + list((report.get("identity") or {}).get("findings", []))
+    report.update(findings=len(every), open=sum(f["status"] == "open" for f in every),
+                  problems=sum(f["status"] == "open" and f["severity"] == "problem" for f in every),
+                  high=sum(f["status"] == "open" and f.get("priority") == "high" for f in every),
+                  summary=dict(checked=sum(g.get("state") in ("pass", "flag", "no_data") for g in current),
+                               flagged=[g["action"] for g in current if g.get("state") == "flag"],
+                               passed=[g["action"] for g in current if g.get("state") == "pass"],
+                               no_data=[g["action"] for g in current if g.get("state") == "no_data"],
+                               not_drawn=[g["action"] for g in groups if g.get("state") in ("not_drawn", "partial")],
+                               stale=stale))
+    return report
+
+
+def _assign_ids(found, base, old_prefix=None):
+    """Stable ids: the action, the check and the frames (never a position in a list, which shifts when another finding comes
+    or goes). Two findings with the same base get a short hash of what was expected (the original's measurement) after it.
+    old_prefix(f): how the id began before this scheme (the old id was that prefix and ':<position>')."""
+    bases = [base(f) for f in found]
+    for f, b in zip(found, bases):
+        f["id"] = b if bases.count(b) == 1 else f"{b}:h{hashlib.sha1(str(f.get('expected', '')).encode('utf-8')).hexdigest()[:6]}"
+        f["_old"] = (old_prefix or base)(f)
+        f["_unique_old"] = [(old_prefix or base)(x) for x in found].count(f["_old"]) == 1
+    seen = {}
+    for f in found:  # same base and the same expectation: number them in order (last resort)
+        n = seen.get(f["id"], 0)
+        seen[f["id"]] = n + 1
+        if n:
+            f["id"] = f"{f['id']}#{n + 1}"
+
+
+def _identity_base(f):
+    frames = f["frames"]
+    span = f"{frames[0]}-{frames[-1]}" if len(frames) > 1 else f"{frames[0]}"
+    return f"{f['action']}:{f['check']}:{span}" + (f"n{len(frames)}" if len(frames) > 2 else "")
+
+
+def _review_of(f, reviews, migrated):
+    """The agent's review of a finding: under its id, else (a review written before ids were stable) under the old
+    position-based id when only one finding of this kind could have had it. Marks a found old review for saving."""
+    old_prefix, unique = f.pop("_old", None), f.pop("_unique_old", False)
+    r = reviews.get(f["id"])
+    if r or not (old_prefix and unique):
+        return r
+    pattern = re.compile(re.escape(old_prefix) + r":\d+")
+    hits = [k for k in reviews if pattern.fullmatch(k)]
+    if len(hits) == 1:
+        migrated[f["id"]] = dict(reviews[hits[0]], migrated_from=hits[0])
+        return reviews[hits[0]]
+    return None
+
+
 def current_state(design, data=None):
-    """{action: pass | flag | no_data | stale | unchecked} from the saved report, bound to the current frames, groups and rules."""
+    """{action: pass | flag | no_data | stale | unchecked} from the saved report. Each group is bound to its own pixels
+    (plan.frame_sha, workbench edits included), the rules version, the action groups and the equipment it was measured
+    with: anything else makes it stale. The workbench, stage, status and export all read this."""
     data = data if data is not None else (patch_data(design) or {})
     report = read_json(folder(design) / "report.json", {}) or {}
     native = out_dir(design, data) / "native_frames" if data else None
@@ -1541,14 +1626,20 @@ def current_state(design, data=None):
         return {name: "unchecked" for name in plans.clips(design)}
     motion, _ = _kit()
     rules_version = motion.load_rules()["version"]
-    same_clips = report.get("clips_sha") == clips_sha(design)
-    groups = {g["action"]: g for g in report.get("groups", [])}
+    clips = clips_sha(design)
+    equipment = (data.get("weapon") or {}).get("kind")
+    groups = {g["action"]: _legacy_group(g, report) for g in report.get("groups", [])}
+    shas = {}
     for name, slots in plans.clips(design).items():
         g = groups.get(name)
         if not g or g.get("state") not in ("pass", "flag", "no_data"):
             out[name] = "unchecked"
-        elif not same_clips or report.get("rules_version") != rules_version or \
-                any(_sha(native / f"{s:04d}.png") != (g.get("frames_sha") or {}).get(str(s)) for s in slots):
+            continue
+        recorded = g.get("frames_sha") or {}
+        for s in slots:
+            if s not in shas:
+                shas[s] = plans.frame_sha(design, data, s)
+        if not _group_current(g, rules_version, clips, equipment) or any(shas[s] != recorded.get(str(s)) for s in slots):
             out[name] = "stale"
         else:
             out[name] = g["state"]
@@ -1556,7 +1647,8 @@ def current_state(design, data=None):
 
 
 def review(pid, finding, verdict, note):
-    """The agent looked at the evidence of one finding: ok (the measurement was misleading) or redraw. Bound to the pixels."""
+    """The agent looked at the evidence of one finding: ok (the measurement was misleading) or redraw. Bound to the pixels the
+    finding measured (as the report recorded them), never to whatever the files are now."""
     row, design, data = _design(pid)
     if verdict not in ("ok", "redraw"):
         raise UserError("--verdict 只能是 ok（看过，没问题）或 redraw（要重画）。")
@@ -1570,12 +1662,14 @@ def review(pid, finding, verdict, note):
     if hit:
         group = next(g for g in report["groups"] if any(f["id"] == finding for f in g.get("findings", [])))
         shas = group.get("frames_sha", {})
-    else:
-        native = out_dir(design, data) / "native_frames"
-        shas = {str(fr - 1): _sha(native / f"{fr - 1:04d}.png") for fr in ident["frames"]}
-    reviews = _reviews(design)
-    reviews[finding] = dict(verdict=verdict, note=note.strip(), t=now(), frames_sha=shas)
-    write_json(folder(design) / "reviews.json", reviews)
+    elif ident.get("frames_sha"):
+        shas = ident["frames_sha"]
+    else:  # a report from before identity findings kept their pixels: nothing to bind to but the measured frames' range
+        raise UserError(f"{finding} 来自旧版报告，没有记下测量时的画面。先重新运行 dnfmodel motion {row['id']}，再按新报告复核。")
+    target = folder(design) / "reviews.json"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    plans.update_json(target, lambda reviews: reviews.__setitem__(
+        finding, dict(verdict=verdict, note=note.strip(), t=now(), frames_sha=shas)))
     return dict(project=row["id"], finding=finding, verdict=verdict)
 
 
@@ -1583,7 +1677,7 @@ def set_points(pid, text):
     """Key points the agent read off new frames, world coordinates: '9:head=250,283;feet=232,385|257,380' (one frame per
     --points; several with ' / '). Used instead of the picture estimates, marked as the agent's."""
     row, design, data = _design(pid)
-    points = read_json(folder(design) / "points.json", {}) or {}
+    given = {}
     for part in str(text).split("/"):
         part = part.strip()
         if not part:
@@ -1595,11 +1689,11 @@ def set_points(pid, text):
                 key, value = item.split("=", 1)
                 pts = [[float(v) for v in xy.split(",")] for xy in value.split("|")]
                 entry[key.strip()] = pts[0] if key.strip() == "head" else pts
-            points[str(int(slot))] = entry
+            given[str(int(slot))] = entry
         except ValueError:
             raise UserError(f"看不懂“{part}”。格式：文件序号:head=x,y;feet=x,y|x,y，多帧用 / 隔开。") from None
     folder(design).mkdir(parents=True, exist_ok=True)
-    write_json(folder(design) / "points.json", points)
+    points = plans.update_json(folder(design) / "points.json", lambda saved: saved.update(given))
     return dict(project=row["id"], points=points)
 
 
@@ -1652,7 +1746,8 @@ def as_text(report):
     lines = [f"动作检查（{report['project']}，原版来自{'客户端图层' if report['original']['source'] == 'layers' else '参考合成图（没有客户端，置信度低）'}）"]
     s = report["summary"]
     lines.append(f"通过 {len(s['passed'])} 组，有发现 {len(s['flagged'])} 组（其中要处理的问题 {report.get('problems', 0)} 条、"
-                 f"高优先级 {report.get('high', 0)} 条，其余是待看图确认的线索），缺数据 {len(s['no_data'])} 组，未画完 {len(s['not_drawn'])} 组。")
+                 f"高优先级 {report.get('high', 0)} 条，其余是待看图确认的线索），缺数据 {len(s['no_data'])} 组，未画完 {len(s['not_drawn'])} 组"
+                 + (f"，按旧规则或旧分段量的 {len(s['stale'])} 组要重查（{'、'.join(s['stale'][:6])}）" if s.get("stale") else "") + "。")
     ident = report.get("identity") or {}
     every = [(g["action"], f) for g in report["groups"] for f in g.get("findings", [])] + [(f["action"], f) for f in ident.get("findings", [])]
     order = {"high": 0, "normal": 1, "low": 2}
@@ -1671,6 +1766,8 @@ def as_text(report):
                      f"  实际：{f['actual']}\n  建议：{f['suggestion']}" + (f"\n  看：{f['evidence']}" if f.get("evidence") else "")
                      + ("".join(f"\n  拼图（{k}）：{v}" for k, v in boards.items())) + f"\n  id：{f['id']}")
     if ident.get("sample"):
-        lines.append(f"人物一致性参照：{ident['sample'].get('note')}（第 {'、'.join(map(str, ident['sample'].get('slots', [])[:12]))} 帧）")
+        sample = ident["sample"].get("slots") or []
+        lines.append(f"人物一致性参照：{ident['sample'].get('note')}"
+                     + (f"（第 {'、'.join(map(str, sample[:12]))} 帧）" if sample else "（没有参照帧，人物一致性没法查）"))
     lines.append(report["note"])
     return "\n".join(lines)

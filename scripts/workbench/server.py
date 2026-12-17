@@ -9,6 +9,7 @@ Bound to 127.0.0.1 only. Never writes to the game folder.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import mimetypes
@@ -145,7 +146,8 @@ def design_state(ident, refresh=False):
     return dict(assets=listing, issues=state["issues"], units=state["units"])
 
 
-def post_event(ident, payload, index=None):
+def _prepare_event(ident, payload, index=None):
+    """A page's issue event, validated and with the pixels the player was looking at, not yet numbered or written."""
     index = unit_index(ident) if index is None else index
     event = issues.validate(payload, index, by="user")
     if event["op"] in ("reopen", "verify", "withdraw", "note") and not any(i["issue"] == event["issue"] for i in issues.replay(ident)["issues"]):
@@ -160,10 +162,18 @@ def post_event(ident, payload, index=None):
             event["frames_sha"] = player.frame_shas(ident, marked)
         except Exception:  # noqa: BLE001 - an old runtime without player.py still records the issue
             pass
+    return event
+
+
+def _write_event(ident, event):
     with issues.LOCK:
         if event["op"] == "open":
             event["issue"] = issues.next_issue(ident)
         return issues.append(ident, event)
+
+
+def post_event(ident, payload, index=None):
+    return _write_event(ident, _prepare_event(ident, payload, index))
 
 
 def player_overview(ident):
@@ -173,34 +183,80 @@ def player_overview(ident):
     return player.overview(ident)
 
 
+REPEAT_SECONDS = 120  # the same "这里需要修改" draft sent again within this time is a retry, not a second issue
+
+
+def _draft_sha(event):
+    keep = {k: event.get(k) for k in ("asset", "unit", "frames", "marks", "note", "context")}
+    return hashlib.sha1(json.dumps(keep, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+
+def _recent(stamp, seconds):
+    import datetime
+    try:
+        when = datetime.datetime.fromisoformat(str(stamp))
+    except ValueError:
+        return False
+    now = datetime.datetime.now(when.tzinfo) if when.tzinfo else datetime.datetime.now()
+    return abs((now - when).total_seconds()) <= seconds
+
+
+def _issue_event(ident, number):
+    return next((e for e in issues.read_events(ident) if e.get("op") == "open" and e.get("issue") == number), None)
+
+
 def post_decision(ident, payload):
     """A plain-view button: optionally an issue first (\"这里需要修改\"), the review verdict a repair button implies, then the
-    decision itself. Nothing here starts any drawing; the agent reads the decision."""
+    decision itself. Everything is checked before anything is written, so a refused button changes nothing; a retry with the
+    same key (or the same issue draft right away) returns the first result instead of a second issue. Nothing here starts
+    any drawing; the agent reads the decision."""
     import player
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", ident) or not (DESIGN / ident / "patch.json").exists():
         raise KeyError(ident)
     button = payload.get("button")
     if button not in player.BUTTONS:
         raise ValueError(f"unknown button {button!r}")
-    index = unit_index(ident) if payload.get("unit") is not None or payload.get("issue_draft") else None
-    extra, issue_event = {}, None
     draft = payload.get("issue_draft")
-    if draft is not None:
-        if button not in ("pilot_change", "full_change") or not isinstance(draft, dict):
-            raise ValueError("an issue goes with a change button")
-        issue_event = post_event(ident, dict(draft, op="open", context=payload.get("context")), index)
-        payload = dict(payload, issue=issue_event["issue"])
-    if button in ("repair_accept", "repair_more") and isinstance(payload.get("issue"), int) and draft is None:
-        known = {i["issue"]: i for i in issues.replay(ident)["issues"]}
-        item = known.get(payload["issue"])
-        if item is None:
-            raise ValueError("unknown issue")
-        op = "verify" if button == "repair_accept" else "reopen"
-        if item["status"] == "fixed" or (op == "reopen" and item["status"] == "verified"):
-            note = payload.get("note") or ("工作台：这次可以了" if op == "verify" else "工作台：继续调整")
-            issues.append(ident, dict(op=op, by="user", issue=item["issue"], note=note[:issues.NOTE_LIMIT]))
-            extra["issue_op"] = op
-    decision = player.record(ident, {k: v for k, v in payload.items() if k != "issue_draft"}, index, extra)
+    if draft is not None and (button not in ("pilot_change", "full_change") or not isinstance(draft, dict)):
+        raise ValueError("an issue goes with a change button")
+    index = unit_index(ident) if payload.get("unit") is not None or draft is not None else None
+    with issues.LOCK, player._log_lock(ident):  # noqa: SLF001 - one decision at a time, across threads and processes
+        key = payload.get("key")
+        prior = player.find_key(ident, key) if isinstance(key, str) else None
+        if prior is None and draft is not None:
+            # 1. check everything first
+            issue_event = _prepare_event(ident, dict(draft, op="open", context=payload.get("context")), index)
+            digest = _draft_sha(issue_event)
+            prior = next((d for d in reversed(player.read_log(ident)) if d.get("op") == "decide" and d.get("draft_sha") == digest
+                          and _recent(d.get("t"), REPEAT_SECONDS)), None)
+        else:
+            issue_event, digest = None, None
+        if prior is not None:
+            opened = _issue_event(ident, prior.get("issue")) if prior.get("draft_sha") else None
+            return dict(decision=prior, issue=opened, repeated=True, message="已记录你的决定，等待 Agent 读取。")
+        verdict, extra = None, {}
+        if button in ("repair_accept", "repair_more") and isinstance(payload.get("issue"), int) and draft is None:
+            known = {i["issue"]: i for i in issues.replay(ident)["issues"]}
+            item = known.get(payload["issue"])
+            if item is None:
+                raise ValueError("unknown issue")
+            op = "verify" if button == "repair_accept" else "reopen"
+            if item["status"] == "fixed" or (op == "reopen" and item["status"] == "verified"):
+                note = payload.get("note") or ("工作台：这次可以了" if op == "verify" else "工作台：继续调整")
+                verdict = issues.validate(dict(op=op, issue=item["issue"], note=note), index or {}, by="user")
+                extra["issue_op"] = op
+        if digest:
+            extra["draft_sha"] = digest
+        clean = {k: v for k, v in payload.items() if k not in ("issue_draft", "issue")} if draft is not None else \
+            {k: v for k, v in payload.items() if k != "issue_draft"}
+        decision = player.check(ident, clean, index, extra)
+        # 2. everything is valid: write the issue, the verdict, then the decision
+        if issue_event is not None:
+            issue_event = _write_event(ident, issue_event)
+            decision["issue"] = issue_event["issue"]
+        if verdict is not None:
+            issues.append(ident, verdict)
+        decision = player.append_decision(ident, decision)
     return dict(decision=decision, issue=issue_event, message="已记录你的决定，等待 Agent 读取。")
 
 

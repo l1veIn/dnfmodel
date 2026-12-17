@@ -232,10 +232,15 @@ no frames, no numbers, no text, no effects. Clean pixel-art friendly shapes with
 """
 
 
-def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pilot=None):
-    """Reference boards and the prompt for drawing these frames as one sheet."""
+def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pilot=None, context_actions=None):
+    """Reference boards and the prompt for drawing these frames as one sheet.
+
+    context_actions: the actions these explicit frames belong to (a stage batch: only the frames still missing), named in
+    the prompt and the record; the frames are exactly `slots`."""
     row, design, data = _design(pid)
     chosen, names = resolve_slots(design, data, actions, slots)
+    if context_actions:
+        names = list(context_actions)
     pilot = plans.pilot(design, data)
     is_pilot = not (actions or slots) or bool(record_pilot)
     if is_pilot and (record_pilot or not pilot["recorded"]):

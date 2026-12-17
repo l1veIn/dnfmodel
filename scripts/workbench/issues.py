@@ -31,9 +31,11 @@ STATUS_TEXT = {"open": "待修", "fixed": "已修待复核", "verified": "已复
 # Older issues have none of this and stay readable.
 CONTEXT_TEXT = {"mode": 20, "weapon": 60, "weapon_label": 60, "weapon_kind": 60, "equipment": 120, "view": 20, "backdrop": 20,
                 "stage": 20, "preview_signature": 40, "speed_text": 60, "hash": 600}
-CONTEXT_NUMBER = {"frame": int, "k": int, "zoom": float, "fps": float}
+CONTEXT_NUMBER = {"frame": int, "k": int, "zoom": float, "fps": float, "weapon_layers_total": int}
 CONTEXT_FLAG = ("grip_focus", "playing")
-CONTEXT_LIST = {"weapon_layers": 8}
+# weapon_layers: the preview composes up to 16 layers per weapon (character_preview.py, overlay_only); a longer list is cut
+# to that many with the full count kept, never refused (the player could not report the problem at all).
+CONTEXT_LIST = {"weapon_layers": 16}
 VIEW_TEXT = {"side": "并排", "overlay": "叠加", "new": "只看新版"}
 
 
@@ -67,9 +69,11 @@ def clean_context(context):
         value = context.get(key)
         if value is None:
             continue
-        if not isinstance(value, list) or len(value) > limit or not all(isinstance(v, str) and len(v) <= 60 for v in value):
+        if not isinstance(value, list) or len(value) > 200 or not all(isinstance(v, str) and len(v) <= 60 for v in value):
             raise ValueError(f"bad context {key}")
-        clean[key] = value
+        clean[key] = value[:limit]
+        if len(value) > limit:
+            clean[f"{key}_total"] = len(value)
     layers = context.get("layers")
     if layers is not None:
         if not isinstance(layers, dict) or len(layers) > 12:
@@ -114,8 +118,10 @@ def context_text(issue):
         return ""
     parts = []
     if ctx.get("weapon_label") or ctx.get("weapon"):
+        more = (ctx.get("weapon_layers_total") or 0) - len(ctx.get("weapon_layers") or [])
         parts.append(f"装备 {ctx.get('weapon_label') or ctx.get('weapon')}"
-                     + (f"（{'、'.join(ctx['weapon_layers'])}）" if ctx.get("weapon_layers") else ""))
+                     + (f"（{'、'.join(ctx['weapon_layers'])}" + (f"，另有 {more} 层未记录" if more > 0 else "") + "）"
+                        if ctx.get("weapon_layers") else ""))
     layers = ctx.get("layers") or {}
     if layers:
         names = {"weapon": "装备层", "front": "前景试验"}

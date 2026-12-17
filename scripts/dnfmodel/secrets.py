@@ -165,11 +165,31 @@ def paid_policy(design):
     cap = (answers.get("budget.cap_usd") or {}).get("value")
     spent = 0.0
     for row in read_jsonl(env.DESIGN / design / "costs.jsonl"):
-        try:
-            spent += float(row.get("usd") or row.get("estimate_usd") or 0)
-        except (TypeError, ValueError):
-            continue
+        spent += _row_spend(row)
     return dict(policy=policy, cap_usd=float(cap) if cap not in (None, "") else None, spent_usd=round(spent, 4))
+
+
+def _row_spend(row):
+    """What one logged call may have cost, counted on the safe side for the cap: a billed amount when the bill is known,
+    else the estimate once per attempt (a timed-out or failed request may still have been generated and charged, and every
+    retry is another request), for failed calls as well."""
+    try:
+        if row.get("usd") not in (None, ""):
+            return float(row["usd"])
+        each = row.get("estimate_usd")
+        if each in (None, ""):
+            each = row.get("estimate_usd_if_charged")
+        if each in (None, ""):
+            return 0.0
+        return float(each) * max(1, int(row.get("attempts") or 1))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+# How many requests the paid call that require_paid_ok just allowed may still make (with_retries stops before the next one
+# would take the logged spend past the cap). None: no cap to keep (no cap set, or a call without an estimate is limited to
+# one request by itself).
+_ATTEMPT_BUDGET = {"left": None}
 
 
 def require_paid_ok(design, project_id, provider, confirm_paid, estimate_usd=None, what="", confirm_no_estimate=False):
@@ -202,6 +222,13 @@ def require_paid_ok(design, project_id, provider, confirm_paid, estimate_usd=Non
                                 "没有费用估算，无法核对上限，所以没有调用。先按服务商价格估算，告诉玩家后加 --estimate-usd <美元> 再运行。"
                                 "确实无法估算、玩家明确同意这一次不估价也调用时，才加 --confirm-no-estimate。")
             state["note"] = f"玩家同意本次不估价调用（--confirm-no-estimate），未核对上限 {cap:g} 美元，以服务商账单为准。"
+            _ATTEMPT_BUDGET["left"] = 1  # no estimate: never retry a call the cap cannot be checked against
+        else:
+            # every request may be billed: only as many as fit under the cap (at least the one just checked)
+            _ATTEMPT_BUDGET["left"] = max(1, int((cap - spent) // estimate_usd + 1e-9)) if estimate_usd > 0 else None
+        state["attempt_budget"] = _ATTEMPT_BUDGET["left"]
+    else:
+        _ATTEMPT_BUDGET["left"] = None
     return state
 
 
@@ -268,6 +295,10 @@ def with_retries(call, service, policy, sleep=None):
     import time
     sleep = sleep or time.sleep
     total = policy["retries"] + 1
+    budget = _ATTEMPT_BUDGET["left"]
+    capped = budget is not None and budget < total
+    if capped:
+        total = budget
     for attempt in range(1, total + 1):
         try:
             return call(policy["timeout"]), attempt
@@ -276,7 +307,8 @@ def with_retries(call, service, policy, sleep=None):
                 wait = exc.retry_after if exc.retry_after is not None else policy["backoff"] * 2 ** (attempt - 1)
                 sleep(min(max(float(wait), 0.0), 30.0))
                 continue
-            tail = ("已经重试到上限" if exc.retryable else "这个错误重试也不会好，所以没有重试")
+            tail = ("为了不超过玩家设的付费上限，没有再重试（每次请求都可能计费）" if exc.retryable and capped else
+                    "已经重试到上限" if exc.retryable else "这个错误重试也不会好，所以没有重试")
             raise ServiceError(f"{service} 调用失败（共尝试 {attempt} 次，{tail}）：{exc}。没有生成文件，工程没有改动。"
                                "这次是否收费以服务商账单为准。可以稍后再试，或改用玩家自己的文件导入。",
                                retryable=exc.retryable, status=exc.status, attempts=attempt) from exc
@@ -284,8 +316,8 @@ def with_retries(call, service, policy, sleep=None):
 
 
 def record_cost(design, kind, provider, ok, estimate_usd=None, estimate_how=None, attempts=1, **extra):
-    """One line in design/<id>/costs.jsonl per paid call. Failed calls keep their estimate apart (not counted in the
-    spend total) because whether a failure is billed is only known from the provider's bill."""
+    """One line in design/<id>/costs.jsonl per paid call. Failed calls keep their estimate apart (estimate_usd_if_charged)
+    because whether a failure is billed is only known from the provider's bill; the cap still counts it, once per attempt."""
     row = dict(kind=kind, provider=provider, status="ok" if ok else "failed", attempts=attempts, estimate_only=True,
                note="以服务商账单为准", **{k: v for k, v in extra.items() if v is not None})
     if estimate_usd is not None:
@@ -304,4 +336,4 @@ def costs_summary(design):
     state = paid_policy(design)
     return dict(rows=rows, calls=len(ok), failed=len(failed), unestimated=len(unestimated),
                 estimated_usd=state["spent_usd"], policy=state["policy"], cap_usd=state["cap_usd"],
-                note="全部是调用前的估算，实际以服务商账单为准。失败的调用单独列出，不计入估算合计。")
+                note="全部是调用前的估算，实际以服务商账单为准。核对上限时按保守算法：失败和重试的请求也可能计费，每次请求都按估价计入。")

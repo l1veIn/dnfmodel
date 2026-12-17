@@ -6,9 +6,9 @@ Decisions are an append-only log, design/<id>/workbench/decisions.jsonl:
     {"op": "ack", "id": 3, "by": "agent", "note": "..."}                      written by the agent after acting on it
 A button never starts production by itself: the page says the decision was recorded and waits for the agent.
 
-    python scripts/workbench/player.py <design> decisions [--all] [--json]   decisions the agent has not acknowledged
-    python scripts/workbench/player.py <design> ack <n> "what was done"     mark one as read and handled
-    python scripts/workbench/player.py <design> overview                    what the plain view shows (JSON)
+    dnfmodel decisions <project> [--all] [--json]                       decisions the agent has not acknowledged
+    dnfmodel decisions <project> --ack <n> --note "what was done"       mark one as read and handled
+    python scripts/workbench/player.py <design> overview                 what the plain view shows (JSON, development only)
 """
 from __future__ import annotations
 
@@ -53,6 +53,7 @@ BUTTONS = {
 }
 TEXT_LIMIT = 200
 SHA_LIMIT = 400
+ACK_HINT = "处理后运行：dnfmodel decisions <工程ID> --ack <编号> --note \"做了什么\""
 
 
 def log_path(ident):
@@ -84,12 +85,16 @@ def frames_dir(ident, data=None):
 
 
 def frame_sha(ident, slot, data=None):
-    """The same fingerprint dnfmodel plan uses for approvals: sha1 of the frame PNG, first 16 hex digits."""
+    """The fingerprint dnfmodel plan uses for every record (plan.frame_sha: the frame file plus a workbench pixel edit)."""
     folder = frames_dir(ident, data)
     path = folder / f"{int(slot):04d}.png" if folder else None
     if not path or not path.is_file():
         return None
-    return hashlib.sha1(path.read_bytes()).hexdigest()[:16]
+    try:
+        from dnfmodel import plan
+    except ImportError:  # an old runtime without the plan module: the file alone
+        return hashlib.sha1(path.read_bytes()).hexdigest()[:16]
+    return plan.pixels_sha(path, ident, slot)
 
 
 def frame_shas(ident, slots, data=None):
@@ -133,10 +138,26 @@ def pending(ident):
     return decisions(ident, include_done=False)
 
 
+def _now():
+    import datetime
+    return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def _log_lock(ident):
+    """The decision log is numbered by reading it: one writer at a time across processes (dnfmodel plan.locked), and
+    across the server's threads (issues.LOCK)."""
+    import contextlib
+    try:
+        from dnfmodel import plan
+        return plan.locked(log_path(ident))
+    except ImportError:
+        return contextlib.nullcontext()
+
+
 def _append(ident, event):
     path = log_path(ident)
     path.parent.mkdir(parents=True, exist_ok=True)
-    event = {"t": time.strftime("%Y-%m-%d %H:%M:%S"), **event}
+    event = {"t": _now(), **event}
     with issues.LOCK:
         with path.open("a", encoding="utf-8", newline="\n") as stream:
             stream.write(json.dumps(event, ensure_ascii=False) + "\n")
@@ -153,9 +174,8 @@ def _text(value, limit=TEXT_LIMIT):
     return value
 
 
-def record(ident, payload, units=None, extra=None):
-    """Validate one button press from the page and append it. units: {(asset, unit): unit} from the worker, or None when
-    the decision names no unit. Returns the stored event."""
+def check(ident, payload, units=None, extra=None):
+    """Validate one button press from the page: the event to store (without its number), or ValueError. Writes nothing."""
     button = payload.get("button")
     if button not in BUTTONS:
         raise ValueError(f"unknown button {button!r}")
@@ -199,15 +219,44 @@ def record(ident, payload, units=None, extra=None):
     candidate = payload.get("candidate")
     if candidate is not None:
         event["candidate"] = _text(candidate, 120)
+    key = payload.get("key")
+    if key is not None:
+        if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_.:\-]{1,80}", key):
+            raise ValueError("bad key")
+        event["key"] = key
     event.update(extra or {})
-    with issues.LOCK:
+    return event
+
+
+def record(ident, payload, units=None, extra=None):
+    """Validate one button press from the page and append it. units: {(asset, unit): unit} from the worker, or None when
+    the decision names no unit. Returns the stored event."""
+    return append_decision(ident, check(ident, payload, units, extra))
+
+
+def append_decision(ident, event):
+    """Number and append a decision that check() accepted."""
+    with issues.LOCK, _log_lock(ident):
         event["id"] = max((d.get("id", 0) for d in read_log(ident) if d.get("op") == "decide"), default=0) + 1
         return _append(ident, event)
 
 
+def find_key(ident, key):
+    """The decision recorded with this idempotency key, or None."""
+    if not key:
+        return None
+    return next((d for d in reversed(read_log(ident)) if d.get("op") == "decide" and d.get("key") == key), None)
+
+
+class UnknownDecision(ValueError):
+    """No decision with this number in the log."""
+
+
 def ack(ident, number, note="", by="agent"):
-    if not any(d["id"] == number for d in decisions(ident)):
-        raise ValueError(f"no decision #{number}")
+    known = [d["id"] for d in decisions(ident)]
+    if number not in known:
+        raise UnknownDecision(f"没有工作台决定 #{number}。" + (f"现有：{'、'.join(f'#{n}' for n in known[-10:])}。" if known else
+                                                                 "工作台里还没有玩家的决定。"))
     return _append(ident, dict(op="ack", id=number, by=by, note=note))
 
 
@@ -278,7 +327,8 @@ def _sha16(path):
 
 
 def motion_checks(ident, data):
-    """design/<id>/motion/report.json, with groups whose frames changed since the measurement marked stale."""
+    """design/<id>/motion/report.json read the way dnfmodel reads it (motion.current_state): a group counts as passed or
+    flagged only on the frames, action groups and rules it was measured with; otherwise it is stale (to measure again)."""
     path = DESIGN / ident / "motion" / "report.json"
     if not path.is_file():
         return dict(state="missing", text="还没做动作测量。")
@@ -286,40 +336,57 @@ def motion_checks(ident, data):
         report = json.loads(path.read_text("utf-8-sig"))
     except (OSError, ValueError):
         return dict(state="broken", text="动作测量报告读不出来，需要 Agent 重新测量。")
-    folder = frames_dir(ident, data)
-    clips_same = report.get("clips_sha") in (None, _sha16(DESIGN / ident / "clips.json"))
-    stale = []
-    for g in report.get("groups", []):
-        shas = g.get("frames_sha") or {}
-        if folder and shas and any(_sha16(folder / f"{int(s):04d}.png") != v for s, v in shas.items()):
-            stale.append(g.get("action"))
-    s = report.get("summary") or {}
+    try:
+        from dnfmodel import motion, plan
+        states = motion.current_state(ident, data or None)
+        complete = set(plan.groups_complete(ident, data or None))
+    except Exception as exc:  # noqa: BLE001 - without the motion module nothing can be called checked
+        return dict(state="broken", text="动作测量状态读不出来，需要 Agent 重新测量。", detail=f"{type(exc).__name__}: {exc}"[:200])
+    current = {a for a, v in states.items() if v in ("pass", "flag", "no_data")}
     open_findings = [dict(id=f.get("id"), action=g.get("action"), severity=f.get("severity"), text=f.get("suggestion") or
                           f.get("check") or "", frames=f.get("frames"))
-                     for g in report.get("groups", []) for f in g.get("findings", []) if f.get("status") == "open"]
-    return dict(state="ok", t=report.get("t"), checked=s.get("checked", 0), flagged=s.get("flagged", []),
-                passed=[a for a in s.get("passed", []) if a not in stale], no_data=s.get("no_data", []),
-                not_drawn=s.get("not_drawn", []), stale=stale if clips_same else [g.get("action") for g in report.get("groups", [])],
-                clips_changed=not clips_same, open=report.get("open", 0), problems=report.get("problems", 0),
+                     for g in report.get("groups", []) if g.get("action") in current
+                     for f in g.get("findings", []) if f.get("status") == "open"]
+    ident_open = [f for f in (report.get("identity") or {}).get("findings", []) if f.get("status") == "open"
+                  and f.get("action") in current | {"人物一致性"}]
+    clips_same = report.get("clips_sha") in (None, _sha16(DESIGN / ident / "clips.json"))
+    return dict(state="ok", t=report.get("t"), checked=len(current),
+                flagged=[a for a, v in states.items() if v == "flag"], passed=[a for a, v in states.items() if v == "pass"],
+                no_data=[a for a, v in states.items() if v == "no_data"],
+                not_drawn=[a for a, v in states.items() if v == "unchecked" and a not in complete],
+                unchecked=[a for a, v in states.items() if v == "unchecked" and a in complete],
+                stale=[a for a, v in states.items() if v == "stale"], clips_changed=not clips_same,
+                open=len(open_findings) + len(ident_open),
+                problems=sum(f.get("severity") == "problem" for f in open_findings + ident_open),
                 findings=open_findings[:20], note=report.get("note", ""))
 
 
 def grip_checks(ident, data):
+    """Grip check reports; stale when the frames they measured changed since (by fingerprint, as dnfmodel status reads them:
+    a restore brings back old files with old times, so file times alone are not trusted)."""
     out_folder = frames_dir(ident, data)
     out_folder = out_folder.parent if out_folder else None
     rows = []
     newest = 0
     if out_folder and (out_folder / "native_frames").is_dir():
         newest = max((p.stat().st_mtime for p in (out_folder / "native_frames").glob("[0-9][0-9][0-9][0-9].png")), default=0)
+    try:
+        from dnfmodel import status
+        known = {r["weapon"]: r for r in status._grip(out_folder, ident, data or None)} if out_folder else {}  # noqa: SLF001
+    except Exception:  # noqa: BLE001 - an old runtime: fall back to file times
+        known = None
     for path in sorted((out_folder / "qa" / "grip").glob("*/report.json")) if out_folder else []:
         try:
             r = json.loads(path.read_text("utf-8-sig"))
         except (OSError, ValueError):
             rows.append(dict(weapon=path.parent.name, broken=True))
             continue
+        info = (known or {}).get(path.parent.name)
+        stale = bool(info["stale"]) if info is not None else path.stat().st_mtime < newest
         rows.append(dict(weapon=path.parent.name, frames=r.get("frames"), total=r.get("total"),
                          flagged=len(r.get("flagged") or []), manual=len(r.get("manual") or []),
-                         missing=len(r.get("missing") or []), stale=path.stat().st_mtime < newest,
+                         missing=len(r.get("missing") or []), stale=stale,
+                         stale_frames=(info or {}).get("stale", [])[:40],
                          t=time.strftime("%Y-%m-%d %H:%M", time.localtime(path.stat().st_mtime))))
     return dict(state="ok" if rows else "missing", reports=rows,
                 text="" if rows else "还没做握点检查。",
@@ -472,7 +539,7 @@ def as_text(rows):
                      + (f"，附言：{d['note']}" if d.get("note") else "")
                      + (f"，问题单 #{d['issue']}" if d.get("issue") else "") + (f"，返修 {d['repair']}" if d.get("repair") else ""))
         lines.append(f"    → {d.get('agent_hint', '')}")
-    lines.append("处理后运行：python scripts/workbench/player.py <工程> ack <编号> \"做了什么\"")
+    lines.append(ACK_HINT)
     return "\n".join(lines)
 
 

@@ -35,6 +35,7 @@ collected for the player to look at once. More tries, paid services or a larger 
 """
 from __future__ import annotations
 
+import hashlib
 import re
 import shutil
 import statistics
@@ -60,6 +61,9 @@ PHASE_TEXT = {
     "final": "全部画完并自查过，等玩家看全套",
     "done": "已导出最新版本",
 }
+NO_CLIPS_TEXT = "没有动作分段，无法检查"
+NO_CLIPS = ("这个工程没有动作分段（design/<工程>/clips.json），程序没法按动作分组检查，也不能算“画完并自查过”。"
+            "先看原版总图整理 clips.json（每个原始帧位恰好出现一次），再跑动作检查和握点检查。")
 FAMILY_TEXT = {"battle_idle": "战斗待机", "walk": "走路", "jump": "普通跳跃"}
 
 
@@ -89,16 +93,17 @@ def save(design, record):
 def _save_observations(design, record):
     """Save what a read (summary, restore) learned - grip observations and the pose cache - into the record as it is on
     disk now, so a summary running beside a command that records something never writes back an older record."""
-    fresh = load(design)
-    grip = fresh.setdefault("grip", {})
-    for slot, rows in (record.get("grip") or {}).items():
-        have = grip.setdefault(slot, [])
-        known = {(o["sha"], o["weapon"], o["report_mtime"]) for o in have}
-        have[:0] = [o for o in rows if (o["sha"], o["weapon"], o["report_mtime"]) not in known]
-        del have[HISTORY * 2:]
-    if record.get("poses"):
-        fresh["poses"] = record["poses"]
-    save(design, fresh)
+    with plans.locked(path_of(design)):
+        fresh = load(design)
+        grip = fresh.setdefault("grip", {})
+        for slot, rows in (record.get("grip") or {}).items():
+            have = grip.setdefault(slot, [])
+            known = {(o["sha"], o["weapon"], o["report_mtime"]) for o in have}
+            have[:0] = [o for o in rows if (o["sha"], o["weapon"], o["report_mtime"]) not in known]
+            del have[HISTORY * 2:]
+        if record.get("poses"):
+            fresh["poses"] = record["poses"]
+        save(design, fresh)
 
 
 # ---------------------------------------------------------------- what the project has
@@ -259,16 +264,19 @@ def _motion_findings(report, name, reviews=None, shas=None):
         f = dict(f)
         r = (reviews or {}).get(f.get("id"))
         frames = [fr - 1 for fr in range(min(f.get("frames") or [0]), max(f.get("frames") or [0]) + 1)]
-        if r and frames and all((shas or {}).get(s) == (r.get("frames_sha") or {}).get(str(s)) for s in frames
-                                if (shas or {}).get(s)):
+        bound = (r or {}).get("frames_sha") or {}
+        # every frame the review was bound to (the group, or for consistency findings every measured frame) as it is now
+        keys = {str(s) for s in frames} | set(bound)
+        if r and frames and all((shas or {}).get(int(k)) == bound.get(k) for k in keys if (shas or {}).get(int(k))):
             f["status"] = {"ok": "agent_ok", "redraw": "agent_redraw"}.get(r.get("verdict"), f.get("status"))
         out.append(f)
     return out
 
 
 def _grip_looked(design, data, slot, review):
+    """Someone looked at this frame's hold on the current pixels (a covered hand counts as looked at, not as passed)."""
     st = plans.grip_state(design, data, slot, review)
-    return bool(st) and st["state"] in ("looked", "anchored")
+    return bool(st) and st["state"] in ("looked", "anchored", "hidden")
 
 
 # ---------------------------------------------------------------- poses of the original (for batching)
@@ -355,7 +363,7 @@ def _phase_groups(design, data, groups, families, pilot):
 
 
 def _group(design, data, name, slots, phase, ctx):
-    have, shas, families, record, motion_state, report, review, reports, approvals, again, reviews, unverified_all = ctx
+    have, shas, families, record, motion_state, report, review, reports, approvals, again, reviews, unverified_all, hidden_all = ctx
     fam = families[name]
     got = [s for s in slots if s in have]
     g = dict(action=name, family=fam["family"], family_label=fam["label"], phase=phase, slots=list(slots),
@@ -375,6 +383,7 @@ def _group(design, data, name, slots, phase, ctx):
         g["player"] = dict(state="missing", text="玩家确认过的帧现在缺了，重画后再请玩家看")
     else:
         g["player"] = dict(state="none", text="玩家还没看过")
+    g["grip_hidden"] = [s + 1 for s in slots if s in hidden_all]
     if not complete:
         g["machine"] = dict(state="not_drawn", motion=None, grip=None, text="帧还没画齐")
         g["agent"] = dict(state="not_drawn", text="帧还没画齐", pending=[])
@@ -382,6 +391,8 @@ def _group(design, data, name, slots, phase, ctx):
         return g
     mstate = motion_state.get(name, "unchecked")
     gstate, gframes = _grip_group(design, data, slots, shas, record, reports)
+    if g["grip_hidden"] and gstate in ("pass", "manual", "n/a"):
+        gstate = "hidden"  # a covered hand: looked at, never a passed hold
     if mstate in ("unchecked", "stale") or gstate == "unchecked":
         todo = []
         if mstate in ("unchecked", "stale"):
@@ -393,6 +404,9 @@ def _group(design, data, name, slots, phase, ctx):
         machine = dict(state="flag", text="程序检查有发现，要看图")
     elif mstate == "no_data":
         machine = dict(state="no_data", text="缺原版数据，程序量不出来，要看图判断")
+    elif gstate == "hidden":
+        machine = dict(state="hidden", text=f"第 {_frames_text([f - 1 for f in g['grip_hidden']])} 帧的手被挡住，看不到握持："
+                                            "Agent 看过，但不算核对通过")
     else:
         machine = dict(state="pass", text="程序检查通过" + ("（有要人看的特殊握点帧）" if gstate == "manual" else ""))
     machine.update(motion=mstate, grip=gstate, grip_frames={k: [s + 1 for s in v] for k, v in gframes.items()})
@@ -443,22 +457,39 @@ def _ctx(design, data, record, have, shas, families):
     out = out_dir(design, data)
     reports = bool(out) and any((out / "qa" / "grip").glob("*/report.json"))
     unverified_all = set(plans.unverified_grips(design, data))
+    hidden_all = set(plans.hidden_grips(design, data))
     return (have, shas, families, record, motion_state, report, plans.grip_review(design), reports, approvals, again, reviews,
-            unverified_all)
+            unverified_all, hidden_all)
+
+
+def frames_digest(design, data=None):
+    """One fingerprint of every drawn frame as exported (plan.frame_sha of each, workbench edits included): what an export
+    record names, so "exported the latest version" compares pixels, not file times (a restore keeps old file times)."""
+    data = data if data is not None else (patch_data(design) or {})
+    digest = hashlib.sha1()
+    for s in sorted(plans.drawn(design, data)):
+        digest.update(f"{s}:{plans.frame_sha(design, data, s)};".encode("ascii"))
+    return digest.hexdigest()[:20]
 
 
 def _exported_since(design, data, have):
-    rows = read_jsonl(env.DESIGN / design / "exports.jsonl")
+    """True when the last export was made from exactly the frames there are now."""
+    rows = [r for r in read_jsonl(env.DESIGN / design / "exports.jsonl") if r.get("op", "export") == "export"]
     if not rows:
         return False
+    last = rows[-1]
+    if last.get("frames_digest"):
+        return last["frames_digest"] == frames_digest(design, data)
+    # An export recorded before the digest: only file times are known, and they cannot be trusted after a restore.
     out = out_dir(design, data)
     newest = max(((out / "native_frames" / f"{s:04d}.png").stat().st_mtime for s in have), default=0)
     from datetime import datetime
     try:
-        last = max(datetime.fromisoformat(r["t"]).timestamp() for r in rows if r.get("t"))
+        when = datetime.fromisoformat(last["t"]).timestamp() if last.get("t") else 0
     except ValueError:
         return False
-    return last >= newest
+    restored = float(load(design).get("restored_at_epoch") or 0)
+    return bool(when) and when >= newest and restored < when
 
 
 def _compute(design, data, limit=3):
@@ -468,6 +499,14 @@ def _compute(design, data, limit=3):
     pilot = plans.pilot(design, data)
     sc = scope(design)
     p1a, p1b, p2, gaps = _phase_groups(design, data, groups, families, pilot)
+    # Without action groups nothing can be checked group by group: never "drawn and checked", whatever the frame count says.
+    no_clips = not groups
+    grouped = {s for v in groups.values() for s in v}
+    ungrouped = sorted(s for s in have if s not in grouped)
+    if no_clips:
+        gaps = [NO_CLIPS]
+    elif ungrouped:
+        gaps.append(f"第 {_frames_text(ungrouped)} 帧画了，但不在任何动作分段里：程序没检查过这些帧。先在 clips.json 里补上分段。")
     ctx = _ctx(design, data, record, have, shas, families)
     rows = [_group(design, data, a, groups[a], ph, ctx) for ph, names in (("phase1a", p1a), ("phase1b", p1b), ("phase2", p2))
             for a in names]
@@ -487,9 +526,11 @@ def _compute(design, data, limit=3):
         phase = "stopped"
     elif not legacy and (sc["after"] != "full" or sc["by"] != "player"):
         phase = "await_scope"
+    elif no_clips:
+        phase = "phase2"
     elif not all(by[a]["done"] for a in p1b):
         phase = "phase1b"
-    elif not all(by[a]["done"] for a in p2) or not full:
+    elif not all(by[a]["done"] for a in p2) or not full or ungrouped:
         phase = "phase2"
     elif _exported_since(design, data, have):
         phase = "done"
@@ -498,7 +539,7 @@ def _compute(design, data, limit=3):
     if dirty:
         _save_observations(design, record)
     return dict(record=record, groups=rows, by=by, p1a=p1a, p1b=p1b, p2=p2, gaps=gaps, pilot=pilot, scope=sc, legacy=legacy,
-                phase=phase, have=have, full=full, families=families, poses=poses)
+                phase=phase, have=have, full=full, families=families, poses=poses, no_clips=no_clips, ungrouped=ungrouped)
 
 
 def _pose_of(rows, poses, families):
@@ -626,7 +667,7 @@ def _waiting(design, c):
         out.append(dict(kind="reapprove", blocking=True, actions=again,
                         text=f"玩家确认过的{'、'.join(again)}画面变了，请玩家再看一遍。"))
     if c["phase"] == "phase1a" and pilot["slots"] and all(s in c["have"] for s in pilot["slots"]):
-        ready = all(by[a]["done"] for a in c["p1a"]) if c["p1a"] else True
+        ready = all(by[a]["done"] for a in c["p1a"]) if c["p1a"] else not c.get("no_clips")
         out.append(dict(kind="approve_pilot", blocking=True, actions=pilot["actions"], ready=ready,
                         text="请玩家在工作台看待机和跑步（左原版右新版，带装备），满意就确认。" if ready else
                         "小样画好了，Agent 自查完就请玩家在工作台看待机和跑步并确认。"))
@@ -685,6 +726,8 @@ def _next(c, waiting, batches):
     by = c["by"]
     if phase == "setup":
         return "先建立职业工程（dnfmodel new）。"
+    if c.get("no_clips"):
+        return NO_CLIPS
 
     def self_check(names):
         return _self_check(by, names)
@@ -732,7 +775,8 @@ def summary(design, data=None, limit=3):
     if not data:
         return dict(schema=SCHEMA, design=design, phase="setup", phase_text=PHASE_TEXT["setup"], groups=[], gaps=[],
                     waiting=[], next_batches=[], repairs=dict(open=[], escalated=[], resolved=[]), counts={}, legacy=False,
-                    scope=scope(design), phases={}, last_restore=None, next="先建立职业工程（dnfmodel new）。")
+                    scope=scope(design), phases={}, last_restore=None, next="先建立职业工程（dnfmodel new）。", no_clips=False,
+                    ungrouped=[], grip_hidden=[])
     c = _compute(design, data)
     batches = _batches(c, data, design, limit)
     waiting = _waiting(design, c)
@@ -744,7 +788,10 @@ def summary(design, data=None, limit=3):
                     drawn=sum(c["by"][a]["drawn"]["state"] == "complete" for a in names), total=len(names))
 
     events = [e for e in c["record"].get("events") or [] if e.get("op") == "restore"]
-    return dict(schema=SCHEMA, design=design, phase=c["phase"], phase_text=PHASE_TEXT[c["phase"]],
+    return dict(schema=SCHEMA, design=design, phase=c["phase"],
+                phase_text=NO_CLIPS_TEXT if c["no_clips"] else PHASE_TEXT[c["phase"]],
+                no_clips=c["no_clips"], ungrouped=[s + 1 for s in c["ungrouped"]],
+                grip_hidden=[dict(action=g["action"], frames=g["grip_hidden"]) for g in groups if g.get("grip_hidden")],
                 scope={k: v for k, v in c["scope"].items() if k != "brief"}, legacy=c["legacy"],
                 phases=dict(phase1a=phase_view(c["p1a"]), phase1b=phase_view(c["p1b"]), phase2=phase_view(c["p2"])),
                 groups=[{k: v for k, v in g.items() if k != "pose_rows"} for g in groups], gaps=c["gaps"], waiting=waiting,
@@ -754,7 +801,7 @@ def summary(design, data=None, limit=3):
                              resolved=[r["key"] for r in repairs if r.get("status") == "resolved"]),
                 last_restore=events[0] if events else None,
                 counts=dict(groups=len(groups), drawn=sum(g["drawn"]["state"] == "complete" for g in groups),
-                            machine=sum(g["machine"]["state"] in ("pass", "flag", "no_data") for g in groups),
+                            machine=sum(g["machine"]["state"] in ("pass", "flag", "no_data", "hidden") for g in groups),
                             agent=sum(g["agent"]["state"] == "ok" for g in groups),
                             player=sum(g["player"]["state"] == "approved" for g in groups)),
                 self_check=self_check_text(c), next=_next(c, waiting, batches))
@@ -774,28 +821,29 @@ def next_batches(design, data=None, limit=3):
 
 def mark_agent(design, actions, verdict, note, data=None):
     """The agent looked at whole groups (armed comparison, evidence pictures): ok or redraw. Bound to the pixels."""
-    if verdict not in ("ok", "redraw"):
-        raise UserError("只能记 ok 或 redraw。")
-    if not (note or "").strip():
-        raise UserError("要写一句看到了什么，例如 --note \"开关装备看了整组，手脚和循环都对\"。")
-    data = data if data is not None else (patch_data(design) or {})
-    groups = plans.clips(design)
-    have = plans.drawn(design, data)
-    record = load(design)
-    done = []
-    for name in actions:
-        if name not in groups:
-            raise UserError(f"没有动作“{name}”。可选：" + "、".join(groups))
-        missing = [s + 1 for s in groups[name] if s not in have]
-        if missing:
-            raise UserError(f"{name} 还缺第 {_frames_text([m - 1 for m in missing])} 帧，画齐后再看整组。")
-        entry = dict(verdict=verdict, note=note.strip(), t=now(), frames={str(s): plans.frame_sha(design, data, s) for s in groups[name]})
-        rows = record.setdefault("agent", {}).setdefault(name, [])
-        rows.insert(0, entry)
-        del rows[HISTORY:]
-        done.append(name)
-    save(design, record)
-    return done
+    with plans.locked(path_of(design)):
+        if verdict not in ("ok", "redraw"):
+            raise UserError("只能记 ok 或 redraw。")
+        if not (note or "").strip():
+            raise UserError("要写一句看到了什么，例如 --note \"开关装备看了整组，手脚和循环都对\"。")
+        data = data if data is not None else (patch_data(design) or {})
+        groups = plans.clips(design)
+        have = plans.drawn(design, data)
+        record = load(design)
+        done = []
+        for name in actions:
+            if name not in groups:
+                raise UserError(f"没有动作“{name}”。可选：" + "、".join(groups))
+            missing = [s + 1 for s in groups[name] if s not in have]
+            if missing:
+                raise UserError(f"{name} 还缺第 {_frames_text([m - 1 for m in missing])} 帧，画齐后再看整组。")
+            entry = dict(verdict=verdict, note=note.strip(), t=now(), frames={str(s): plans.frame_sha(design, data, s) for s in groups[name]})
+            rows = record.setdefault("agent", {}).setdefault(name, [])
+            rows.insert(0, entry)
+            del rows[HISTORY:]
+            done.append(name)
+        save(design, record)
+        return done
 
 
 # ---------------------------------------------------------------- automatic repairs
@@ -803,6 +851,42 @@ def mark_agent(design, actions, verdict, note, data=None):
 
 def _key(action, frames, check):
     return f"{action}|{','.join(str(f) for f in sorted(frames))}|{check}"
+
+
+# Words for the same check: one place is one count, however the agent spells the check.
+CHECK_WORDS = {
+    "grip": ("grip", "grips", "hold", "握持", "握点", "握", "握把", "拳头握", "持握", "grip_check", "握点检查"),
+    "support": ("support", "支撑", "着地", "着地与腾空"),
+    "feet_planted": ("feet_planted", "feet", "foot", "脚", "双脚站稳", "站稳", "落脚", "脚底", "滑步"),
+    "visual": ("visual", "look", "eye", "看图", "目测", "人看", "看审核图"),
+    "identity": ("identity", "一致性", "与小样一致", "人物一致性", "像不像"),
+    "continuity": ("continuity", "连贯", "连续", "相邻帧", "接缝"),
+}
+
+
+def normalize_check(check):
+    """One name per check: the motion check keys and their labels, the words above, else the text without case, spaces and
+    punctuation (so "Grip", "grip " and "握持" are one place, "x+y" and "x*y" stay two)."""
+    from .common import norm
+    text = norm(check)
+    if not text:
+        return ""
+    words = {norm(w): key for key, ws in CHECK_WORDS.items() for w in ws}
+    try:
+        from .motion import LABELS
+        words.update({norm(k): k for k in LABELS})
+        words.update({norm(v): k for k, v in LABELS.items()})
+    except ImportError:  # pragma: no cover - motion always ships with stage
+        pass
+    if text.startswith("repair:"):
+        return "repair:" + words.get(text[7:], text[7:])
+    return words.get(text, text)
+
+
+def _candidate_folder(design, key, action, frames_text, check):
+    """Each place keeps its candidates in its own folder: a readable name plus a hash of the exact key, never shared."""
+    safe = re.sub(r"[^\w\u4e00-\u9fff-]+", "_", f"{action}_{frames_text}_{check}")[:48].strip("_") or "place"
+    return candidates_dir(design) / f"{safe}_{hashlib.sha1(key.encode('utf-8')).hexdigest()[:8]}"
 
 
 def _repair_view(r):
@@ -830,111 +914,141 @@ def _parse_frames(text):
     return sorted(set(out))
 
 
-def record_attempt(design, action, frames, check, score, candidate=None, note="", fixed=False, data=None):
+def record_attempt(design, action, frames, check, score, candidate=None, note="", fixed=False, data=None, precheck=False,
+                   source=None, extra=None):
     """One automatic repair attempt at one place. Refuses a third automatic attempt (the player looks instead).
 
-    frames: player frame numbers (from 1). score: higher is better (the agent's measure, e.g. 0-1). candidate: the image
-    of this attempt, copied into design/<id>/stage_candidates/ so it is never lost."""
-    data = data if data is not None else (patch_data(design) or {})
-    groups = plans.clips(design)
-    if action not in groups:
-        raise UserError(f"没有动作“{action}”。可选：" + "、".join(groups))
-    frames = _parse_frames(frames) if not isinstance(frames, (list, tuple)) else sorted(set(int(f) for f in frames))
-    outside = [f for f in frames if f - 1 not in groups[action]]
-    if outside:
-        raise UserError(f"第 {outside} 帧不在{action}里（{action} 是第 {_frames_text(groups[action])} 帧）。")
-    if not (check or "").strip():
-        raise UserError("要写这次修的是哪项检查：--check grip / support / feet_planted / 看图 等。")
-    if score is None:
-        raise UserError("要给这次结果一个评分：--score（越高越好，例如 0–1）。")
-    record = load(design)
-    key = _key(action, frames, check.strip())
-    repairs = record.setdefault("repairs", {})
-    r = repairs.setdefault(key, dict(key=key, action=action, frames=frames, frames_text=_frames_text([f - 1 for f in frames]),
-                                     check=check.strip(), attempts=[], status="open", extra=0, t=now()))
-    limit = MAX_AUTO + int(r.get("extra", 0))
-    if r["status"] == "resolved":
-        raise UserError(f"这一处（{key}）已经修好了。要再改说明是新问题，换个 --check 写清楚。")
-    if len(r["attempts"]) >= limit:
-        r["status"] = "escalated"
+    frames: player frame numbers (from 1). check: what was repaired, normalised (normalize_check) so one place has one count.
+    score: higher is better (the agent's measure, e.g. 0-1). candidate: the image of this attempt, copied into
+    design/<id>/stage_candidates/<place>/ so it is never lost. precheck: only raise if another attempt is not allowed now
+    (dnfmodel repair asks before it makes a candidate). source/extra: who recorded it (repair apply/adopt) and their ids."""
+    with plans.locked(path_of(design)):
+        data = data if data is not None else (patch_data(design) or {})
+        groups = plans.clips(design)
+        if action not in groups:
+            raise UserError(f"没有动作“{action}”。可选：" + "、".join(groups))
+        frames = _parse_frames(frames) if not isinstance(frames, (list, tuple)) else sorted(set(int(f) for f in frames))
+        outside = [f for f in frames if f - 1 not in groups[action]]
+        if outside:
+            raise UserError(f"第 {outside} 帧不在{action}里（{action} 是第 {_frames_text(groups[action])} 帧）。")
+        if not (check or "").strip():
+            raise UserError("要写这次修的是哪项检查：--check grip / support / feet_planted / 看图 等。")
+        if score is None and not precheck:
+            raise UserError("要给这次结果一个评分：--score（越高越好，例如 0–1）。")
+        check = normalize_check(check)
+        record = load(design)
+        key = _key(action, frames, check)
+        repairs = record.setdefault("repairs", {})
+        r = repairs.get(key) or dict(key=key, action=action, frames=frames, frames_text=_frames_text([f - 1 for f in frames]),
+                                     check=check, attempts=[], status="open", extra=0, t=now())
+        limit = MAX_AUTO + int(r.get("extra", 0))
+        if r["status"] == "resolved":
+            raise UserError(f"这一处（{key}）已经修好了。要再改说明是新问题，换个 --check 写清楚。")
+        if len(r["attempts"]) >= limit:
+            r["status"] = "escalated"
+            repairs[key] = r
+            save(design, record)
+            best = _repair_view(r)["best"]
+            raise UserError(f"{action} 第 {r['frames_text']} 帧（{r['check']}）已经自动重试 {len(r['attempts'])} 次，不再自动重试。"
+                            f"保留了最好的一版（第 {best['n']} 次，评分 {best['score']}" + (f"，{best['candidate']}" if best.get('candidate') else "")
+                            + "），和其他没解决的地方一起给玩家看一次。玩家要求再试时用 dnfmodel stage <工程> --more-tries "
+                            f"\"{key}\" --note \"玩家原话\"。")
+        if precheck:
+            return dict(key=key, attempts=len(r["attempts"]), limit=limit)
+        repairs[key] = r
+        n = len(r["attempts"]) + 1
+        kept = None
+        if candidate:
+            src = Path(candidate)
+            if not src.is_file():
+                raise UserError(f"找不到候选图 {candidate}。")
+            dest = _candidate_folder(design, key, action, r["frames_text"], check) / f"attempt_{n}{src.suffix.lower()}"
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            k = 1
+            while dest.exists():  # never overwrite a kept candidate
+                k += 1
+                dest = dest.with_name(f"attempt_{n}_{k}{src.suffix.lower()}")
+            shutil.copy2(src, dest)
+            kept = env.rel(dest)
+        r["attempts"].append(dict(n=n, t=now(), score=float(score), candidate=kept, source=str(candidate) if candidate else None,
+                                  note=note or "", fixed=bool(fixed), by=source or "agent", **(extra or {})))
+        r["best"] = max(r["attempts"], key=lambda a: (a["score"], a["n"]))["n"]
+        if fixed:
+            r["status"] = "resolved"
+        elif len(r["attempts"]) >= limit:
+            r["status"] = "escalated"
         save(design, record)
-        best = _repair_view(r)["best"]
-        raise UserError(f"{action} 第 {r['frames_text']} 帧（{r['check']}）已经自动重试 {len(r['attempts'])} 次，不再自动重试。"
-                        f"保留了最好的一版（第 {best['n']} 次，评分 {best['score']}" + (f"，{best['candidate']}" if best.get('candidate') else "")
-                        + "），和其他没解决的地方一起给玩家看一次。玩家要求再试时用 --more-tries。")
-    n = len(r["attempts"]) + 1
-    kept = None
-    if candidate:
-        src = Path(candidate)
-        if not src.is_file():
-            raise UserError(f"找不到候选图 {candidate}。")
-        safe = re.sub(r"[^\w\u4e00-\u9fff-]+", "_", f"{action}_{r['frames_text']}_{r['check']}")[:60]
-        dest = candidates_dir(design) / safe / f"attempt_{n}{src.suffix.lower()}"
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
-        kept = env.rel(dest)
-    r["attempts"].append(dict(n=n, t=now(), score=float(score), candidate=kept, source=str(candidate) if candidate else None,
-                              note=note or "", fixed=bool(fixed)))
-    r["best"] = max(r["attempts"], key=lambda a: (a["score"], a["n"]))["n"]
-    if fixed:
-        r["status"] = "resolved"
-    elif len(r["attempts"]) >= limit:
-        r["status"] = "escalated"
-    save(design, record)
-    return _repair_view(r)
+        return _repair_view(r)
+
+
+def mark_attempt(design, key, match, **fields):
+    """Add fields (adopted=..., ...) to the attempt of a place whose extra fields match `match`; False when there is none."""
+    with plans.locked(path_of(design)):
+        record = load(design)
+        r = (record.get("repairs") or {}).get(key)
+        hit = next((a for a in (r or {}).get("attempts", []) if all(a.get(k) == v for k, v in match.items())), None)
+        if not hit:
+            return False
+        hit.update(fields)
+        save(design, record)
+        return True
 
 
 def resolve(design, key, note=""):
-    record = load(design)
-    r = (record.get("repairs") or {}).get(key)
-    if not r:
-        raise UserError(f"没有这一处：{key}。用 dnfmodel stage <工程> --json 看 repairs 里的 key。")
-    r.update(status="resolved", resolved=dict(t=now(), note=note))
-    save(design, record)
-    return _repair_view(r)
+    with plans.locked(path_of(design)):
+        record = load(design)
+        r = (record.get("repairs") or {}).get(key)
+        if not r:
+            raise UserError(f"没有这一处：{key}。用 dnfmodel stage <工程> --json 看 repairs 里的 key。")
+        r.update(status="resolved", resolved=dict(t=now(), note=note))
+        save(design, record)
+        return _repair_view(r)
 
 
 def more_tries(design, key, note):
     """The player asked for more attempts at one place: two more automatic tries."""
-    if not (note or "").strip():
-        raise UserError("要写下玩家的原话，例如 --note \"玩家说再试一次\"。")
-    record = load(design)
-    r = (record.get("repairs") or {}).get(key)
-    if not r:
-        raise UserError(f"没有这一处：{key}。")
-    r["extra"] = int(r.get("extra", 0)) + MAX_AUTO
-    r["status"] = "open"
-    r.setdefault("player_allowed", []).append(dict(t=now(), note=note.strip()))
-    save(design, record)
-    return _repair_view(r)
+    with plans.locked(path_of(design)):
+        if not (note or "").strip():
+            raise UserError("要写下玩家的原话，例如 --note \"玩家说再试一次\"。")
+        record = load(design)
+        r = (record.get("repairs") or {}).get(key)
+        if not r:
+            raise UserError(f"没有这一处：{key}。")
+        r["extra"] = int(r.get("extra", 0)) + MAX_AUTO
+        r["status"] = "open"
+        r.setdefault("player_allowed", []).append(dict(t=now(), note=note.strip()))
+        save(design, record)
+        return _repair_view(r)
 
 
 # ---------------------------------------------------------------- separate player decisions
 
 
 def ask(design, kind, note):
-    if kind not in ("paid", "auth", "scope"):
-        raise UserError("--ask 只能是 paid（收费服务）、auth（授权）或 scope（扩大范围）。")
-    if not (note or "").strip():
-        raise UserError("要写清楚问玩家什么，例如 --note \"跳跃要用收费模型重画，约 3 元\"。")
-    record = load(design)
-    rows = record.setdefault("requests", [])
-    q = dict(id=len(rows) + 1, kind=kind, note=note.strip(), t=now(), status="open")
-    rows.append(q)
-    save(design, record)
-    return q
+    with plans.locked(path_of(design)):
+        if kind not in ("paid", "auth", "scope"):
+            raise UserError("--ask 只能是 paid（收费服务）、auth（授权）或 scope（扩大范围）。")
+        if not (note or "").strip():
+            raise UserError("要写清楚问玩家什么，例如 --note \"跳跃要用收费模型重画，约 3 元\"。")
+        record = load(design)
+        rows = record.setdefault("requests", [])
+        q = dict(id=len(rows) + 1, kind=kind, note=note.strip(), t=now(), status="open")
+        rows.append(q)
+        save(design, record)
+        return q
 
 
 def answer(design, ident, note):
-    if not (note or "").strip():
-        raise UserError("要写下玩家的回答，例如 --note \"玩家同意\" 或 --note \"玩家不要\"。")
-    record = load(design)
-    q = next((q for q in record.get("requests") or [] if str(q["id"]) == str(ident)), None)
-    if not q:
-        raise UserError(f"没有第 {ident} 个问题。")
-    q.update(status="answered", answer=note.strip(), answered=now())
-    save(design, record)
-    return q
+    with plans.locked(path_of(design)):
+        if not (note or "").strip():
+            raise UserError("要写下玩家的回答，例如 --note \"玩家同意\" 或 --note \"玩家不要\"。")
+        record = load(design)
+        q = next((q for q in record.get("requests") or [] if str(q["id"]) == str(ident)), None)
+        if not q:
+            raise UserError(f"没有第 {ident} 个问题。")
+        q.update(status="answered", answer=note.strip(), answered=now())
+        save(design, record)
+        return q
 
 
 # ---------------------------------------------------------------- restore
@@ -954,35 +1068,36 @@ def before_restore(design):
 def after_restore(design, before, snapshot):
     """Called by history.restore after files changed: record which action groups changed. Records of other groups stay
     valid; the changed ones count again only if their pixels match a record. Returns dict(affected, text)."""
-    data = patch_data(design) or {}
-    record = load(design)
-    import time
-    record["restored_at_epoch"] = time.time()
-    affected, gone = [], []
-    if data:
-        have = plans.drawn(design, data)
-        after = {s: plans.frame_sha(design, data, s) for s in have}
-        changed = {s for s in set(before) | set(after) if before.get(s) != after.get(s)}
-        for name, slots in plans.clips(design).items():
-            if changed & set(slots):
-                (gone if any(s not in have for s in slots) else affected).append(name)
-    event = dict(op="restore", t=now(), snapshot=snapshot, changed=affected, missing=gone)
-    record.setdefault("events", []).insert(0, event)
-    del record["events"][20:]
-    save(design, record)
-    parts = []
-    if affected:
-        parts.append(f"画面变了的动作：{'、'.join(affected)}，这些要重新检查（和之前看过的画面一样的会自动认回）")
-    if gone:
-        parts.append(f"缺帧的动作：{'、'.join(gone)}，要重新画")
-    text = ("；".join(parts) + "。其他动作的检查和确认照旧有效。") if parts else ("动作帧没有变化，检查和确认照旧有效。" if data else "")
-    return dict(affected=affected, missing=gone, text=text)
+    with plans.locked(path_of(design)):
+        data = patch_data(design) or {}
+        record = load(design)
+        import time
+        record["restored_at_epoch"] = time.time()
+        affected, gone = [], []
+        if data:
+            have = plans.drawn(design, data)
+            after = {s: plans.frame_sha(design, data, s) for s in have}
+            changed = {s for s in set(before) | set(after) if before.get(s) != after.get(s)}
+            for name, slots in plans.clips(design).items():
+                if changed & set(slots):
+                    (gone if any(s not in have for s in slots) else affected).append(name)
+        event = dict(op="restore", t=now(), snapshot=snapshot, changed=affected, missing=gone)
+        record.setdefault("events", []).insert(0, event)
+        del record["events"][20:]
+        save(design, record)
+        parts = []
+        if affected:
+            parts.append(f"画面变了的动作：{'、'.join(affected)}，这些要重新检查（和之前看过的画面一样的会自动认回）")
+        if gone:
+            parts.append(f"缺帧的动作：{'、'.join(gone)}，要重新画")
+        text = ("；".join(parts) + "。其他动作的检查和确认照旧有效。") if parts else ("动作帧没有变化，检查和确认照旧有效。" if data else "")
+        return dict(affected=affected, missing=gone, text=text)
 
 
 # ---------------------------------------------------------------- text and command
 
 
-LEVEL = {"not_drawn": "未画齐", "pass": "通过", "flag": "有发现", "no_data": "缺数据", "waiting": "等程序检查",
+LEVEL = {"not_drawn": "未画齐", "pass": "通过", "flag": "有发现", "no_data": "缺数据", "waiting": "等程序检查", "hidden": "手被挡住",
          "ok": "看过", "redraw": "要重画", "approved": "已确认", "none": "—", "changed": "要再看", "missing": "缺帧",
          "asked_again": "要再看"}
 TODO_TEXT = {"machine": "待跑", "agent": "待看"}

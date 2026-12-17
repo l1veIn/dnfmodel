@@ -33,6 +33,36 @@ def _frames_state(design, data):
     return out, have, missing, newest
 
 
+def grip_report_stale(design, data, report_path=None):
+    """Player frame numbers the whole-equipment grip report (qa/grip/all/report.json) does not describe as they are now:
+    rows made on other pixels (plan.frame_sha, workbench edits included), frames it does not have, and - for old reports
+    without fingerprints - frames newer than the report. Every frame when there is no report. File times alone are never
+    trusted for reports that name their pixels: a restore brings back old files with old times."""
+    from . import plan as plans
+    out = out_dir(design, data)
+    path = Path(report_path) if report_path else out / "qa" / "grip" / "all" / "report.json"
+    have = sorted(plans.drawn(design, data))
+    if not path.is_file():
+        return [s + 1 for s in have]
+    try:
+        report = read_json(path)
+    except (OSError, ValueError, UserError):
+        return [s + 1 for s in have]
+    mtime = path.stat().st_mtime
+    rows = {r.get("slot"): r for r in report.get("rows", []) if r.get("slot") is not None}
+    stale = []
+    for s in have:
+        row = rows.get(s)
+        if row is None:  # drawn since the report (or the report counted it as missing)
+            stale.append(s + 1)
+        elif row.get("frame_sha"):
+            if row["frame_sha"] != plans.frame_sha(design, data, s):
+                stale.append(s + 1)
+        elif (out / "native_frames" / f"{s:04d}.png").stat().st_mtime > mtime:
+            stale.append(s + 1)
+    return stale
+
+
 def export(pid, label="", skip_grip=False, skip_build=False):
     row = project(pid)
     design = row.get("current") or row["designs"][0]
@@ -44,9 +74,12 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         raise UserError(f"还有 {len(missing)} 帧没画（工作台帧号 {missing[0] + 1} 起）。补齐后再导出，小样请在工作台查看。")
     notes = []
     grip = out / "qa" / "grip" / "all" / "report.json"
-    if not skip_grip and (not grip.exists() or grip.stat().st_mtime < newest):
+    if not skip_grip and grip_report_stale(design, data, grip):
         run_kit(design, "grip-check", "--weapon=all")
     report = read_json(grip, {}) if grip.exists() else {}
+    still = grip_report_stale(design, data, grip) if grip.exists() else []
+    if still and not skip_grip:
+        notes.append(f"握点检查报告和现在的第 {still[:12]} 帧对不上（检查后画面又变了），这部分结果不算数，导出后请重跑握点检查。")
     if report.get("flagged"):
         notes.append(f"握点检查有 {len(report['flagged'])} 帧待看（工作台帧号 {report['flagged'][:12]}）。导出不阻止，但请先确认是遮挡而不是脱手。")
     try:
@@ -74,15 +107,20 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     unchecked = plans.unverified_grips(design, data)
     if unchecked:
         notes.append(f"有 {len(unchecked)} 帧的握持没人核对过（工作台帧号 {[s + 1 for s in unchecked[:12]]}）。")
+    hidden = plans.hidden_grips(design, data)
     stage_view = stage_manifest(design, data)
+    notes += [n for n in stage_view.get("notes", []) if n not in notes]
     if stage_view.get("not_reviewed"):
         notes.append(f"有 {len(stage_view['not_reviewed'])} 组动作 Agent 还没看图复核（{'、'.join(stage_view['not_reviewed'][:8])}）。导出不阻止，先告诉玩家。")
     if stage_view.get("repairs_for_player"):
         notes.append(f"有 {len(stage_view['repairs_for_player'])} 处自动修了两次还不理想，留着最好的一版，请玩家看过再分享。")
     npk = out / f"{data['npk_stem']}_v{int(data['version']):02d}.NPK"
+    from . import stage as stages
+    digest = stages.frames_digest(design, data)
     if not skip_build:
-        if npk.exists() and npk.stat().st_mtime < newest:
-            notes.append(f"上次打包后有帧更新，已重新打包 {npk.name}。")
+        last = (read_jsonl(env.DESIGN / design / "exports.jsonl") or [{}])[-1]
+        if npk.exists() and last.get("frames_digest") != digest:
+            notes.append(f"上次导出后画面有变化，已重新打包 {npk.name}。")
         run_kit(design, "build")
     if not npk.exists():
         raise UserError(f"没有找到打包结果 {npk.name}。")
@@ -117,7 +155,8 @@ def export(pid, label="", skip_grip=False, skip_build=False):
                     frames=len(have), validation=dict(decoded_frames_match=validation.get("decoded_frames_match_rendered_pngs"),
                                                       game_runtime_validated=validation.get("game_runtime_validated", False)),
                     grip=dict(flagged=report.get("flagged", []), manual=len(report.get("manual", [])), missing=report.get("missing", [])),
-                    issues=dict(open=open_, fixed_awaiting_review=fixed), grip_unchecked=[s + 1 for s in unchecked], motion=msum,
+                    issues=dict(open=open_, fixed_awaiting_review=fixed), grip_unchecked=[s + 1 for s in unchecked],
+                    grip_hidden=[s + 1 for s in hidden], grip_report_stale=still, motion=msum, frames_digest=digest,
                     stage=stage_view,
                     notes=notes, contains_mock=mock, ingame_verified=False,
                     statement="离线打包和回读校验已通过。是否在游戏里正常显示需要玩家进游戏确认。")
@@ -132,26 +171,38 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         + "\n".join(notes) + ("\n" if notes else "")
         + ("注意：本版包含测试用的模拟素材，不要分享。\n" if mock else "")
         + "离线校验通过，游戏内效果请自己确认。\n", "utf-8", newline="\r\n")
-    append_jsonl(env.DESIGN / design / "exports.jsonl", dict(op="export", folder=env.rel(target), npk=npk.name, sha256=sha256(npk), label=label))
+    append_jsonl(env.DESIGN / design / "exports.jsonl", dict(op="export", folder=env.rel(target), npk=npk.name, sha256=sha256(npk), label=label,
+                                                            frames_digest=digest))
     return dict(folder=str(target), files=files, notes=notes, npk=npk.name, contains_mock=mock)
 
 
 def stage_manifest(design, data):
     """The production stage as the export records it: phase and, per level, which action groups are not there yet.
-    Uses the frames as they are now (after the motion review that export just ran)."""
+    Uses the frames as they are now (after the motion review that export just ran). notes: plain lines for the player."""
     try:
         from . import stage
+        from . import plan as plans
         s = stage.summary(design, data, limit=0)
+        hidden = [f for h in s.get("grip_hidden", []) for f in h["frames"]]
+        hidden += [s_ + 1 for s_ in plans.hidden_grips(design, data) if s_ + 1 not in hidden]
     except Exception as exc:  # noqa: BLE001 - the stage view must never stop an export
-        return dict(error=f"{type(exc).__name__}: {exc}")
+        return dict(error=f"{type(exc).__name__}: {exc}", notes=[])
     groups = s.get("groups", [])
-    return dict(phase=s["phase"], phase_text=s["phase_text"], counts=s.get("counts", {}),
+    notes = []
+    if s.get("no_clips"):
+        notes.append("这个工程没有动作分段（clips.json），程序没法按动作检查，所以没有任何一组算“自查过”。导出不阻止，但要告诉玩家这一点。")
+    if s.get("ungrouped"):
+        notes.append(f"第 {s['ungrouped'][:12]} 帧不在任何动作分段里，没被检查过。")
+    if hidden:
+        notes.append(f"有 {len(hidden)} 帧的手被挡住、看不到握持（Agent 看过，工作台帧号 {sorted(hidden)[:12]}）：不算核对通过，请玩家带武器看一眼。")
+    return dict(phase=s["phase"], phase_text=s["phase_text"], counts=s.get("counts", {}), no_clips=bool(s.get("no_clips")),
+                ungrouped=s.get("ungrouped", []), grip_hidden=sorted(hidden),
                 machine_not_passed=[g["action"] for g in groups if g["machine"]["state"] not in ("pass",)],
                 not_reviewed=[g["action"] for g in groups if g["agent"]["state"] != "ok"],
                 player_approved=[g["action"] for g in groups if g["player"]["state"] == "approved"],
                 player_to_look=[g["action"] for g in groups if g["player"]["state"] in ("changed", "asked_again", "missing")],
                 repairs_for_player=[r["key"] for r in s.get("repairs", {}).get("escalated", [])],
-                waiting=[w["text"] for w in s.get("waiting", [])], gaps=s.get("gaps", []))
+                waiting=[w["text"] for w in s.get("waiting", [])], gaps=s.get("gaps", []), notes=notes)
 
 
 def _scrub(text):

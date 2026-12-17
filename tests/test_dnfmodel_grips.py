@@ -107,7 +107,8 @@ class Hands(Base):
         self.assertNotIn(5, self.json_cli("status", "flowchar")["grip_unverified"], "looked at: not a missing check")
         c = self.json_cli("sheet", "check", "flowchar", "--slots", "4")
         f = c["frames"][0]
-        self.assertEqual((f["grip_review"], f["grip_hidden_hands"], f["grip_open_hands"]), ("looked", [2], None))
+        # review1 #12: a covered hand is its own state, "hidden" (looked at, never a passed hold), not "looked".
+        self.assertEqual((f["grip_review"], f["grip_hidden_hands"], f["grip_open_hands"]), ("hidden", [2], None))
         self.assertFalse([x for x in f["flags"] if "握点" in x], f["flags"])
         self.assertIn("被挡住", " ".join(f["notes"]), "said, not passed")
         self.assertIn("握点 1：导入时拳头按握点对齐", f["grip_hands"])

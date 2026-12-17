@@ -88,6 +88,16 @@ def detail(path, images, points, frame):
     board.save(path)
 
 
+def _fingerprint(frame_file, design, slot):
+    """The frame fingerprint every dnfmodel record binds to (plan.pixels_sha: the file plus the workbench pixel edit that
+    this check paints over it), so a report row names the pixels it measured."""
+    try:
+        from dnfmodel.plan import pixels_sha
+    except ImportError:  # a kit without the dnfmodel package: the file alone, as before
+        return hashlib.sha1(frame_file.read_bytes()).hexdigest()[:16]
+    return pixels_sha(frame_file, design, slot)
+
+
 def run(patch, choice=None):
     from .config import ROOT
     from . import source, hands, review_page
@@ -118,7 +128,7 @@ def run(patch, choice=None):
         points, origin = anchors(hint, lambda: hands.sprite_hands(i))
         frame_file = patch.out / "native_frames" / f"{i:04d}.png"
         row = dict(frame=i+1, slot=i, action=actions.get(i), origin=origin, points=points, equipment={},
-                   frame_sha=hashlib.sha1(frame_file.read_bytes()).hexdigest()[:16])
+                   frame_sha=_fingerprint(frame_file, patch.id, i))
         for kind in kinds:
             split = i in overlay.foreground and overlay.trial.get("default_enabled")
             left = overlay.compose(original, i, "native", kind)
