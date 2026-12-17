@@ -4,7 +4,8 @@
   patch.py init <id> <class> <equipment> <prefix> [--weapon=kind] [--stem=NPK_STEM]
   patch.py <id> composites                            source frames and contact sheet, then write clips.json
   patch.py <id> review-plan [--json]                  review priorities from clips.json, without rendering
-  patch.py <id> grip-check [--weapon=all|kind]        compare completed frames with the workbench overlay
+  patch.py <id> grip-check [--weapon=all|kind] [--frames=19,20|all]  compare completed frames with the workbench overlay;
+                                                      --frames also draws those player frames for every equipment (look/)
   patch.py <id> measure | master-refs | master-draw <name> | master-edit <name> <from> | small <names...> | proportion <master>
   patch.py <id> sheet-refs <sheet> | sheet-draw <sheet> [--version=N] | sheet-cut <sheet> [--version=N]
   patch.py <id> sheets-draw [--budget=dollars] | sheets-cut | resize | cost
@@ -199,7 +200,7 @@ def main():
     if action == "grip-check":
         from kit.config import P
         from kit.grip_check import run
-        return run(P, flags.get("weapon"))
+        return run(P, flags.get("weapon"), flags.get("frames"))
     if action == "review-plan":
         from kit.config import P
         from kit.motion import print_plan

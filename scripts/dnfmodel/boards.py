@@ -1,12 +1,14 @@
 """Review boards: one dense picture per question, so the agent judges a whole action in one look.
 
     dnfmodel boards <project> --clip 名字 [--kind faces|feet|hands|tracks|seam|near|diff|all] [--frames 19,20] [--before 快照]
+                    [--weapon 装备id|名字|all]
 
     faces   every face of the action side by side, cut where the original's face is (original above, new below; the first
             column is the confirmed sample's face when there is one)
     feet    the sole line of every frame drawn on one picture: original, new, and both together, with the ground line
     hands   each hand (grip point or class hand point) of every frame enlarged, original above new, with the weapon when the
-            game client is there to draw it
+            game client is there to draw it; --weapon draws the workbench's own equipment overlay instead (one hands board
+            per equipment with all), for every frame, warned or not
     tracks  line charts of head, torso, feet (and hands or arm reach) frame by frame, original dashed grey, new in colour
     seam    the last two and first two frames of a loop and what changes from the last back to the first
     near    the frames of a finding with their neighbours, original, new and what changed from the previous frame
@@ -283,8 +285,12 @@ def _hand_points(ctx, g, k):
     return [], None
 
 
-def _armed(ctx, slot, im):
-    """The frame with the original weapon over it (needs the game client); (image, True) or (image, False)."""
+def _armed(ctx, slot, im, which="new"):
+    """The frame with the original weapon over it (needs the game client); (image, True) or (image, False). With --weapon
+    the workbench overlay of that equipment (ctx.weapon_fn) draws it, the same composition the review page shows."""
+    fn = getattr(ctx, "weapon_fn", None)
+    if fn is not None and im is not None:
+        return fn(im, slot, "native" if which == "orig" else "new"), True
     if im is None or not (ctx.data.get("weapon") or {}).get("layers") or ctx.orig_info.get("source") != "layers":
         return im, False
     try:
@@ -309,7 +315,7 @@ def board_hands(ctx, g, frames=None):
                 for k, s in enumerate(slots):
                     pts = hands[k][0]
                     im = ctx.image(which, s)
-                    im, armed = _armed(ctx, s, im)
+                    im, armed = _armed(ctx, s, im, which)
                     armed_any |= armed
                     if hand < len(pts):
                         x, y = pts[hand]
@@ -322,7 +328,9 @@ def board_hands(ctx, g, frames=None):
                     row.append(t)
                 rows.append(row)
                 labels.append(f"{which} h{hand + 1}")
-        note = f"hand crops {2 * r}px x{zoom}; pink ring = original grip/hand point" + ("; weapon drawn" if armed_any else "; no weapon (no client)")
+        label = getattr(ctx, "weapon_kind", None)
+        note = f"hand crops {2 * r}px x{zoom}; pink ring = original grip/hand point" + (
+            f"; weapon {label} (workbench overlay)" if label and armed_any else "; weapon drawn" if armed_any else "; no weapon (no client)")
     else:
         for which in ("orig", "new"):
             row = []
@@ -530,8 +538,12 @@ def render(ctx, g, kind, frames=None, before=None):
         board, shown = board_diff(ctx, g, frames, before)
     else:
         board, shown = RENDER[kind](ctx, g, frames)
-    path = _save(board, ctx, g, kind, frames if kind in ("near", "faces", "diff") else None)
-    return dict(kind=kind, path=path, frames=shown, size=list(board.size))
+    path = _save(board, ctx, g, kind + (f"_{ctx.weapon_kind}" if kind == "hands" and getattr(ctx, "weapon_kind", None) else ""),
+                 frames if kind in ("near", "faces", "diff") else None)
+    out = dict(kind=kind, path=path, frames=shown, size=list(board.size))
+    if kind == "hands" and getattr(ctx, "weapon_kind", None):
+        out["weapon"] = ctx.weapon_kind
+    return out
 
 
 # ---------------------------------------------------------------- checklist and command
@@ -565,7 +577,8 @@ def checklist(pid, clip, made, findings):
     for b in made:
         if b.get("path"):
             what, how = CHECK[b["kind"]]
-            lines.append(f"- {b['kind']}：{b['path']}\n  看什么：{what}\n  怎么判断：{how}")
+            tag = f"（装备 {b['weapon']}）" if b.get("weapon") else ""
+            lines.append(f"- {b['kind']}{tag}：{b['path']}\n  看什么：{what}\n  怎么判断：{how}")
         else:
             lines.append(f"- {b['kind']}：没画出来（{b.get('why')}）")
     lines.append("判断后记录：")
@@ -584,7 +597,37 @@ def checklist(pid, clip, made, findings):
     return "\n".join(lines)
 
 
-def make(pid, clip, kind="all", frames=None, before=None):
+def _overlay(design):
+    """The workbench equipment overlay of a project (needs the game client), or None."""
+    import os
+    import sys
+    try:
+        os.environ["PATCH_ID"] = design
+        for p in (str(env.KIT_SCRIPTS), str(env.HERE)):
+            if p not in sys.path:
+                sys.path.insert(0, p)
+        from kit import source
+        from kit.config import P
+        from workbench.character_preview import load
+        return load(design, env.WORK, P, source)
+    except BaseException as exc:  # noqa: BLE001 - reported to the caller as "no overlay"
+        if isinstance(exc, KeyboardInterrupt):
+            raise
+        return None
+
+
+def weapon_kinds(overlay, wanted):
+    """Equipment ids for --weapon: an id, a label (or part of one), or all."""
+    if wanted == "all":
+        return list(overlay.weapons)
+    hit = [o["id"] for o in overlay.options if wanted in (o["id"], o["label"]) or wanted in o["label"]]
+    if not hit:
+        raise UserError(f"没有装备“{wanted}”。可选：" + "、".join(f"{o['label']}（{o['id']}）" for o in overlay.options) + "，或 all。")
+    return hit[:1]
+
+
+def make(pid, clip, kind="all", frames=None, before=None, weapon=None, overlay=None):
+    """overlay: the workbench equipment overlay to use with weapon (tests); loaded from the game client otherwise."""
     from .motion import Context
     ctx = Context(pid)
     if clip not in ctx.groups:
@@ -599,12 +642,25 @@ def make(pid, clip, kind="all", frames=None, before=None):
             kinds.remove("seam")
         if before is None and _snapshot_frames(ctx, None)[0] is None:
             kinds.remove("diff")
+    weapons = [None]
+    if weapon:
+        overlay = overlay or _overlay(ctx.design)
+        if overlay is None:
+            raise UserError("--weapon 要用游戏客户端里的装备图层叠到画上，这台电脑现在读不到客户端或这个工程没有工作台装备设置"
+                            "（先运行 打开补丁工作台.cmd --check）。不加 --weapon 仍可出不带装备的拼图。")
+        weapons = weapon_kinds(overlay, weapon)
+        if "hands" not in kinds:
+            kinds.append("hands")
     made = []
     for k in kinds:
-        try:
-            made.append(render(ctx, g, k, frames=frames if k in ("near", "diff") else None, before=before))
-        except UserError as exc:
-            made.append(dict(kind=k, path=None, why=str(exc)))
+        for w in (weapons if k == "hands" else [None]):
+            ctx.weapon_kind = w
+            ctx.weapon_fn = (lambda im, s, side, _w=w: overlay.compose(im, s, side, _w)) if w else None
+            try:
+                made.append(render(ctx, g, k, frames=frames if k in ("near", "diff") else None, before=before))
+            except UserError as exc:
+                made.append(dict(kind=k, path=None, why=str(exc), **({"weapon": w} if w else {})))
+    ctx.weapon_kind = ctx.weapon_fn = None
     report = read_json(__import__("dnfmodel.motion", fromlist=["folder"]).folder(ctx.design) / "report.json", {}) or {}
     found = [f for gr in report.get("groups", []) if gr["action"] == clip for f in gr.get("findings", [])]
     found += [f for f in (report.get("identity") or {}).get("findings", []) if f["action"] == clip]
@@ -632,7 +688,7 @@ def cmd_boards(a):
         frames = _frames_arg(a.frames)
     except ValueError:
         raise UserError("--frames 写玩家帧号，如 19 或 19,20 或 18-21。") from None
-    r = make(a.project, a.clip, a.kind, frames, a.before)
+    r = make(a.project, a.clip, a.kind, frames, a.before, weapon=a.weapon)
     emit(r, a.json, r["checklist"])
 
 
@@ -643,3 +699,5 @@ def register(add):
     sp.add_argument("--kind", default="all", help="faces、feet、hands、tracks、seam、near、diff 或 all（可用逗号连写）")
     sp.add_argument("--frames", help="near/diff：只看这些玩家帧号（及前后相邻），如 19 或 18-21")
     sp.add_argument("--before", help="diff：修改前的快照名或帧文件夹（默认最近的快照）")
+    sp.add_argument("--weapon", help="hands：叠上工作台的这件装备再放大双手（装备 id、名字或 all＝每件装备各出一张），每一帧都出，"
+                                     "不管 grip-check 有没有告警；要游戏客户端")

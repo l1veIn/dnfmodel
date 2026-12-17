@@ -347,6 +347,101 @@ class PoseMismatch(Blind):
         self.assertTrue(any("整批的轮廓和原版重合偏低" in n for n in r["notes"]), r["notes"])
 
 
+# ---------------------------------------------------------------- 5 and 6. grip pictures: numbering, every equipment, boards --weapon
+
+FAKE_OVERLAY = """
+from PIL import ImageDraw
+class FakeOverlay:
+    # Two equipments drawn as coloured bars at the right hand (x 262-272, y 318-328 of the synthetic figure).
+    default = "lance"
+    weapons = {"lance": dict(label="长枪", layers=["x"]), "club": dict(label="棍棒", layers=["y"])}
+    options = [dict(id="lance", label="长枪", layers=["x"]), dict(id="club", label="棍棒", layers=["y"])]
+    foreground, trial = set(), {}
+    colour = {"lance": (250, 220, 40, 255), "club": (40, 220, 250, 255)}
+    def compose(self, image, slot, side, kind=None):
+        kind = (kind or self.default).split(":")[0]
+        out = image.copy()
+        ImageDraw.Draw(out).rectangle((262, 318, 300, 326), fill=self.colour[kind])
+        return out
+"""
+
+
+class GripPictures(Blind):
+
+    def run_grip(self, frames=None):
+        """kit/grip_check.run on the synthetic project with the fake overlay; returns the report."""
+        path = self.design / "patch.json"
+        data = json.loads(path.read_text("utf-8"))
+        data.update(title="流程角色", body="skin/x", composite_order=["skin/x"], figure_layers=["skin/x"], cover_layers=[],
+                    standing_frames=[0, 3])
+        path.write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        code = FAKE_OVERLAY + f"""
+import os
+os.environ["PATCH_ID"] = "{PID}"
+import dnfmodel_env as env
+env.add_paths()
+sys.path.insert(0, str(env.KIT_SCRIPTS))
+import workbench.character_preview as cp
+cp.load = lambda *a, **k: FakeOverlay()
+from kit import hands
+hands.sprite_hands = lambda i: [(267.0, 322.0, None, "contact")]
+from kit.config import P
+from kit import grip_check
+grip_check.run(P, "all", {frames!r})
+"""
+        r = self.py(code, ok=False)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        report = self.native.parent / "qa" / "grip" / "all" / "report.json"
+        return json.loads(report.read_text("utf-8")), r.stdout
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=[0, 1, 2, 3, 17, 18, 19])
+
+    def test_pictures_are_named_by_player_frame_and_file(self):
+        sys.path.insert(0, str(ROOT / ".claude" / "skills" / "dnf-character-patch" / "scripts"))
+        from kit.grip_check import image_name
+        self.assertEqual(image_name(18, "lance"), "f018_file0017_lance.png")
+        report, out = self.run_grip()
+        self.assertIn("native_frames/0017.png", report["numbering"])
+        self.assertIn("第 18 帧", out)
+
+    def test_frames_option_draws_every_equipment_even_without_a_warning(self):
+        report, out = self.run_grip("18-19")
+        look = self.native.parent / "qa" / "grip" / "all" / "look"
+        names = sorted(p.name for p in look.glob("*.png"))
+        self.assertEqual(names, ["f018_file0017_club.png", "f018_file0017_lance.png", "f019_file0018_club.png", "f019_file0018_lance.png"])
+        self.assertEqual(report["look"], [18, 19])
+        self.assertEqual(report["frames"], 7, "the report still covers every drawn frame")
+        row = next(r for r in report["rows"] if r["frame"] == 18)
+        self.assertEqual(row["equipment"]["club"]["look"], "look/f018_file0017_club.png")
+        with Image.open(look / "f018_file0017_club.png") as im:
+            arr = np.asarray(im.convert("RGB"))
+        self.assertTrue(((arr[..., 0] < 80) & (arr[..., 1] > 200) & (arr[..., 2] > 230)).any(), "the club is drawn")
+
+    def test_boards_weapon_draws_each_equipment_over_every_frame(self):
+        code = FAKE_OVERLAY + f"""
+from dnfmodel import boards
+r = boards.make("{PID}", "待机", "hands", weapon="all", overlay=FakeOverlay())
+print(json.dumps(r, ensure_ascii=False))
+"""
+        r = self.py(code)
+        made = [b for b in r["boards"] if b["kind"] == "hands"]
+        self.assertEqual(sorted(b["weapon"] for b in made), ["club", "lance"])
+        for b in made:
+            self.assertIn(b["weapon"], b["path"])
+            self.assertEqual(b["frames"], [1, 2, 3, 4])
+        self.assertIn("装备 lance", r["checklist"])
+        one = self.py(code.replace('weapon="all"', 'weapon="棍棒"'))
+        self.assertEqual([b["weapon"] for b in one["boards"]], ["club"])
+
+    def test_boards_weapon_without_a_client_says_so(self):
+        r = self.run_cli("boards", PID, "--clip", "待机", "--weapon", "all", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("客户端", r.stdout + r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+
+
 # ---------------------------------------------------------------- 3. resume without a name, two look-alike projects
 
 
