@@ -296,7 +296,7 @@ def cmd_status(a):
     else:
         row, picked = resolve_project(None), None
     s = status.project_status(row)
-    if picked:
+    if picked and picked["by"] != "ID":   # an exact project ID is what the agent meant: nothing to report
         s["picked"], s["ambiguous"] = picked, picked["ambiguous"]
     text = status.as_text(s)
     if picked and picked["ambiguous"]:
@@ -375,7 +375,7 @@ def cmd_resume(a):
     else:
         row, picked = _named_pick(a.project)
     s = status.project_status(row)
-    if picked:
+    if picked and picked["by"] != "ID":
         s["picked"] = picked
         s["ambiguous"] = picked["ambiguous"]
     state = issues.replay(s["design"]) if (env.DESIGN / s["design"] / "patch.json").exists() else {"issues": []}
@@ -770,9 +770,9 @@ def cmd_history(a):
 def cmd_export(a):
     from . import export
     if a.list:
-        rows = export.exports(resolve_project(a.project)["id"])
-        return emit(rows, a.json, "\n".join(f"{r['t']} {r['npk']} {r['folder']}" for r in rows) or "还没有导出记录。")
-    r = export.export(resolve_project(a.project)["id"], a.label or "", a.skip_grip, a.skip_build)
+        rows = export.export_list(resolve_project(a.project)["id"])
+        return emit(rows, a.json, export.export_list_text(rows))
+    r = export.export(resolve_project(a.project)["id"], a.label or "", a.skip_grip, a.skip_build, a.allow_old_package)
     emit(r, a.json, f"已导出到 {r['folder']}\n" + "\n".join(r["notes"]))
 
 
@@ -1057,7 +1057,9 @@ def parser():
     sp.add_argument("project")
     sp.add_argument("--label")
     sp.add_argument("--skip-grip", action="store_true")
-    sp.add_argument("--skip-build", action="store_true")
+    sp.add_argument("--skip-build", action="store_true", help="不重新打包，用 output 里现有的 NPK（必须是现在的画面打的包）")
+    sp.add_argument("--allow-old-package", action="store_true",
+                    help="--skip-build 时，即使现有 NPK 不是现在的画面也导出（文件夹名带“旧画面”）。一般不要用")
     sp.add_argument("--list", action="store_true")
 
     sp = add("audio", cmd_audio, "配音和音效")

@@ -139,7 +139,8 @@ class SharedName(Review):
 
     def test_an_exact_id_is_not_ambiguous(self):
         r = self.json_cli("resume", "flowtwo")
-        self.assertEqual((r["id"], r["ambiguous"]), ("flowtwo", False))
+        self.assertEqual(r["id"], "flowtwo")
+        self.assertFalse(r.get("ambiguous"))
         self.assertNotIn("注意：有", self.run_cli("status", "flowtwo").stdout)
 
 
@@ -195,6 +196,89 @@ class EstimatedGrips(Review):
         self.assertIn("A magenta dot marks", prompt)
         self.assertIn("without a dot", prompt)
         self.assertEqual(r["targets_estimated"], [2, 3])
+
+
+# ---------------------------------------------------------------- M4. a package older than the frames
+
+EXPORT = """
+from dnfmodel import export, common
+def fake(design, *args, check=True):
+    if args and args[0] == "build":
+        npk = common.out_dir(design, common.patch_data(design)) / "A_flowchar_v01.NPK"
+        npk.write_bytes(b"package of the frames as they are now " + str(sorted(npk.parent.glob("native_frames/*.png"))[0].stat().st_mtime_ns).encode())
+        (npk.parent / "validation.json").write_text(json.dumps(dict(sha256=common.sha256(npk))), "utf-8")
+export.run_kit = fake
+try:
+    r = export.export("flowchar", skip_build={skip}, skip_grip=True, label={label!r}, allow_old={allow})
+    print(json.dumps(dict(ok=True, notes=r["notes"], folder=r["folder"]), ensure_ascii=False))
+except common.UserError as exc:
+    print(json.dumps(dict(ok=False, error=str(exc)), ensure_ascii=False))
+"""
+
+
+class OldPackage(Review):
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=range(20))
+
+    def export(self, skip=False, label="", allow=False):
+        return self.py(EXPORT.format(skip=skip, label=label, allow=allow))
+
+    def folders(self):
+        home = self.work / "exports" / PID
+        return sorted(p.name for p in home.iterdir() if p.is_dir()) if home.exists() else []
+
+    def npk_module(self):
+        return next(m for m in self.json_cli("status", PID)["modules"] if m["id"] == "npk_export")
+
+    def test_status_says_the_package_is_older_than_the_frames(self):
+        self.assertTrue(self.export()["ok"])
+        self.assertEqual(self.npk_module()["status"], "done")
+        paint(self.native / "0005.png")
+        m = self.npk_module()
+        self.assertNotEqual(m["status"], "done", m)
+        self.assertIn("改动之前", m["detail"])
+        self.assertIn("NPK", self.run_cli("status", PID).stdout)
+
+    def test_skip_build_with_changed_frames_is_refused_and_leaves_no_folder(self):
+        self.assertTrue(self.export(label="第一版")["ok"])
+        before = self.folders()
+        paint(self.native / "0005.png")
+        r = self.export(skip=True, label="改第6帧后")
+        self.assertFalse(r["ok"], r)
+        self.assertIn("--allow-old-package", r["error"])
+        self.assertEqual(self.folders(), before)
+
+    def test_skip_build_of_an_unknown_package_is_refused(self):
+        npk = self.native.parent / "A_flowchar_v01.NPK"
+        npk.write_bytes(b"built by patch.py build, outside export")
+        r = self.py("""
+            from dnfmodel import common
+            npk = common.out_dir('flowchar', common.patch_data('flowchar')) / 'A_flowchar_v01.NPK'
+            (npk.parent / 'validation.json').write_text(json.dumps(dict(sha256=common.sha256(npk))), 'utf-8')
+            print(1)
+        """)
+        r = self.export(skip=True)
+        self.assertFalse(r["ok"], r)
+        self.assertIn("--allow-old-package", r["error"])
+
+    def test_the_explicit_flag_exports_the_old_package_under_a_label_that_says_so(self):
+        self.assertTrue(self.export()["ok"])
+        paint(self.native / "0005.png")
+        r = self.export(skip=True, label="改第6帧后", allow=True)
+        self.assertTrue(r["ok"], r)
+        self.assertIn("旧画面", Path(r["folder"]).name)
+        self.assertTrue(any("改动之前" in n for n in r["notes"]))
+
+    def test_export_list_marks_exports_that_are_not_the_frames_now(self):
+        self.assertTrue(self.export(label="第一版")["ok"])
+        rows = self.json_cli("export", PID, "--list")
+        self.assertTrue(rows[0]["current"])
+        paint(self.native / "0005.png")
+        rows = self.json_cli("export", PID, "--list")
+        self.assertFalse(rows[0]["current"])
+        self.assertIn("不是现在的画面", self.run_cli("export", PID, "--list").stdout)
 
 
 if __name__ == "__main__":

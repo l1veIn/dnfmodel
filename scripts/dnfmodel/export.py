@@ -25,6 +25,54 @@ def run_kit(design, *args, check=True):
     return result
 
 
+def _frame_shas(design, data):
+    from . import plan as plans
+    return {str(s): plans.frame_sha(design, data, s) for s in sorted(plans.drawn(design, data))}
+
+
+def package_state(design, data=None):
+    """Whether the package in output is the frames as they are now (review3 M4).
+
+    state: none (no package), current, old (packed from other frames: `changed` lists the workbench frame numbers when the
+    build recorded them), unknown (built outside dnfmodel export, or the package no longer matches what was recorded)."""
+    data = data if data is not None else (patch_data(design) or {})
+    try:
+        out = out_dir(design, data)
+        npk = out / f"{data['npk_stem']}_v{int(data['version']):02d}.NPK"
+    except (KeyError, TypeError, ValueError, UserError):
+        return dict(state="none", npk=None)
+    if not npk.is_file():
+        return dict(state="none", npk=npk.name)
+    from . import stage as stages
+    npk_sha = sha256(npk)
+    digest = stages.frames_digest(design, data)
+    record = read_json(out / "npk_frames.json", {}) or {}
+    packed, frames = None, None
+    if record.get("sha256") == npk_sha:
+        packed, frames = record.get("frames_digest"), record.get("frames")
+    else:  # an export made before npk_frames.json was written names the package and the frames it was made from
+        for row in reversed(read_jsonl(env.DESIGN / design / "exports.jsonl")):
+            if row.get("sha256") == npk_sha and row.get("frames_digest"):
+                packed = row["frames_digest"]
+                break
+    state = "unknown" if packed is None else "current" if packed == digest else "old"
+    changed = []
+    if state == "old" and isinstance(frames, dict):
+        now_shas = _frame_shas(design, data)
+        changed = sorted(int(k) + 1 for k in set(now_shas) | set(frames) if now_shas.get(k) != frames.get(k))
+    return dict(state=state, npk=npk.name, sha256=npk_sha, packed=packed, digest=digest, changed=changed)
+
+
+def old_package_text(info):
+    """One sentence on a package that is not the frames now, for status, stage and export."""
+    if info["state"] == "old":
+        return (f"{info['npk']} 是画面改动之前打的包" + (f"（之后改过第 {_frames(info['changed'])} 帧）" if info.get("changed") else "")
+                + "，不是现在的样子")
+    if info["state"] == "unknown":
+        return f"不知道 {info['npk']} 是哪一版画面打的包（不是 dnfmodel export 打的，或打包后文件变了）"
+    return ""
+
+
 def _frames_state(design, data):
     out = out_dir(design, data)
     from . import plan as plans
@@ -85,7 +133,9 @@ def check_label(label):
     return label[:40]
 
 
-def export(pid, label="", skip_grip=False, skip_build=False):
+def export(pid, label="", skip_grip=False, skip_build=False, allow_old=False):
+    """allow_old (--allow-old-package): with --skip-build, export a package that is not the frames as they are now. Without
+    it such an export is refused before anything is written; with it the folder name says 旧画面 / 画面未核对."""
     label = check_label(label)
     row = project(pid)
     design = row.get("current") or row["designs"][0]
@@ -100,6 +150,17 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         raise UserError(plans.interrupted_import_text(design) + "补完后再导出。")
     if missing:
         raise UserError(f"还有 {len(missing)} 帧没画（工作台帧号 {missing[0] + 1} 起）。补齐后再导出，小样请在工作台查看。")
+    old_package = None
+    if skip_build:
+        old_package = package_state(design, data)
+        recorded = (read_json(out / "validation.json", {}) or {}).get("sha256")
+        # A package its validation.json does not describe is refused further down with that reason.
+        if recorded and recorded == old_package.get("sha256") and old_package["state"] in ("old", "unknown") and not allow_old:
+            raise UserError(f"--skip-build：{old_package_text(old_package)}，导出去的"
+                            + ("会是旧画面" if old_package["state"] == "old" else "可能不是现在的画面")
+                            + "，已停止，没有生成导出文件夹。"
+                            f"去掉 --skip-build 重新打包后导出（dnfmodel export {row['id']}）。"
+                            "确实要导出这个旧包时加 --allow-old-package，导出文件夹名会带“旧画面”。")
     notes = []    # for the agent: stdout, --json and manifest.json (commands, paths, what to tell the player)
     player = []   # for 先看我.txt: plain words for the player, no paths, commands or instructions to the agent
     grip = out / "qa" / "grip" / "all" / "report.json"
@@ -194,9 +255,12 @@ def export(pid, label="", skip_grip=False, skip_build=False):
             player.append("这次导出的是改动之前的画面，不是最新的样子。")
         digest = packed
     else:
-        write_json(built_from, dict(sha256=npk_sha, frames_digest=digest, t=now()))
+        write_json(built_from, dict(sha256=npk_sha, frames_digest=digest, frames=_frame_shas(design, data), t=now()))
     home = env.EXPORTS / row["id"]
-    target = home / f"{stamp()}_{(label or 'v%02d' % int(data['version']))[:40]}"
+    name = (label or 'v%02d' % int(data['version']))[:40]
+    if skip_build and old_package and old_package["state"] != "current":
+        name = ("旧画面_" if old_package["state"] == "old" else "画面未核对_") + name   # --allow-old-package: the name says so
+    target = home / f"{stamp()}_{name}"
     if target.resolve().parent != home.resolve():  # belt and braces after check_label
         raise UserError(f"导出位置不在 {env.rel(home)} 里，已停止。")
     # Written in a hidden folder and renamed at the end: an export killed halfway leaves no folder that looks finished
@@ -322,3 +386,29 @@ def exports(pid):
     for design in row.get("designs", []):
         rows += read_jsonl(env.DESIGN / design / "exports.jsonl")
     return sorted(rows, key=lambda r: r.get("t", ""), reverse=True)
+
+
+def export_list(pid):
+    """exports() for `export --list`: each row says whether it holds the frames as they are now (current) and whether its
+    folder is on this computer (missing_here: an export record that came with a backup)."""
+    row = project(pid)
+    from . import stage as stages
+    out = []
+    for design in row.get("designs", []):
+        try:
+            digest = stages.frames_digest(design)
+        except UserError:
+            digest = None
+        for r in read_jsonl(env.DESIGN / design / "exports.jsonl"):
+            out.append(dict(r, current=bool(digest) and r.get("frames_digest") == digest,
+                            missing_here=bool(r.get("folder")) and not (env.WORK / r["folder"]).exists()))
+    return sorted(out, key=lambda r: r.get("t", ""), reverse=True)
+
+
+def export_list_text(rows):
+    def tags(r):
+        t = [] if r["current"] else ["不是现在的画面"]
+        if r["missing_here"]:
+            t.append("这台电脑上没有这个文件夹")
+        return f"（{'；'.join(t)}）" if t else ""
+    return "\n".join(f"{r.get('t', '')} {r.get('npk', '')} {r.get('folder', '')}{tags(r)}" for r in rows) or "还没有导出记录。"

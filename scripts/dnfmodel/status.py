@@ -103,6 +103,14 @@ def _builds(row):
         return []
 
 
+def _package(design, data):
+    try:
+        from .export import package_state
+        return package_state(design, data)
+    except Exception:  # noqa: BLE001 - a status must still be shown; the package is then just not judged
+        return dict(state="none")
+
+
 def project_status(row):
     design = row.get("current") or (row.get("designs") or [row["id"]])[0]
     data = patch_data(design) or {}
@@ -182,7 +190,13 @@ def project_status(row):
             f"缺帧 {len(latest['missing'])}。" + again + hold + covered)
     else:
         put("weapon_fit", "todo" if not have else "check", ("还没做握点检查。" + hold) if have else "")
-    if builds:
+    package = _package(design, data) if builds and data else dict(state="none")
+    if builds and package["state"] in ("old", "unknown"):
+        # The frames changed after the build (review3 M4): the package on disk is not what the workbench shows.
+        from .export import old_package_text
+        put("npk_export", "check", f"已打包 {len(builds)} 个版本，但{old_package_text(package)}。"
+            f"要给玩家现在的样子就重新导出：dnfmodel export {row['id']}（不加 --skip-build）。")
+    elif builds:
         put("npk_export", "done", f"已打包 {len(builds)} 个版本，最新 {builds[0]['name']}。")
     else:
         put("npk_export", "todo", "动作补齐后打包。" if total and len(have) < total else "可以打包。" if total else "")

@@ -72,7 +72,7 @@ def fake(design, *args, check=True):
         (npk.parent / "validation.json").write_text(json.dumps(dict(sha256=common.sha256(npk))), "utf-8")
 export.run_kit = fake
 try:
-    r = export.export("flowchar", skip_build={skip}, skip_grip=True, label={label!r})
+    r = export.export("flowchar", skip_build={skip}, skip_grip=True, label={label!r}, allow_old={allow})
     print(json.dumps(dict(ok=True, notes=r["notes"], player=r["player_notes"], folder=r["folder"], built=built), ensure_ascii=False))
 except common.UserError as exc:
     print(json.dumps(dict(ok=False, error=str(exc), built=built), ensure_ascii=False))
@@ -81,8 +81,8 @@ except common.UserError as exc:
 
 class ExportPackage(Review):
 
-    def export(self, skip=True, label=""):
-        return self.py(EXPORT.format(skip=skip, label=label))
+    def export(self, skip=True, label="", allow=False):
+        return self.py(EXPORT.format(skip=skip, label=label, allow=allow))
 
     def setUp(self):
         super().setUp()
@@ -104,7 +104,8 @@ class ExportPackage(Review):
     def test_skip_build_after_a_change_says_the_package_is_old_and_is_not_the_latest_export(self):
         self.assertTrue(self.export(skip=False)["ok"])
         paint(self.native / "0000.png")
-        r = self.export(skip=True)
+        self.assertFalse(self.export(skip=True)["ok"], "review3 M4: refused unless --allow-old-package")
+        r = self.export(skip=True, allow=True)
         self.assertTrue(r["ok"], r)
         self.assertTrue(any("改动之前" in n for n in r["notes"]), r["notes"])
         self.assertTrue(any("改动之前" in n for n in r["player"]), r["player"])
