@@ -369,6 +369,7 @@ class Sheet(Base):
         weapon = next(m for m in s["modules"] if m["id"] == "weapon_fit")
         self.assertEqual(weapon["status"], "check")
         self.assertIn("握点没核对 3 帧", weapon["detail"])
+        self.assertIn("握持没人核对：3 帧", self.run_cli("status", "flowchar").stdout, "shown even when the module is not chosen")
         c = self.json_cli("sheet", "check", "flowchar")
         self.assertEqual(c["grip_unverified"], [6, 7, 8])
         refused = self.run_cli("sheet", "check", "flowchar", "--slots", "5-7", "--grip-ok", ok=False)

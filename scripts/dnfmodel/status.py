@@ -108,7 +108,7 @@ def project_status(row):
         if not pilot and total and len(have) >= total:
             put("pilot", "done", "动作已全部完成。")
         elif pilot and len(got) == len(pilot):
-            put("pilot", "done", f"小样 {len(got)}/{len(pilot)} 帧（{names}），" +
+            put("pilot", "done", f"小样 {len(got)}/{len(pilot)} 帧" + (f"（{names}）" if names else "") + "，" +
                 ("玩家已确认。" if pilot_info["approved"] else "等玩家在工作台确认。"))
         else:
             put("pilot", "in_progress" if got else "todo", f"小样 {len(got)}/{len(pilot)} 帧" + (f"（{names}）" if names else "") + "。")
@@ -243,6 +243,10 @@ def as_text(s):
                      + ("，玩家已确认。" if p.get("approved") else "。"))
     if s["issues"]["open"] or s["issues"]["fixed"]:
         lines.append(f"问题单：待修 {len(s['issues']['open'])}，已修待复核 {len(s['issues']['fixed'])}。")
+    if s.get("grip_unverified"):
+        frames = s["grip_unverified"]
+        lines.append(f"握持没人核对：{len(frames)} 帧（第 {'、'.join(map(str, frames[:12]))}{' 等' if len(frames) > 12 else ''} 帧），"
+                     "看检查图后用 --anchors 重导，或 sheet check --grip-ok --note 记下看到的。")
     for m in s["modules"]:
         if m["status"] == "skipped":
             continue
