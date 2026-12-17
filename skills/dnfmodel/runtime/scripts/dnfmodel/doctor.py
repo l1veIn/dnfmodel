@@ -103,6 +103,8 @@ def run(focus=(), project_id=None):
         checks.append(_check("游戏客户端", True, str(game)))
         checks.append(_check("游戏音效", (root / "SoundPacks").is_dir(), str(root / "SoundPacks"), "客户端可能不完整。", level="audio"))
         checks.append(_check("游戏视频", (root / "Video" / "Character").is_dir(), str(root / "Video" / "Character"), "客户端可能不完整。", level="video"))
+    elif candidates and dnf_paths.ENV in os.environ:
+        checks.append(_check("游戏客户端", False, game_msg, "不需要玩家重新发路径：只在这次命令里去掉或改正这个环境变量后重试。"))
     elif candidates:
         checks.append(_check("游戏客户端", False, "找到多个客户端：" + "；".join(candidates), "请玩家选一个，然后运行 dnfmodel game --set <路径>。"))
     else:
@@ -157,8 +159,12 @@ def run(focus=(), project_id=None):
     chosen_audio = (read_json(env.STATE / "providers.json", {}) or {}).get("audio", {}).get("provider")
     optional = [c["name"] for c in checks if c["level"] in ("audio", "video") and c["ok"] is False
                 and (c["name"] != "ElevenLabs" or chosen_audio == "elevenlabs")]
-    summary = "环境就绪" if code == 0 else "需要游戏路径" if code == 2 else "运行环境有问题"
-    if optional:
+    levels = {"audio", "video"} if "all" in focus else set(focus)
+    asked = [c["name"] for c in checks if c["level"] in levels and c["ok"] is False and c["name"] in optional]
+    if asked and code == 0:
+        code = 4  # the caller asked about this capability: "not ready" must not look like success
+    summary = {0: "环境就绪", 2: "需要游戏路径", 4: f"{'、'.join(asked)}还没就绪"}.get(code, "运行环境有问题")
+    if optional and code != 4:
         summary += f"；{'、'.join(optional)}还没就绪（基础角色制作不受影响）"
     return dict(version=env.tool_version(), tool=str(env.TOOL), workspace=str(env.WORK), workspace_source=env.WORK_SOURCE,
                 state=str(env.STATE), python=sys.executable, game=str(game) if game else None, game_candidates=candidates,

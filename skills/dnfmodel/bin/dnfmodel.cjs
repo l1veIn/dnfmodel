@@ -411,7 +411,8 @@ async function main() {
   if (command === "uninstall") {
     args.shift();
     const agents = agentsFrom(flag(args, "--agent") || "all");
-    for (const row of uninstall(agents, !!flag(args, "--purge-runtime"))) say(`[${row.agent}] ${row.dir}：${row.status}`);
+    const words = { "removed": "已卸载（本机留有备份，可用 rollback 装回）", "not-installed": "没有安装", "not-dnfmodel, kept": "不是 dnfmodel，保留未动" };
+    for (const row of uninstall(agents, !!flag(args, "--purge-runtime"))) say(`[${row.agent}] ${row.dir}：${words[row.status] || row.status}`);
     say("补丁工程和导出文件都保留在工作区里，没有删除。用 dnfmodel workspace 可以查看位置。");
     return 0;
   }

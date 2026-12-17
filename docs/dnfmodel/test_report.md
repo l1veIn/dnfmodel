@@ -6,20 +6,22 @@
 
 ```
 python scripts/build_dnfmodel_skill.py --check      与源码一致（99 个生成文件），没有多余文件
-python -X utf8 -m unittest discover -s tests -v     Ran 127 tests in 233.0s — OK (skipped=1)
+python -X utf8 -m unittest discover -s tests -v     Ran 135 tests in 264.6s — OK (skipped=1)
 ```
 
 | 文件 | 数量 | 本轮 | 说明 |
 |---|---|---|---|
 | test_bootstrap | 8 | 改 1 | 一直失败的那项是测试本身的问题：Agent 终端设置了 `NoDefaultCurrentDirectoryInExePath=1`，裸文件名调用 cmd 找不到当前目录的启动器；改用 `.\` 后通过 |
 | test_character_catalog | 5 | — | 1 项跳过：可选的全客户端逐层解码审计（`DNF_FULL_CLIENT_AUDIT`） |
-| test_clean_dashboard、test_dnf_paths、test_grip_check、test_img_decode、test_package_starter | 25 | — | 原有 |
-| test_dnfmodel | 20 | 改 | 音频测试改用 `--custom-path`；缺密钥测试改为指向不通的本机地址 |
-| test_dnfmodel_game | 4 | — | 用本机客户端：两种骨架、工作台问题单、导出、旧工程 |
-| **test_dnfmodel_flow** | 17 | 新 | 小样记录与推断、工作台首页一致、确认门槛、“满意后做全套”与“只做小样”、职业来源、估时、复核提示；动作表 plan/import/check（含验收的真实 pilot.png）、冻结、锚点、杂点、风格锚点、恢复保留原图和确认 |
+| test_clean_dashboard、test_dnf_paths、test_grip_check、test_img_decode、test_package_starter | 26 | 加 1 | 原有；test_dnf_paths 加环境变量冲突的说明 |
+| test_dnfmodel | 22 | 改 | 音频测试改用 `--custom-path`；缺密钥测试改为指向不通的本机地址 |
+| test_dnfmodel_game | 4 | 改 | 用本机客户端：两种骨架、工作台问题单、导出（导出文本不含本机路径、写明未解决的问题单）、旧工程 |
+| **test_dnfmodel_flow** | 20 | 新 | 小样记录与推断、工作台首页一致、确认门槛、“满意后做全套”与“只做小样”、职业来源、估时、复核提示；动作表 plan/import/check（含验收的真实 pilot.png）、冻结、锚点、杂点、风格锚点、恢复保留原图和确认 |
 | **test_dnfmodel_history** | 14 | 新 | 精确恢复（新进程比合成图）、分层工程、零帧快照、注入失败回滚、文件占用回滚、只恢复画面、另存、批量导入重试、不覆盖、空 designs、Doro 编辑器、完整/轻量备份换机、乱菊带快照换机、同秒快照 |
-| **test_dnfmodel_media** | 20 | 新 | 收费确认（ComfyUI、command、配音命令：未确认 0 请求 0 子进程）、`budget.paid=none` 优先、上限、三种 `video import`、无 FFmpeg 体检、输出扩展名、音效路径、模块状态 |
+| **test_dnfmodel_media** | 22 | 新 | 收费确认（ComfyUI、command、配音命令：未确认 0 请求 0 子进程）、`budget.paid=none` 优先、上限、三种 `video import`、无 FFmpeg 体检、输出扩展名、音效路径、模块状态 |
 | **test_dnfmodel_package** | 14 | 新 | 运行时导入闭包、附加外观读取失败仍能审人物、空工程 verify 退出 4、首次 JSON 干净、skills add 后回退、备份上限、发行清单探针、打包安装后导出→重启→切武器→提问题→再导出 |
+
+独立验收（见 round2_acceptance.md）发现的 D1–D10 修完后新增 8 个回归测试：帮助页、不可写工作区、握点没核对、只做小样、参考图、问到的能力没就绪、ComfyUI 报错、环境变量冲突；另有 3 个测试加了检查。
 
 第一次全量运行时有 2 项失败：我在测试进行中改了 `scripts/workbench/progress.py`，prepack 发现发行包与源码不一致而拒绝打包（这正是它该做的）。重新生成后全量再跑，结果如上。
 

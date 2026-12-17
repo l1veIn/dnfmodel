@@ -4,7 +4,9 @@ Uses the proven kit commands (grip-check, build) unchanged. Nothing is installed
 """
 from __future__ import annotations
 
+import json
 import os
+from pathlib import Path
 import shutil
 import subprocess
 import sys
@@ -47,6 +49,21 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     report = read_json(grip, {}) if grip.exists() else {}
     if report.get("flagged"):
         notes.append(f"握点检查有 {len(report['flagged'])} 帧待看（工作台帧号 {report['flagged'][:12]}）。导出不阻止，但请先确认是遮挡而不是脱手。")
+    try:
+        sys.path.insert(0, str(env.HERE / "workbench"))
+        import issues as review_log
+        state = review_log.replay(design)["issues"]
+    except Exception:  # noqa: BLE001 - an unreadable review log must not hide the export
+        state = []
+    open_ = [i["issue"] for i in state if i["status"] == "open"]
+    fixed = [i["issue"] for i in state if i["status"] == "fixed"]
+    if open_ or fixed:
+        notes.append(f"工作台还有 {len(open_)} 个待修、{len(fixed)} 个已修待玩家复核的问题（#{'、#'.join(map(str, (open_ + fixed)[:8]))}）。"
+                     "导出不阻止，但先告诉玩家这些还没解决。")
+    from . import plan as plans
+    unchecked = plans.unverified_grips(design, data)
+    if unchecked:
+        notes.append(f"有 {len(unchecked)} 帧的握持没人核对过（工作台帧号 {[s + 1 for s in unchecked[:12]]}）。")
     npk = out / f"{data['npk_stem']}_v{int(data['version']):02d}.NPK"
     if not skip_build:
         if npk.exists() and npk.stat().st_mtime < newest:
@@ -60,7 +77,10 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     files = []
     for path in (npk, out / "validation.json", out / "安装说明.txt", out / "preview" / "hero_compare.gif", out / "preview" / "index.html"):
         if path.exists():
-            shutil.copy2(path, target / path.name)
+            if path.suffix in (".json", ".html", ".txt"):  # shared with other players: no user name or local folders inside
+                (target / path.name).write_text(_scrub(path.read_text("utf-8", errors="replace")), "utf-8")
+            else:
+                shutil.copy2(path, target / path.name)
             files.append(path.name)
     audio = sorted((out / "audio").glob("*.npk")) if (out / "audio").is_dir() else []
     for path in audio:
@@ -82,6 +102,7 @@ def export(pid, label="", skip_grip=False, skip_build=False):
                     frames=len(have), validation=dict(decoded_frames_match=validation.get("decoded_frames_match_rendered_pngs"),
                                                       game_runtime_validated=validation.get("game_runtime_validated", False)),
                     grip=dict(flagged=report.get("flagged", []), manual=len(report.get("manual", [])), missing=report.get("missing", [])),
+                    issues=dict(open=open_, fixed_awaiting_review=fixed), grip_unchecked=[s + 1 for s in unchecked],
                     notes=notes, contains_mock=mock, ingame_verified=False,
                     statement="离线打包和回读校验已通过。是否在游戏里正常显示需要玩家进游戏确认。")
     write_json(target / "manifest.json", manifest)
@@ -97,6 +118,22 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         + "离线校验通过，游戏内效果请自己确认。\n", "utf-8", newline="\r\n")
     append_jsonl(env.DESIGN / design / "exports.jsonl", dict(op="export", folder=env.rel(target), npk=npk.name, sha256=sha256(npk), label=label))
     return dict(folder=str(target), files=files, notes=notes, npk=npk.name, contains_mock=mock)
+
+
+def _scrub(text):
+    """Replace this computer's folders in a shared text file: workspace, game, tool, home (also JSON-escaped forms)."""
+    places = [(env.WORK, "<工作区>"), (env.TOOL, "<dnfmodel>"), (env.STATE, "<dnfmodel 本机数据>")]
+    try:
+        import dnf_paths
+        places.append((dnf_paths.resolve_game().parent, "<游戏目录>"))
+    except Exception:  # noqa: BLE001 - no game here: nothing to hide
+        pass
+    places.append((Path(os.path.expanduser("~")), "<用户目录>"))
+    for folder, label in sorted(places, key=lambda x: -len(str(x[0]))):
+        for form in {str(folder), str(folder).replace("\\", "/"), json.dumps(str(folder))[1:-1]}:
+            if len(form) > 3:
+                text = text.replace(form, label)
+    return text
 
 
 def exports(pid):

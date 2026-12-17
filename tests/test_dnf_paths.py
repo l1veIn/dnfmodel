@@ -45,6 +45,21 @@ class PathTests(unittest.TestCase):
         self.assertFalse(self.config.exists())
         self.assertEqual(list(folder.iterdir()), [folder / SKIN])
 
+    def test_bad_override_names_the_saved_and_found_clients(self):
+        saved = client(self.root / "自选位置/地下城与勇士")
+        found = client(self.second / "WeGameApps/地下城与勇士：创新世纪")
+        paths.configure_game(saved.parent)
+        os.environ[paths.ENV] = str(self.root / "不存在" / "ImagePacks2")
+        with self.assertRaises(paths.GamePathError) as caught:
+            paths.resolve_game()  # an invalid override still never redirects silently
+        text = str(caught.exception)
+        self.assertIn(str(saved), text)
+        self.assertIn(str(found), text)
+        self.assertIn("不用让玩家重新发路径", text)
+        self.assertEqual(set(map(Path, caught.exception.candidates)), {saved, found})
+        os.environ.pop(paths.ENV)
+        self.assertEqual(paths.resolve_game(), saved)
+
     def test_custom_wegame_name_and_executable(self):
         folder = client(self.second / "WeGame/WeGameApps/自定义名称")
         (folder.parent / "DNF.exe").touch()

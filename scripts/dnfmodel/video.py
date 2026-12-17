@@ -25,6 +25,7 @@ import shlex
 import shutil
 import subprocess
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -227,8 +228,26 @@ def _run_command(cfg, prompt, image, out, seconds, s=None):
 
 
 def _run_comfyui(cfg, prompt, image, out, seconds, s=None):
-    """Queue a saved API-format workflow on a local ComfyUI. Text fields equal to {{prompt}} / {{image}} are filled in."""
+    """Queue a saved API-format workflow on a local ComfyUI; network failures become a plain message."""
     url = (cfg.get("comfyui_url") or "http://127.0.0.1:8188").rstrip("/")
+    try:
+        return _comfyui_job(url, cfg, prompt, image, out)
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        try:
+            detail = exc.read().decode("utf-8", "replace")[-300:]
+        except OSError:
+            pass
+        raise UserError(f"ComfyUI（{url}）返回错误 {exc.code}：{detail or exc.reason}。常见原因：工作流里缺节点或模型、显存不足。"
+                        "在 ComfyUI 窗口里看报错，修好后重试；视频没有生成。") from exc
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+        reason = getattr(exc, "reason", exc)
+        raise UserError(f"连不上本机的 ComfyUI（{url}，{reason}）。先启动 ComfyUI，或用 dnfmodel video provider --comfyui-url 改地址；"
+                        "也可以不生成，直接 video import 玩家自己的视频。") from exc
+
+
+def _comfyui_job(url, cfg, prompt, image, out):
+    """Text fields equal to {{prompt}} / {{image}} in the workflow are filled in."""
     host = urllib.parse.urlparse(url).hostname
     if host not in ("127.0.0.1", "localhost"):
         raise UserError("只连接本机的 ComfyUI。")

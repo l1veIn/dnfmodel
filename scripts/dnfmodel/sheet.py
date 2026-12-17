@@ -508,10 +508,27 @@ def _place(sprite, origin_mask, feet, search=(14, 3)):
 
 
 def _load_overrides(value):
+    """JSON (text or file) {slot: {hand, dx, dy, scale, align}}, or the short form for fists: '9:196,372;10:740,372'."""
     if not value:
         return {}
     path = Path(value)
-    data = json.loads(path.read_text("utf-8")) if path.is_file() else json.loads(value)
+    text = path.read_text("utf-8") if path.is_file() else str(value)
+    if not text.lstrip().startswith("{"):
+        out = {}
+        for part in text.replace("；", ";").replace("，", ",").replace("：", ":").split(";"):
+            if not part.strip():
+                continue
+            try:
+                slot, xy = part.split(":", 1)
+                x, y = (float(v) for v in xy.strip().strip("()").split(","))
+            except ValueError:
+                raise UserError(f"--anchors 看不懂“{part.strip()}”。简写是 文件序号:x,y，多帧用分号隔开，例如 9:196,372;10:740,372。") from None
+            out[int(slot)] = {"hand": [x, y]}
+        return out
+    try:
+        data = json.loads(text)
+    except ValueError as exc:
+        raise UserError(f"--anchors 的 JSON 有误（{exc}）。也可以用简写：9:196,372;10:740,372。") from None
     return {int(k): v for k, v in data.items()}
 
 
@@ -672,6 +689,10 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         return result
     from . import history
     snap = history.snapshot(row["id"], f"导入前_{batch}", quiet=True)
+    redrawn = sorted({protected[s] for s in slots if s in protected})
+    if redrawn:  # the approval was for the old drawing: the player has to look again
+        plans.needs_reapproval(design, redrawn)
+        result["reapproval_needed"] = redrawn
     native = out_dir(design, data) / "native_frames"
     native.mkdir(parents=True, exist_ok=True)
     kept = target / "sources"
@@ -686,6 +707,16 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     history_rows["imports"].append(dict({k: v for k, v in result.items() if k != "frames"}, t=now(),
                                         frames=[{k: v for k, v in f.items()} for f in report]))
     write_json(record_path, history_rows)
+    states = {}
+    for f in report:
+        if not f["grips"]:
+            states[f["slot"]] = (None, "")
+        elif f["align"] == "grip":
+            states[f["slot"]] = ("anchored", f"导入时按拳头位置对到握点（批次 {batch}）")
+        else:
+            states[f["slot"]] = ("unverified", f"导入时没给拳头位置（批次 {batch}，{f['align']}）")
+    plans.mark_grips(design, states)
+    result["grip_unverified"] = [f["frame"] for f in report if states[f["slot"]][0] == "unverified"]
     result["check"] = check(pid, [s for s, _ in frames], batch=batch)["board"]
     return result
 
@@ -719,9 +750,26 @@ def _armed(design):
         return None, f"{type(exc).__name__}: {exc}"
 
 
+def confirm_grips(pid, slots, note, source="agent"):
+    """Record that someone looked at the armed comparison of these frames and the hold is right. Needs what they saw."""
+    row, design, data = _design(pid)
+    if not slots:
+        raise UserError("要写明确认的是哪几帧：--slots 9-12（文件序号）。")
+    if not (note or "").strip():
+        raise UserError("确认握点要写一句看到了什么，例如 --note \"检查图第 10 帧拳头包住刀柄，肘部连贯\"。没看图就不要确认。")
+    have = plans.drawn(design, data)
+    missing = [s for s in slots if s not in have]
+    if missing:
+        raise UserError(f"这些帧还没画：{[s + 1 for s in missing]}（工作台帧号）。")
+    plans.mark_grips(design, {s: ("looked", note.strip()) for s in slots if _grips(data, s)[0]}, source=source)
+    return dict(project=row["id"], confirmed=[s + 1 for s in slots if _grips(data, s)[0]],
+                unverified=[s + 1 for s in plans.unverified_grips(design, data)])
+
+
 def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
     """Measure drawn frames against the original and each other, and draw a board to look at. Writes nothing else."""
     row, design, data = _design(pid)
+    review = {} if frames_dir else plans.grip_review(design)
     native = Path(frames_dir) if frames_dir else out_dir(design, data) / "native_frames"
     have = sorted(int(p.stem) for p in native.glob("[0-9][0-9][0-9][0-9].png")) if native.is_dir() else []
     slots = [s for s in (slots or have) if s in have]
@@ -751,8 +799,11 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
         if nb[0] <= 0 or nb[1] <= 0 or nb[2] >= CANVAS or nb[3] >= CANVAS:
             flags.append("碰到画布边缘")
         grips, no_grip = _grips(data, slot)
+        hold = (review.get(str(slot)) or {}).get("state") if grips else None
+        if hold == "unverified":
+            flags.append("握点没核对：导入时没给拳头位置，看检查图右侧的握点放大")
         rows.append(dict(slot=slot, frame=slot + 1, action=groups.get(slot), height_vs_original=round(ratio, 3), foot_delta=int(foot),
-                         faint_pixels=faint, grips=grips, flags=flags))
+                         faint_pixels=faint, grips=grips, grip_review=hold, flags=flags))
         cells.append((slot, old, new, grips))
     # Height consistency within each action and across the batch.
     ratios = [r["height_vs_original"] for r in rows if "height_vs_original" in r]
@@ -764,6 +815,7 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
     board = _check_board(design, data, cells, armed, batch, board_name)
     return dict(project=row["id"], batch=batch, board=env.rel(board), weapon=None if armed is None else "default",
                 weapon_note=why, frames=rows, missing=missing, flagged=[r["frame"] for r in rows if r["flags"]],
+                grip_unverified=[r["frame"] for r in rows if r.get("grip_review") == "unverified"],
                 note="自动数字只是线索。打开检查图逐帧看拳头是否握住武器、手肘肩膀是否连贯、头发飘带方向；常用动作要在工作台带武器播放复查。")
 
 

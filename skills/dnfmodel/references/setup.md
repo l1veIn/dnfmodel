@@ -53,7 +53,8 @@ dnfmodel doctor --project <ID>         按这个工程选了的模块检查
 | 运行环境 | 安装时就准备 Python 和依赖并检查 | 第一次运行 dnfmodel 命令时才准备 |
 | 升级 | `npx -y dnfmodel@latest`：替换前先把旧版复制到 `%LOCALAPPDATA%\dnfmodel\skill-backups` | 重跑 `skills add`：直接覆盖文件夹，Skills CLI 自己不备份 |
 | 回退 | `npx -y dnfmodel rollback`（Claude Code 加 `--agent claude`） | 同左（需要 Node 18 以上），或 `node ~/.agents/skills/dnfmodel/bin/dnfmodel.cjs rollback` |
+| 卸载 | `npx -y dnfmodel uninstall` | `npx -y skills remove dnfmodel -g`（让 Skills CLI 自己的登记也删掉）；用 `dnfmodel uninstall` 也能删文件，但 `skills list` 仍会显示它 |
 
-回退靠启动器保存的副本：每个版本**第一次在这台电脑上运行任何 dnfmodel 命令时**，启动器会把它复制一份到 `skill-backups`（每个 Agent 最多保留 3 个不同版本）。所以用 `skills add` 升级后也能回退到之前用过的版本；装上后一次都没运行过的版本没有副本，这时用 `npx -y dnfmodel@<版本号> setup` 装回指定版本。回退只处理上面两个全局目录，项目内的 `.agents/skills` 不管。
+回退靠启动器保存的副本：每个版本**第一次在这台电脑上运行任何 dnfmodel 命令时**，启动器会把它复制一份到 `skill-backups`（每个 Agent 最多保留 3 个不同版本）。所以用 `skills add` 升级后也能回退到之前用过的版本；装上后一次都没运行过的版本没有副本，这时用 `npx -y dnfmodel@<版本号> setup` 装回指定版本。回退只处理上面两个全局目录，项目内的 `.agents/skills` 不管。启动器不改 Skills CLI 的登记文件（`~/.agents/.skill-lock.json`），所以用启动器回退后，`skills list` 显示的版本号可能还是新版本，以 `dnfmodel where` 为准。
 
 - 卸载：`npx -y dnfmodel uninstall`，工作区保留。

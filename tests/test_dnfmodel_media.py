@@ -240,6 +240,13 @@ class ComfyUI(Counting):
         type(self).hits.append(("POST", self.path))
         self.rfile.read(int(self.headers.get("Content-Length") or 0))
         body = json.dumps({"prompt_id": "p1"}).encode()
+        if getattr(type(self), "fail", None):
+            body = b'{"error": "missing node"}'
+            self.send_response(type(self).fail)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         self.send_response(200)
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -293,6 +300,16 @@ class PaidGuardTests(MediaWorkspace):
         self.assertEqual([h for h in handler.hits if h[0] == "POST"], [("POST", "/prompt")], "only the selected task runs")
         costs = (self.work / "design" / "testchar" / "costs.jsonl").read_text("utf-8").splitlines()
         self.assertEqual(len(costs), 1)
+
+    def test_comfyui_error_is_a_message_not_a_traceback(self):
+        self.fake_project()
+        handler = self.comfy()
+        handler.fail = 500
+        r = self.run_cli("video", "generate", "testchar", "--kind", "buff", "--prompt", "x", "--confirm-paid", ok=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ComfyUI", r.stderr)
+        self.assertIn("500", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
 
     def test_command_marked_paid_needs_confirmation_before_any_subprocess(self):
         self.fake_project()
@@ -403,6 +420,25 @@ class AudioEncoderTests(MediaWorkspace):
     def no_ffmpeg(self):
         return dict(PATH=SYSTEM_PATH, LOCALAPPDATA=str(self.base / "没有 本地"), DNFMODEL_FFMPEG="")
 
+    def test_focused_doctor_fails_when_the_asked_capability_is_missing(self):
+        """With a game found, `doctor --for audio` without an encoder exits 4; plain doctor still exits 0."""
+        game = self.base / "游戏" / "ImagePacks2"
+        game.mkdir(parents=True)
+        code = (
+            "import json, sys; from pathlib import Path; from unittest import mock; sys.path.insert(0, sys.argv[1])\n"
+            "import dnf_paths\nfrom dnfmodel import audio, doctor\n"
+            "broken = dict(ok=False, tried=['测试：没有编码器'], fix='装 FFmpeg', channels=0, name='')\n"
+            "with mock.patch.object(dnf_paths, 'resolve_game', return_value=Path(sys.argv[2])), "
+            "mock.patch.object(audio, 'encoder', return_value=broken):\n"
+            "    print(json.dumps([doctor.run()['exit_code'], doctor.run(focus=['audio'])['exit_code'], "
+            "doctor.run(focus=['all'])['exit_code'], doctor.run(focus=['audio'])['summary']], ensure_ascii=False))\n")
+        r = subprocess.run([sys.executable, "-X", "utf8", "-c", code, str(ROOT / "scripts"), str(game)], capture_output=True,
+                           text=True, encoding="utf-8", env=self.env, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        plain, audio_only, everything, summary = json.loads(r.stdout.strip().splitlines()[-1])
+        self.assertEqual((plain, audio_only, everything), (0, 4, 4))
+        self.assertIn("音频编码", summary)
+
     def test_without_ffmpeg_doctor_and_process_say_how_to_fix(self):
         self.fake_project()
         env = self.no_ffmpeg()
@@ -413,7 +449,10 @@ class AudioEncoderTests(MediaWorkspace):
         import av
         probe_ok = self._pyav_vorbis_works()
         self.assertEqual(check["ok"], probe_ok, check)
-        self.assertEqual(r.returncode, base.returncode, "basic character work never depends on FFmpeg")
+        if probe_ok or base.returncode:
+            self.assertEqual(r.returncode, base.returncode, "basic character work never depends on FFmpeg")
+        else:
+            self.assertEqual(r.returncode, 4, "asked about audio, audio is not ready: not a success")
         if probe_ok:
             self.skipTest(f"PyAV {av.__version__} 的 Vorbis 编码可用，无需 FFmpeg")
         self.assertIn("winget install Gyan.FFmpeg", check["fix"])

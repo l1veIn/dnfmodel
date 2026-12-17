@@ -117,14 +117,18 @@ def project_status(row):
             f"已画 {len(have)}/{total} 帧。")
     else:
         put("full_motion", "todo", "")
+    unverified = plans.unverified_grips(design, data) if data else []
+    hold = (f"握点没核对 {len(unverified)} 帧（第 {'、'.join(str(s + 1) for s in unverified[:8])}{' 等' if len(unverified) > 8 else ''} 帧，"
+            "导入时没给拳头位置，看检查图后用 --anchors 重导或 sheet check --grip-ok 记录）。") if unverified else ""
     if grip:
         latest = max(grip, key=lambda r: r["mtime"])
-        clean = not latest["flagged"] and not latest["missing"]
+        clean = not latest["flagged"] and not latest["missing"] and not unverified
         all_weapons = any(r["weapon"] == "all" for r in grip)
         status = "done" if clean and all_weapons and total and len(have) >= total else "check"
-        put("weapon_fit", status, f"最近一次握点检查（{latest['weapon']}）：待看 {len(latest['flagged'])} 帧，特殊帧 {len(latest['manual'])}，缺帧 {len(latest['missing'])}。")
+        put("weapon_fit", status, f"最近一次握点检查（{latest['weapon']}）：待看 {len(latest['flagged'])} 帧，特殊帧 {len(latest['manual'])}，"
+                                  f"缺帧 {len(latest['missing'])}。" + hold)
     else:
-        put("weapon_fit", "todo" if not have else "check", "还没做握点检查。" if have else "")
+        put("weapon_fit", "todo" if not have else "check", ("还没做握点检查。" + hold) if have else "")
     if builds:
         put("npk_export", "done", f"已打包 {len(builds)} 个版本，最新 {builds[0]['name']}。")
     else:
@@ -141,12 +145,17 @@ def project_status(row):
     complete = plans.groups_complete(design, data) if data else []
     pilot_view = dict(actions=pilot_info["actions"], slots=pilot, drawn=len([s for s in pilot if s in have]),
                       recorded=pilot_info["recorded"], source=pilot_info["source"], approved=pilot_info["approved"],
-                      after=after or ("full" if "full_motion" in enabled else "ask"))
+                      after=after or ("full" if "full_motion" in enabled else "ask"),
+                      grip_unverified=[s for s in unverified if s in pilot])
+    references = [x for x in [(data.get("character") or {}).get("reference_image")] if x]
+    for path in [*(env.DESIGN / design).glob("front.*"), *(env.DESIGN / design / "refs").glob("*")]:
+        if env.rel(path) not in references:
+            references.append(env.rel(path))
     return dict(id=row["id"], name=row.get("name"), character=row.get("character"), cls=row.get("class"), design=design,
                 stage={"interview": "访谈中"}.get(row.get("stage"), row.get("stage")) or ("制作中" if data else "访谈中" if brief else "仅登记"),
                 frames=dict(done=len(have), total=total, pilot=len(pilot), pilot_drawn=pilot_view["drawn"], actions_complete=len(complete),
                             actions_total=len(plans.clips(design)) if data else 0),
-                pilot=pilot_view, issues=issues, grip=grip,
+                pilot=pilot_view, issues=issues, grip=grip, grip_unverified=[s + 1 for s in unverified], references=references,
                 builds=[dict(name=b["name"], built=b["built"], installed=b["installed"]) for b in builds[:5]],
                 modules=ordered, brief_pending=pending, last_activity=last_activity(row),
                 next=next_step(ordered, issues, pending, data, pilot_view, design))
@@ -172,6 +181,13 @@ def _issue_where(i):
     return f"#{i['issue']} {i.get('unit', '')}" + (f" 第 {frames} 帧" if frames else "")
 
 
+def plans_again(design):
+    if not design:
+        return []
+    from . import plan as plans
+    return plans.awaiting_reapproval(design)
+
+
 def next_step(mods, issues, pending, data, pilot=None, design=None):
     by = {m["id"]: m for m in mods}
     pilot = pilot or {}
@@ -183,19 +199,33 @@ def next_step(mods, issues, pending, data, pilot=None, design=None):
     if issues["fixed"]:
         where = "；".join(_issue_where(i) for i in issues.get("fixed_rows", [])[:3])
         return f"{len(issues['fixed'])} 个问题已修，请玩家在工作台复核（{where or 'dnfmodel issues'}）。不要重画其他动作。"
+    again = plans_again(design)
+    if again:
+        names = "、".join(again)
+        return (f"玩家确认过的{names}已按要求重画，请玩家在工作台再看一遍；满意后运行 "
+                + " ".join(f"dnfmodel pilot <工程> approve-action --clip {n}" for n in again) + "。")
     if by.get("base_design", {}).get("status") in ("todo", "in_progress"):
         return "完成角色设定（dnfmodel bible），再画小样。" + ("（其余需求可以在用到时再问。）" if pending else "")
     if by.get("pilot", {}).get("status") in ("todo", "in_progress"):
         names = "、".join(pilot.get("actions") or []) or "待机和跑步"
         return (f"画小样：{names}，已画 {pilot.get('drawn', 0)}/{len(pilot.get('slots') or [])} 帧。"
                 "用 dnfmodel sheet plan 准备动作表，画好后 sheet import 放进工程，再请玩家在工作台看。")
+    if pilot.get("grip_unverified") and not pilot.get("approved"):
+        frames = "、".join(str(s + 1) for s in pilot["grip_unverified"])
+        return (f"小样第 {frames} 帧的握持还没人核对（导入时没给拳头位置，握点检查看不出围巾或袖子挡住刀柄）。"
+                "先看 sheet check 的检查图：拳头不在握把上就按图里拳头位置用 --anchors 重新导入；"
+                "看过没问题用 sheet check <工程> --slots <文件序号> --grip-ok --note \"看到了什么\" 记下，再请玩家确认小样。")
     if pilot.get("slots") and not pilot.get("approved"):
         follow = {"full": "确认后直接接着做全部动作（玩家已同意）。", "stop": "玩家只要小样，确认后即可导出小样或结束。",
                   "ask": "确认后问玩家要不要做全套。"}.get(pilot.get("after"), "")
         return f"小样已画完，请玩家在工作台看待机和跑步并确认（确认后运行 dnfmodel pilot <工程> approve）。{follow}"
+    if pilot.get("approved") and pilot.get("after") == "stop" and data.get("frames") and \
+            by.get("full_motion", {}).get("status") not in ("done",):
+        return ("玩家只要小样，已经确认。小样随时可以在工作台看、存快照；导出 NPK 装进游戏需要画完全部 "
+                f"{data['frames']} 帧，现在导出会被拒绝。玩家想继续时运行 dnfmodel brief set <工程> scope.after_pilot=full。")
     for m in mods:
         if m["status"] in ("todo", "in_progress", "check", "waiting") and m["id"] not in ("custom_weapon", "skill_fx"):
-            return f"下一步：{m['label']}。{m['detail']}"
+            return f"{m['label']}。{m['detail']}"
     if pilot.get("approved") and pilot.get("after") == "ask" and by.get("full_motion", {}).get("status") == "skipped":
         return "小样已确认。问玩家要不要继续做全部动作（dnfmodel brief set <工程> scope.after_pilot=full）。"
     if pending:

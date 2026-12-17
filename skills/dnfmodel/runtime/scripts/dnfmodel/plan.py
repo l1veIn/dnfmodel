@@ -146,6 +146,7 @@ def approve_pilot(design, note="", source="user"):
     plan["pilot_approved"] = dict(t=now(), source=source, note=note)
     for action in info["actions"]:
         plan.setdefault("approved_actions", {})[action] = dict(t=now(), source=source, note=note or "小样确认")
+        (plan.get("reapproval") or {}).pop(action, None)
     save(design, plan)
     return plan
 
@@ -157,6 +158,7 @@ def approve_actions(design, actions, note="", source="user"):
         if name not in groups:
             raise UserError(f"没有动作“{name}”。可选：" + "、".join(groups))
         plan.setdefault("approved_actions", {})[name] = dict(t=now(), source=source, note=note)
+        (plan.get("reapproval") or {}).pop(name, None)
     save(design, plan)
     return plan.get("approved_actions", {})
 
@@ -184,3 +186,49 @@ def groups_complete(design, data=None):
     """Actions whose frames are all drawn: the same rule the workbench uses to show an action in partial review."""
     have = drawn(design, data)
     return [a for a, s in clips(design).items() if s and all(i in have for i in s)]
+
+
+# ---------------------------------------------------------------- grip review
+#
+# grip-check only sees whether character and weapon pixels meet near the original grip point; a scarf or sleeve over the
+# handle passes it. So the tools never take silence for "the fist holds the weapon". Each frame with a grip point is
+#   anchored   - imported with a fist position the agent read from the image, placed on the grip by the tool;
+#   looked     - an agent or the player looked at the armed comparison and wrote down what they saw;
+#   unverified - imported without either: nobody has checked the hold yet.
+# A new import of a frame replaces its state.
+
+
+def grip_review(design):
+    return load(design).get("grip_review") or {}
+
+
+def mark_grips(design, states, source="tool"):
+    """states: {slot: (state, note)}; state None removes the entry (a frame without a grip point)."""
+    plan = load(design)
+    review = plan.setdefault("grip_review", {})
+    for slot, (state, note) in states.items():
+        if state is None:
+            review.pop(str(slot), None)
+        else:
+            review[str(slot)] = dict(state=state, note=note, source=source, t=now())
+    save(design, plan)
+    return review
+
+
+def unverified_grips(design, data=None):
+    """File numbers of drawn frames whose hold nobody has checked."""
+    have = set(drawn(design, data))
+    return sorted(int(s) for s, r in grip_review(design).items() if r.get("state") == "unverified" and int(s) in have)
+
+
+def needs_reapproval(design, actions):
+    """Approved actions were redrawn on the player's request: unlock them and ask the player to look again."""
+    plan = load(design)
+    for name in actions:
+        old = (plan.get("approved_actions") or {}).pop(name, None)
+        plan.setdefault("reapproval", {})[name] = dict(t=now(), previous=old)
+    save(design, plan)
+
+
+def awaiting_reapproval(design):
+    return list((load(design).get("reapproval") or {}).keys())

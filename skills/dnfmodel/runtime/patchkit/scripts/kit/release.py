@@ -10,6 +10,7 @@ import base64
 import hashlib
 from html import escape
 import json
+import re
 import shutil
 import struct
 import subprocess
@@ -267,7 +268,8 @@ def build_over(base):
 def release():
     package = P.out / P.npk
     notes = P.out / "安装说明.txt"
-    notes.write_text(f"""{P.title} v{P.version:02d}
+    heading = P.title if re.search(rf"\bv0*{P.version}\b", P.title, re.I) else f"{P.title} v{P.version:02d}"
+    notes.write_text(f"""{heading}
 
 把 {P.npk} 放进游戏 ImagePacks2 目录（需先退出游戏）。卸载：退出游戏，移走这一个文件。
 

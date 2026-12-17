@@ -137,7 +137,9 @@ def run(patch, choice=None):
                    anchors=dict(Counter(r["origin"] for r in rows)),
                    flagged=[r["frame"] for r in rows if any(e["notes"] for e in r["equipment"].values())],
                    manual=[r["frame"] for r in rows if r["origin"] in ("special", "unknown") or len(r["points"]) > 1],
-                   visual_review_required=True)
+                   visual_review_required=True,
+                   limits="只看握点附近人物和装备的像素是否接触，判断不了握住武器的是不是拳头：围巾、袖子、头发挡住握把也会通过。"
+                          "flagged 为空不代表握对了，要看带装备的对照图。")
     path = folder / "report.json"
     path.write_text(json.dumps(dict(**summary, missing=missing, rows=rows),
                                ensure_ascii=False, indent=2), encoding="utf-8")

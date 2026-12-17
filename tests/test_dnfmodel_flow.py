@@ -110,6 +110,28 @@ class Flow(Base):
         row = stage()
         self.assertEqual((row["status"], row["detail"]), ("done", "小样 8/8 帧（叉腰待机、跑步），玩家已确认"))
 
+    def test_pilot_only_does_not_promise_an_export(self):
+        self.run_cli("brief", "start", "flowchar", "--name", "流程角色", "--class", "女格斗家")
+        self.project(drawn=list(range(4, 12)))
+        self.run_cli("brief", "set", "flowchar", "scope.preset=quick", "scope.after_pilot=stop")
+        self.run_cli("pilot", "flowchar", "set", "--clip", "叉腰待机", "--clip", "跑步")
+        self.run_cli("pilot", "flowchar", "approve")
+        s = self.json_cli("status", "flowchar")
+        self.assertIn("只要小样", s["next"])
+        self.assertIn("导出会被拒绝", s["next"])
+        text = self.run_cli("status", "flowchar").stdout
+        self.assertNotIn("下一步：下一步", text)
+
+    def test_reference_image_comes_back_with_resume(self):
+        design, _ = self.project()
+        data = json.loads((design / "patch.json").read_text("utf-8"))
+        data["character"]["reference_image"] = "design/flowchar/front.png"
+        (design / "patch.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        Image.new("RGBA", (10, 10)).save(design / "front.png")
+        r = self.json_cli("resume", "flowchar")
+        self.assertEqual(r["references"], ["design/flowchar/front.png"])
+        self.assertIn("参考图：design/flowchar/front.png", self.run_cli("resume", "flowchar").stdout)
+
     def test_approving_an_unfinished_pilot_is_refused(self):
         self.project(drawn=[4, 5])
         r = self.run_cli("pilot", "flowchar", "approve", ok=False)
@@ -244,7 +266,9 @@ class Sheet(Base):
         self.assertTrue((self.work / r["source_copy"]).is_file())
         self.assertTrue((self.work / r["check"]).is_file())
         c = self.json_cli("sheet", "check", "flowchar")
-        self.assertEqual(c["flagged"], [])
+        # Measurements are clean; the only thing left is the hold, which nobody has looked at yet.
+        self.assertEqual(c["grip_unverified"], c["flagged"])
+        self.assertTrue(all(f["flags"] == ["握点没核对：导入时没给拳头位置，看检查图右侧的握点放大"] for f in c["frames"]))
 
     def test_later_batches_get_the_approved_frames_as_anchor(self):
         self.project(drawn=list(range(4, 12)))
@@ -287,8 +311,16 @@ class Sheet(Base):
         r = self.run_cli("sheet", "import", "flowchar", str(image), "--order", "4,5,6,7", ok=False)
         self.assertIn("已经由玩家确认", r.stderr)
         before = (self.work / "output" / "flowchar_v01" / "native_frames" / "0004.png").read_bytes()
-        self.run_cli("sheet", "import", "flowchar", str(image), "--order", "4,5,6,7", "--replace-approved")
+        r = self.json_cli("sheet", "import", "flowchar", str(image), "--order", "4,5,6,7", "--replace-approved")
         self.assertNotEqual(before, (self.work / "output" / "flowchar_v01" / "native_frames" / "0004.png").read_bytes())
+        # The approval was for the old drawing: the player looks again before anything else.
+        self.assertEqual(r["reapproval_needed"], ["叉腰待机"])
+        s = self.json_cli("status", "flowchar")
+        self.assertIn("再看一遍", s["next"])
+        self.assertIn("approve-action --clip 叉腰待机", s["next"])
+        self.run_cli("pilot", "flowchar", "approve-action", "--clip", "叉腰待机")
+        self.assertNotIn("再看一遍", self.json_cli("status", "flowchar")["next"])
+        self.run_cli("sheet", "import", "flowchar", str(image), "--order", "4,5,6,7", ok=False)  # protected again
 
     def test_restore_brings_frames_back_but_keeps_sheets_and_approvals(self):
         _, native = self.project()
@@ -319,6 +351,36 @@ class Sheet(Base):
         x0, y0 = f["sheet_box"][:2]
         self.assertAlmostEqual(f["offset"][0] + (100 - x0) * scale, 262, delta=1)
         self.assertAlmostEqual(f["offset"][1] + (330 - y0) * scale, 330, delta=1)
+
+    def test_frames_imported_without_a_fist_stay_unchecked_until_someone_looks(self):
+        """grip-check cannot tell a fist from a scarf over the handle; silence must not read as 'held'."""
+        self.project()
+        self.run_cli("pilot", "flowchar", "set", "--clip", "叉腰待机")
+        image = self.sheet(self.base / "grip.png", noise=False, fringe=False)
+        r = self.json_cli("sheet", "import", "flowchar", str(image), "--order", "4,5,6,7", "--anchors", "4:100,330")
+        self.assertEqual(r["grip_unverified"], [6, 7, 8], "frame 5 had a fist position; the others were only fitted")
+        bad = self.run_cli("sheet", "import", "flowchar", str(image), "--order", "4,5,6,7", "--anchors", "4:100", "--dry-run", ok=False)
+        self.assertIn("简写", bad.stderr)
+        self.assertNotIn("Traceback", bad.stderr)
+        s = self.json_cli("status", "flowchar")
+        self.assertEqual(s["grip_unverified"], [6, 7, 8])
+        self.assertIn("握持还没人核对", s["next"])
+        self.assertIn("6、7、8", s["next"])
+        weapon = next(m for m in s["modules"] if m["id"] == "weapon_fit")
+        self.assertEqual(weapon["status"], "check")
+        self.assertIn("握点没核对 3 帧", weapon["detail"])
+        c = self.json_cli("sheet", "check", "flowchar")
+        self.assertEqual(c["grip_unverified"], [6, 7, 8])
+        refused = self.run_cli("sheet", "check", "flowchar", "--slots", "5-7", "--grip-ok", ok=False)
+        self.assertIn("看到了什么", refused.stderr)
+        self.json_cli("sheet", "check", "flowchar", "--slots", "5-7", "--grip-ok", "--note", "检查图里三帧拳头都包住刀柄")
+        s = self.json_cli("status", "flowchar")
+        self.assertEqual(s["grip_unverified"], [])
+        self.assertIn("确认", s["next"])
+        self.assertNotIn("握持还没人核对", s["next"])
+        # A new import of a frame replaces what was confirmed about the old drawing.
+        self.run_cli("sheet", "import", "flowchar", str(image), "--order", "4,5,6,7")
+        self.assertEqual(self.json_cli("status", "flowchar")["grip_unverified"], [5, 6, 7, 8])
 
     def test_check_flags_faint_noise_that_inflates_height(self):
         _, native = self.project(drawn=[4])

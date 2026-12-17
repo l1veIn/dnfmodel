@@ -126,9 +126,19 @@ class GameScenarios(unittest.TestCase):
         manifest = json.loads((folder / "manifest.json").read_text("utf-8"))
         self.assertTrue(manifest["validation"]["decoded_frames_match"])
         self.assertFalse(manifest["ingame_verified"])
+        self.assertEqual(set(manifest["issues"]), {"open", "fixed_awaiting_review"}, "unresolved review issues are written down")
+        if manifest["issues"]["open"] or manifest["issues"]["fixed_awaiting_review"]:
+            self.assertTrue(any("待玩家复核" in n for n in manifest["notes"]))
         self.assertEqual(manifest["grip"]["missing"], [])
         self.assertTrue((folder / r["npk"]).exists() and (folder / "hero_compare.gif").exists())
         self.assertTrue(self.js("export", "t_gunner", "--list"))
+        # The export folder is what players share: no workspace, game folder or user name inside its text files.
+        shared = json.loads((folder / "validation.json").read_text("utf-8"))
+        text = json.dumps(shared, ensure_ascii=False) + (folder / "安装说明.txt").read_text("utf-8")
+        for private in (str(self.work), str(self.base), os.path.expanduser("~")):
+            self.assertNotIn(private, text)
+            self.assertNotIn(private.replace("\\", "/"), text)
+        self.assertTrue(shared["decoded_frames_match_rendered_pngs"], "scrubbing keeps the content")
 
     def test_4_legacy_project_import_review_and_build(self):
         legacy = ROOT / "design" / "rangiku_fslayer_v04" / "patch.json"

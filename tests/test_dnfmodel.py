@@ -33,6 +33,36 @@ def _sine(path, seconds=0.6, rate=22050):
         w.writeframes((data * 32767).astype("<i2").tobytes())
 
 
+class CliRobustnessTests(unittest.TestCase):
+    def test_every_help_page_renders(self):
+        """Agents are told to check --help; a stray % in a help string used to crash the most used one."""
+        sys.path.insert(0, str(ROOT / "scripts"))
+        from dnfmodel import cli
+        import argparse
+
+        def walk(p, path):
+            yield path, p
+            for action in p._actions:
+                if isinstance(action, argparse._SubParsersAction):
+                    for name, sub in action.choices.items():
+                        yield from walk(sub, path + [name])
+        pages = list(walk(cli.parser(), []))
+        self.assertGreater(len(pages), 30)
+        for path, p in pages:
+            with self.subTest(command=" ".join(path)):
+                self.assertTrue(p.format_help())
+
+    def test_unwritable_workspace_is_explained(self):
+        env = {k: v for k, v in os.environ.items() if k != "DNFMODEL_HOME"}
+        with tempfile.TemporaryDirectory() as state:
+            env.update(DNFMODEL_HOME=r"Q:\不存在的盘\工作区", DNFMODEL_STATE=state, PYTHONUTF8="1")
+            r = subprocess.run([sys.executable, "-X", "utf8", str(CLI), "projects", "--json"], capture_output=True, text=True,
+                               encoding="utf-8", env=env, timeout=120)
+        self.assertEqual(r.returncode, 3, r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertIn("不能写入", json.loads(r.stdout)["error"])
+
+
 class Workspace(unittest.TestCase):
     """A fresh workspace and state folder per test, outside the repository."""
 

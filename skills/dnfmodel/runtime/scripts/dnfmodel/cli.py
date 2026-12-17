@@ -170,6 +170,8 @@ def cmd_new(a):
             from . import brief
             brief.load(a.id)
             brief.set_answers(a.id, {"target.class": a.role}, "agent", keep_user=True)
+            if a.reference:  # the player handed over this picture: that answers the reference question
+                brief.set_answers(a.id, {"refs.kind": "upload"}, "user", keep_user=True)
         except UserError:
             pass
         from .common import registry, save_registry
@@ -272,6 +274,8 @@ def cmd_resume(a):
     s["last_snapshot"] = snaps[0] if snaps else None
     s["last_export"] = outs[0] if outs else None
     lines = [status.as_text(s)] + _decision_text(s["decisions"])
+    if s.get("references"):
+        lines.append("参考图：" + "、".join(s["references"]))
     if s["last_snapshot"]:
         lines.append(f"最近快照：{s['last_snapshot']['name']}")
     if s["last_export"]:
@@ -291,7 +295,10 @@ def cmd_pilot(a):
         return emit(r, a.json, f"小样定为：{'、'.join(r['actions']) or '指定帧'}，共 {len(r['slots'])} 帧。")
     if a.action == "approve":
         r = plan.approve_pilot(design, a.note or "", a.source)
-        return emit(r, a.json, "已记录：玩家确认小样。这些动作之后不会被覆盖，除非玩家要求重画。")
+        unchecked = [s + 1 for s in plan.unverified_grips(design) if s in (r.get("pilot") or {}).get("slots", [])]
+        r = dict(r, grip_unverified=unchecked)
+        return emit(r, a.json, "已记录：玩家确认小样。这些动作之后不会被覆盖，除非玩家要求重画。"
+                    + (f"注意：第 {_frames_text(unchecked)} 帧的握持还没人核对过，开工作台带武器看一遍再继续。" if unchecked else ""))
     if a.action == "approve-action":
         r = plan.approve_actions(design, a.clip or (), a.note or "", a.source)
         return emit(r, a.json, "已冻结：" + "、".join(r))
@@ -324,7 +331,15 @@ def cmd_sheet(a):
                 lines.append(f"  第 {f['frame']} 帧：" + "；".join(f["flags"]))
         if not r["dry_run"]:
             lines.append(f"导入前快照：{r['snapshot_before']}。先看检查图，再开工作台带武器复查。")
+            if r["grip_unverified"]:
+                lines.append(f"第 {_frames_text(r['grip_unverified'])} 帧导入时没给拳头位置，工具没有核对握持（握点检查也看不出围巾、袖子挡住刀柄）。"
+                             "看检查图的握点放大：拳头不在握把上就用 --anchors 重新导入；看过没问题再运行 "
+                             f"sheet check {a.project} --slots <文件序号> --grip-ok --note \"看到了什么\"。")
         return emit(r, a.json, "\n".join(lines))
+    if a.grip_ok:
+        r = sheet.confirm_grips(a.project, slots, a.note)
+        return emit(r, a.json, f"已记录握点确认：第 {_frames_text(r['confirmed'])} 帧。"
+                               + (f"还有第 {_frames_text(r['unverified'])} 帧没核对。" if r["unverified"] else "所有已画的帧握点都核对过了。"))
     r = sheet.check(a.project, slots or None, a.batch)
     lines = [f"检查图：{r['board']}" + ("" if r["weapon"] else f"（没有叠武器：{r['weapon_note']}）")]
     for f in r["frames"]:
@@ -332,6 +347,11 @@ def cmd_sheet(a):
             lines.append(f"  第 {f['frame']} 帧：" + "；".join(f["flags"]))
     lines.append(r["note"])
     emit(r, a.json, "\n".join(lines))
+
+
+def _frames_text(frames, limit=12):
+    text = "、".join(str(f) for f in frames[:limit])
+    return text + (f" 等 {len(frames)} 帧" if len(frames) > limit else "")
 
 
 def _slots(text):
@@ -360,7 +380,16 @@ def cmd_issues(a):
 def cmd_issue_fix(a):
     import issues
     row, design = _design_of(a.project)
-    issues.cmd_fixed(design, a.number, a.note)
+    item = next((i for i in issues.replay(design)["issues"] if i["issue"] == a.number), None)
+    if item is None:
+        raise UserError(f"没有 #{a.number} 号问题。用 dnfmodel issues {a.project} 查看。")
+    event = dict(op="fixed", by="codex", issue=a.number, note=a.note)
+    version = issues._unit_version(design, item["asset"], item["unit"])
+    if version is not None:
+        event["frames_version"] = version
+    issues.append(design, event)
+    frames = "、".join(str(f + 1) for f in item.get("frames", []))
+    print(f"#{a.number}（{item['unit']}" + (f" 第 {frames} 帧" if frames else "") + "）已标为已修，等玩家在工作台复核。")
 
 
 VERIFY_NOT_READY = 4  # workbench --verify: the service answers, but there is nothing to show the player yet (see "reason")
@@ -567,7 +596,7 @@ def cmd_video(a):
         if not a.kind:
             raise UserError("需要 --kind：buff（Buff 动画）、cutin（觉醒切入）、still（一觉插图）或 closeup（展示用）。")
         r = video.import_file(pid, a.item, a.kind, a.note)
-        return emit(r, a.json, f"已导入 {r['id']}：{r['probe']['width']}×{r['probe']['height']}，{r['probe'].get('seconds')} 秒。")
+        return emit(r, a.json, f"已导入 {r['id']}：{r['probe']['width']}×{r['probe']['height']}" + (f"，{r['probe']['seconds']} 秒。" if r['probe'].get('seconds') else "，静态图片。"))
     if a.cmd == "generate":
         if not a.kind:
             raise UserError("需要 --kind：buff、cutin、still 或 closeup。")
@@ -627,7 +656,7 @@ def parser():
 
     add("version", cmd_version, "版本和目录")
     sp = add("doctor", cmd_doctor, "检查运行环境、游戏客户端和可选能力")
-    sp.add_argument("--for", dest="focus", action="append", choices=["audio", "video", "all"], help="同时检查音频或视频能力")
+    sp.add_argument("--for", dest="focus", action="append", choices=["audio", "video", "all"], help="同时检查音频或视频能力；问到的能力没就绪时退出码 4")
     sp.add_argument("--project", help="按这个工程选中的模块检查")
     add("setup", cmd_setup, "准备工作区并检查环境（Node 启动器负责安装 Skill 和 Python）")
     sp = add("workspace", cmd_workspace, "查看或切换工作区")
@@ -696,10 +725,12 @@ def parser():
     sp.add_argument("--background", default="auto", help="auto、transparent、flat 或 #808080")
     sp.add_argument("--scale", type=float, help="import：整张图的缩放，默认按原版身高自动算")
     sp.add_argument("--align", default="auto", choices=["auto", "fit", "feet", "grip", "grip-feet"],
-                    help="fit 按脚底和轮廓；grip 拳头对准握点；grip-feet 整张图统一缩放（±8% 内）让拳头和脚底同时对上")
+                    help="fit 按脚底和轮廓；grip 拳头对准握点；grip-feet 整张图统一缩放（±8%% 内）让拳头和脚底同时对上")
     sp.add_argument("--link", type=int, help="import：把离得多近的碎块并到同一个人物（像素）")
     sp.add_argument("--replace-approved", action="store_true", help="玩家要求重画已确认的动作时才用")
     sp.add_argument("--dry-run", action="store_true", help="只试切和出检查图，不写入工程")
+    sp.add_argument("--grip-ok", action="store_true", help="check：看过带武器的检查图，确认 --slots 这几帧拳头握住了武器（要写 --note）")
+    sp.add_argument("--note", help="check --grip-ok：看到了什么")
     sp = add("issues", cmd_issues, "工作台里标记的问题")
     sp.add_argument("project")
     sp.add_argument("--all", action="store_true")
@@ -825,6 +856,34 @@ def main(argv=None):
         else:
             print(str(exc), file=sys.stderr)
         return 1
+    except OSError as exc:
+        message = _os_error_text(exc)
+        if getattr(args, "json", False):
+            print(json.dumps(dict(ok=False, error=message), ensure_ascii=False))
+        else:
+            print(message, file=sys.stderr)
+        return 3
     except KeyboardInterrupt:
         return 130
     return code if isinstance(code, int) else 0
+
+
+def _os_error_text(exc):
+    """A file-system failure in words a player and an agent can act on, never a traceback."""
+    where = getattr(exc, "filename", None) or ""
+    work = str(env.WORK)
+    # Whatever path failed, an unwritable workspace is the thing to fix first.
+    try:
+        env.WORK.mkdir(parents=True, exist_ok=True)
+        probe = env.WORK / ".dnfmodel-write-test"
+        probe.write_text("", "utf-8")
+        probe.unlink()
+        writable = True
+    except OSError:
+        writable = False
+    if not writable:
+        return (f"工作区 {work} 不能写入（{exc.strerror or exc}）。dnfmodel 要在这里保存工程，所以连列出工程也需要写权限。"
+                "如果你是在 Agent 的只读沙箱里运行，请让玩家允许写入这个文件夹（或整个会话可写）后再试；"
+                "也可以换一个位置：dnfmodel --home <可写的文件夹> ...，或设置 DNFMODEL_HOME。")
+    return (f"读写文件失败：{where or ''}（{exc.strerror or exc}）。常见原因：文件被工作台或看图软件占用、磁盘满、没有权限，"
+            "或 Agent 运行在只读沙箱。处理后重试；工程文件没有被改坏。")
