@@ -508,6 +508,8 @@ def cmd_sheet(a):
             lines.append(f"  第 {f['frame']} 帧：" + "；".join(f["flags"]))
         if f.get("notes"):
             lines.append(f"  第 {f['frame']} 帧（说明）：" + "；".join(f["notes"]))
+    if r.get("unreadable_note"):
+        lines.append(r["unreadable_note"])
     lines.append(r["note"])
     emit(r, a.json, "\n".join(lines))
 

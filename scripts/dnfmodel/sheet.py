@@ -1268,16 +1268,27 @@ def _still_to_look(design, data):
     return sorted(left)
 
 
+def unreadable_text(slots):
+    """For frames whose file is there but is no drawing (cut, empty, fully transparent, or left by an unfinished import)."""
+    files = "、".join(f"{s:04d}.png（第 {s + 1} 帧）" for s in slots[:8]) + (" 等" if len(slots) > 8 else "")
+    return (f"{files} 文件在，但读不出画面（文件不完整、是空的、全透明，或上次导入没做完），不算画好、没有检查。"
+            "用 dnfmodel snapshots 找到画好时的快照、restore --frames-only 恢复，或重画这一帧。")
+
+
 def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
     """Measure drawn frames against the original and each other, and draw a board to look at. Writes nothing else."""
     row, design, data = _design(pid)
     review = {} if frames_dir else plans.grip_review(design)
     native = Path(frames_dir) if frames_dir else out_dir(design, data) / "native_frames"
-    have = sorted(int(p.stem) for p in native.glob("[0-9][0-9][0-9][0-9].png")) if native.is_dir() else []
-    slots = [s for s in (slots or have) if s in have]
-    missing = [s for s in (slots or []) if s not in have]
+    files = sorted(int(p.stem) for p in native.glob("[0-9][0-9][0-9][0-9].png")) if native.is_dir() else []
+    # Drawn frames only: a cut, empty or fully transparent file (or one of an unfinished import) is not a drawing.
+    have = files if frames_dir else sorted(plans.drawn(design, data))
+    wanted = list(slots) if slots else files
+    unreadable = [s for s in wanted if s in files and s not in have]
+    missing = [s for s in wanted if s not in files]
+    slots = [s for s in wanted if s in have]
     if not slots:
-        raise UserError("还没有画好的帧可以检查。")
+        raise UserError("还没有画好的帧可以检查。" + (unreadable_text(unreadable) if unreadable else ""))
     armed, why = _armed(design)
     rows, cells = [], []
     groups = {s: name for name, frames in plans.clips(design).items() for s in frames}
@@ -1332,7 +1343,8 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
                 r["flags"].append(f"身高比本批中位数{'高' if r['height_vs_original'] > mid else '矮'} {abs(round((r['height_vs_original'] / mid - 1) * 100))}%")
     board = _check_board(design, data, cells, armed, batch, board_name)
     return dict(project=row["id"], batch=batch, board=env.rel(board), weapon=None if armed is None else "default",
-                weapon_note=why, frames=rows, missing=missing, flagged=[r["frame"] for r in rows if r["flags"]],
+                weapon_note=why, frames=rows, missing=missing, unreadable=[s + 1 for s in unreadable],
+                unreadable_note=unreadable_text(unreadable) if unreadable else "", flagged=[r["frame"] for r in rows if r["flags"]],
                 grip_unverified=[r["frame"] for r in rows if r.get("grip_review") == "unverified"],
                 grip_hidden={str(r["frame"]): r["grip_hidden_hands"] for r in rows if r.get("grip_hidden_hands")},
                 no_target=[r["frame"] for r in rows if r.get("grip_target") == "没有登记握点"],

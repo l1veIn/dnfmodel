@@ -481,6 +481,27 @@ class Drawn(Review):
         g = next(g for g in self.stage()["groups"] if g["action"] == "待机")
         self.assertEqual(g["drawn"]["missing"], [1])
 
+    def test_a_cut_or_empty_png_is_not_drawn_and_nothing_crashes(self):
+        _, native = self.project(drawn=range(20))
+        data = (native / "0009.png").read_bytes()
+        (native / "0009.png").write_bytes(data[:len(data) // 2])
+        (native / "0010.png").write_bytes(b"")
+        drawn, _ = self.counts()
+        self.assertEqual(drawn, 18)
+        g = next(g for g in self.stage()["groups"] if g["action"] == "跑步")
+        self.assertEqual(g["drawn"]["missing"], [10, 11])
+        for args in (("motion", PID), ("sheet", "check", PID)):
+            r = self.run_cli(*args, ok=False)
+            self.assertNotIn("Traceback", r.stderr, args)
+            self.assertNotIn("读写文件失败", r.stdout + r.stderr, args)
+
+    def test_a_patch_without_out_finds_the_v01_folder(self):
+        design, _ = self.project(drawn=range(20))
+        data = json.loads((design / "patch.json").read_text("utf-8"))
+        data.pop("out")
+        (design / "patch.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        self.assertEqual(self.counts()[0], 20)
+
     def test_an_empty_frame_matching_an_empty_original_is_drawn(self):
         _, native = self.project(drawn=range(20))
         Image.new("RGBA", (500, 500)).save(native / "0000.png")
@@ -703,7 +724,6 @@ class MotionOriginal(Review):
         self.assertTrue(measured)
         for name in measured:
             self.assertEqual(r["after"][name], "stale", name)
-
 
 if __name__ == "__main__":
     unittest.main()
