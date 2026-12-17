@@ -1212,7 +1212,12 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
     return dict(project=row["id"], job=job_id, folder=env.rel(folder), frame=slot + 1, slot=slot, level=level, scope=notes,
                 scope_box=job["scope_box"], inside_regions=inside_regions, crop=crop, zoom=zoom, regions=info["how"],
                 files=[f for f in files if f], references=refs, protection=protection(design, data, slot), warnings=mark_notes,
-                next=f"把 {env.rel(folder / 'context.png')} 和 prompt.md 交给出图工具，生成后 dnfmodel repair apply {row['id']} {job_id} --candidate <图>")
+                next=(f"先别出图：看 {env.rel(folder / 'context_marked.png')} 和工作台里的画面，核对玩家标的位置（见上面的 ⚠）。"
+                      + (f"看不出玩家指哪里就用 dnfmodel issue-ask {row['id']} {issue} \"想问的话\" 问玩家，" if issue is not None else "")
+                      + f"这张返修单用不上就 dnfmodel repair drop {row['id']} {job_id} --reason \"原因\" 作废；"
+                      f"确认就是这一处后，再按 prompt.md 生成候选，dnfmodel repair apply {row['id']} {job_id} --candidate <图>")
+                if mark_notes else
+                f"把 {env.rel(folder / 'context.png')} 和 prompt.md 交给出图工具，生成后 dnfmodel repair apply {row['id']} {job_id} --candidate <图>")
 
 
 MARK_NEAR = 6   # px: a player's mark this far or less from the drawn figure counts as on the figure
@@ -1317,9 +1322,32 @@ def _report_text(report, job):
     return "\n".join(lines) + "\n"
 
 
-def apply(pid, job_id, candidate, whole=False, scale=None, offset=None):
+def _live(job):
+    """A job that was dropped (repair drop) takes no candidates and adopts nothing."""
+    if job.get("status") == "dropped":
+        why = (job.get("dropped") or {}).get("reason") or ""
+        raise UserError(f"返修单 {job['id']} 已作废{('（' + why + '）') if why else ''}，不能再用。需要时重新 dnfmodel repair prepare 一张。")
+    return job
+
+
+def drop(pid, job_id, reason=""):
+    """Mark a prepared job as not to be used (a guess at what the player meant, a mark off the figure): it stays on disk and in
+    the list as 作废, takes no candidates, and nothing in the frames changes (review3 L1)."""
     row, design, data = _design(pid)
     job = _load_job(design, job_id)
+    if job.get("status") in ("adopted", "adopting"):
+        raise UserError(f"返修单 {job_id} 的候选已经采用到画面里，不能直接作废：先 dnfmodel repair undo {row['id']} {job_id}，再作废。")
+    if job.get("status") == "dropped":
+        return dict(project=row["id"], job=job_id, status="dropped", already=True)
+    job["status"] = "dropped"
+    job["dropped"] = dict(t=now(), reason=(reason or "").strip())
+    _save_job(design, job)
+    return dict(project=row["id"], job=job_id, status="dropped", reason=job["dropped"]["reason"])
+
+
+def apply(pid, job_id, candidate, whole=False, scale=None, offset=None):
+    row, design, data = _design(pid)
+    job = _live(_load_job(design, job_id))
     _weapon_from(job)
     path = _frame_path(design, data, job["slot"])
     if not path.is_file():
@@ -1413,7 +1441,7 @@ def shift(pid, slot=None, job_id=None, dx=0, dy=0, scale=1.0, auto=False):
 
 def compare(pid, job_id, ids=()):
     row, design, data = _design(pid)
-    job = _load_job(design, job_id)
+    job = _live(_load_job(design, job_id))
     _weapon_from(job)
     cands = [c for c in job["candidates"] if not ids or c["id"] in ids]
     if not cands:
@@ -1479,7 +1507,7 @@ def _restore_plan_entries(design, action, saved):
 
 def adopt(pid, job_id, cid, allow_approved=False, reason=None, accept_warnings=None):
     row, design, data = _design(pid)
-    job = _load_job(design, job_id)
+    job = _live(_load_job(design, job_id))
     cand = next((c for c in job["candidates"] if c["id"] == cid), None)
     if cand is None:
         raise UserError(f"返修单 {job_id} 没有候选 {cid}。可选：{'、'.join(c['id'] for c in job['candidates']) or '无'}。")
@@ -1878,8 +1906,11 @@ def _text(action, r):
     if action == "list":
         if "jobs" not in r:
             return json.dumps(r, ensure_ascii=False, indent=2)
-        return "\n".join(f"{j['job']} 第 {j['frame']} 帧 {j['level']} 级 {j.get('part') or ''} {j['status']} 候选 {j['candidates']} 采用 {j['adopted']}"
+        return "\n".join(f"{j['job']} 第 {j['frame']} 帧 {j['level']} 级 {j.get('part') or ''} "
+                         f"{'作废' if j['status'] == 'dropped' else j['status']} 候选 {j['candidates']} 采用 {j['adopted']}"
                          for j in r["jobs"]) or "还没有返修单。"
+    if action == "drop":
+        return f"返修单 {r['job']} 已作废" + (f"（{r.get('reason')}）" if r.get("reason") else "") + "，画面没有改动。"
     return json.dumps(r, ensure_ascii=False, indent=2)
 
 
@@ -1909,6 +1940,8 @@ def cmd_repair(a):
             if len(rest) < 2:
                 raise UserError("要说明采用哪个候选：dnfmodel repair adopt <项目> <返修单> <候选，如 c1>。")
             r = adopt(a.project, rest[0], rest[1], a.allow_approved, a.reason, a.accept_warnings)
+        elif action == "drop":
+            r = drop(a.project, rest[0], a.reason or "")
         elif action == "undo":
             r = undo(a.project, rest[0], a.force)
         elif action == "rollback":
@@ -1925,9 +1958,9 @@ def cmd_repair(a):
 
 def register(add):
     sp = add("repair", cmd_repair, "返修一帧（一级整体微调、二级局部、三级整帧候选）和检查改动的影响范围")
-    sp.add_argument("action", choices=["prepare", "shift", "apply", "compare", "adopt", "undo", "rollback", "impact", "list"],
+    sp.add_argument("action", choices=["prepare", "shift", "apply", "compare", "adopt", "undo", "rollback", "impact", "list", "drop"],
                     help="prepare 局部/整帧返修包；shift 一级平移缩放；apply 导入候选；compare 比较候选；adopt 采用；undo 撤销上次采用；"
-                         "rollback 回到返修前；impact 影响范围；list 返修单")
+                         "rollback 回到返修前；impact 影响范围；list 返修单；drop 作废用不上的返修单（--reason 写原因）")
     sp.add_argument("project")
     sp.add_argument("rest", nargs="*", help="返修单号（r001）和候选（c1 c2 ...）")
     sp.add_argument("--frame", help="工作台帧号（从 1 开始，玩家说的“第 19 帧”）；impact 可写多个：19,20")
@@ -1945,7 +1978,7 @@ def register(add):
     sp.add_argument("--dy", type=int, default=0, help="shift：垂直移动像素")
     sp.add_argument("--auto", action="store_true", help="shift：脚底对齐原版")
     sp.add_argument("--allow-approved", action="store_true", help="adopt：玩家明确要求改已确认动作里的这一帧")
-    sp.add_argument("--reason", help="adopt：玩家要求改这一帧的原话（配合 --allow-approved）")
+    sp.add_argument("--reason", help="adopt：玩家要求改这一帧的原话（配合 --allow-approved）；drop：作废的原因")
     sp.add_argument("--accept-warnings", help="adopt：看过拼图后接受告警的说明")
     sp.add_argument("--force", action="store_true", help="undo/rollback：画面在采用后被别的操作改过也写回")
     sp.add_argument("--weapon", help="拼图里画哪件装备（工作台的装备名或 id，如 东方棍、tonfa）；默认用返修单记下的或工程默认装备")

@@ -516,6 +516,22 @@ class LowFindings(Review):
         self.run_cli("stage", PID, "--agent-ok", "待机", "--note", "恢复后重看了待机整组")
         self.assertNotIn("上次恢复快照", self.run_cli("stage", PID).stdout)
 
+    def test_l1_a_mark_off_the_figure_does_not_send_the_job_to_the_image_tool(self):
+        _, native = self.project(drawn=range(20))
+        self.issue(2, 2, [(330, 120)], "这里颜色不对", unit="待机")
+        job = self.json_cli("repair", "prepare", PID, "--frame", "3", "--part", "上衣", "--issue", "2")
+        self.assertTrue(job["warnings"])
+        self.assertNotIn("出图工具", job["next"])
+        self.assertIn("issue-ask", job["next"])
+        self.assertIn("repair drop", job["next"])
+        r = self.json_cli("repair", "drop", PID, job["job"], "--reason", "标记不在人物身上，先问玩家")
+        self.assertEqual(r["status"], "dropped")
+        listed = self.json_cli("repair", "list", PID)["jobs"]
+        self.assertEqual(next(j for j in listed if j["job"] == job["job"])["status"], "dropped")
+        self.assertIn("作废", self.run_cli("repair", "list", PID).stdout)
+        again = self.run_cli("repair", "apply", PID, job["job"], "--candidate", str(native / "0002.png"), ok=False)
+        self.assertNotEqual(again.returncode, 0)
+
     def test_l3_grip_wording_does_not_assume_a_sword(self):
         for name in ("scripts/dnfmodel/cli.py", "scripts/dnfmodel/status.py", "scripts/dnfmodel/sheet.py", "scripts/workbench/issues.py"):
             self.assertFalse("刀柄" in (ROOT / name).read_text("utf-8"), name)
