@@ -130,12 +130,59 @@ def save(design, plan):
 
 
 def clips(design):
-    """Action groups of the project: {action name: [frame numbers]} in the order of clips.json."""
+    """Action groups of the project: {action name: [frame numbers]} in the order of clips.json, checked (clip_problems):
+    a reversed or unreadable range is left out, frames outside the project are dropped, a frame already in an earlier
+    clip is not counted twice, a group left with no frame is dropped."""
+    return _checked_clips(design)[0]
+
+
+def clip_problems(design):
+    """What is wrong with clips.json, one sentence each (Chinese, for stage's gaps). Empty when it is fine."""
+    return _checked_clips(design)[1]
+
+
+def _checked_clips(design):
     data = read_json(env.DESIGN / design / "clips.json", {}) or {}
-    groups = {}
-    for clip in data.get("clips", []):
-        groups.setdefault(clip.get("action") or clip["name"], []).extend(range(clip["start"], clip["end"] + 1))
-    return groups
+    try:
+        total = int((patch_data(design) or {}).get("frames") or 0)
+    except (TypeError, ValueError, UserError):
+        total = 0
+    groups, problems, owner, names = {}, [], {}, {}
+    rows = data.get("clips", []) if isinstance(data, dict) else []
+    for k, clip in enumerate(rows if isinstance(rows, list) else []):
+        if not isinstance(clip, dict):
+            problems.append(f"clips.json 第 {k + 1} 段不是动作分段，没用它。")
+            continue
+        name = clip.get("action") or clip.get("name") or f"第 {k + 1} 段"
+        label = clip.get("name") or name
+        try:
+            start, end = int(clip["start"]), int(clip["end"])
+        except (KeyError, TypeError, ValueError):
+            problems.append(f"clips.json 的“{label}”没有写清起止帧（start、end 要是数字），没用这一段。")
+            continue
+        if start > end:
+            problems.append(f"clips.json 的“{label}”起止写反了（start {start} 大于 end {end}），没用这一段。改成 start {end}、end {start}。")
+            continue
+        if label in names:
+            problems.append(f"clips.json 里有两段重名的“{label}”（文件序号 {names[label]} 和 {start}–{end}），合成了一组：确认是不是同一个动作。")
+        names.setdefault(label, f"{start}–{end}")
+        frames = list(range(start, end + 1))
+        outside = [s for s in frames if s < 0 or (total and s >= total)]
+        if outside:
+            problems.append(f"clips.json 的“{label}”超出了工程的帧（文件序号 {start}–{end}，工程只有 0–{total - 1 if total else '?'}），"
+                            f"多出的 {len(outside)} 帧不算在这一组里。")
+        frames = [s for s in frames if s not in outside]
+        twice = [s for s in frames if s in owner and owner[s] != name]
+        if twice:
+            others = "、".join(sorted({owner[s] for s in twice}))
+            problems.append(f"clips.json 的“{label}”和{others}有重复的帧（第 {twice[0] + 1}"
+                            + (f"–{twice[-1] + 1}" if len(twice) > 1 else "") + " 帧），每一帧只能属于一个动作：只算在前面那一组。")
+        frames = [s for s in frames if s not in owner or owner[s] == name]
+        for s in frames:
+            owner[s] = name
+        if frames:
+            groups.setdefault(name, []).extend(s for s in frames if s not in groups.get(name, []))
+    return groups, problems
 
 
 def reference_index(design, data=None):

@@ -119,7 +119,8 @@ def _clip_names(design):
     data = read_json(env.DESIGN / design / "clips.json", {}) or {}
     out = {}
     for clip in data.get("clips", []):
-        out.setdefault(clip.get("action") or clip["name"], []).append(clip.get("name") or "")
+        if isinstance(clip, dict):
+            out.setdefault(clip.get("action") or clip.get("name") or "", []).append(clip.get("name") or "")
     return out
 
 
@@ -504,6 +505,7 @@ def _compute(design, data, limit=3):
     pilot = plans.pilot(design, data)
     sc = scope(design)
     p1a, p1b, p2, gaps = _phase_groups(design, data, groups, families, pilot)
+    gaps = plans.clip_problems(design) + gaps
     # Without action groups nothing can be checked group by group: never "drawn and checked", whatever the frame count says.
     no_clips = not groups
     grouped = {s for v in groups.values() for s in v}

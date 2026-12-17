@@ -548,5 +548,37 @@ class BrokenProject(Review):
         self.assertNotIn("Traceback", r.stderr)
         self.assertIn("okchar", r.stdout + r.stderr)
 
+
+# ---------------------------------------------------------------- 12. clips.json is checked when it is read
+
+
+class ClipsChecked(Review):
+
+    def write_clips(self, rows):
+        (self.design / "clips.json").write_text(json.dumps(dict(clips=[dict(name=n, action=n, start=s, end=e) for n, s, e in rows]),
+                                                          ensure_ascii=False), "utf-8")
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=range(20))
+
+    def test_bad_ranges_are_named_and_nothing_crashes(self):
+        self.write_clips([("待机", 0, 3), ("叉腰待机", 7, 4), ("跑步", -2, 2), ("走路", 12, 25), ("待机", 12, 13)])
+        s = self.stage()
+        gaps = " ".join(s["gaps"])
+        self.assertIn("叉腰待机", gaps)
+        self.assertIn("写反", gaps)
+        self.assertIn("超出", gaps)
+        self.assertIn("重名", gaps)
+        self.assertIn("重复", gaps)                # 跑步 -2..2 shares frames 1-3 with 待机; 待机 12-13 with 走路
+        texts = " ".join(g["frames_text"] for g in s["groups"])
+        self.assertNotIn("-", texts.replace("–", ""))
+        walk = next(g for g in s["groups"] if g["action"] == "走路")
+        self.assertEqual(walk["drawn"]["state"], "complete", "frames past the end are not waited for")
+        r = self.run_cli("motion", PID, ok=False)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertNotIn("IndexError", r.stdout + r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
