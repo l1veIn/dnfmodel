@@ -11,7 +11,7 @@ import os
 import subprocess
 import sys
 
-from .common import UserError, configure_stdio, emit, env, find_projects, last_activity, projects, resolve_project
+from .common import UserError, configure_stdio, emit, env, find_projects, last_activity, pick_project, projects, resolve_project
 
 
 def _kv(pairs):
@@ -254,10 +254,54 @@ def cmd_find(a):
          "\n".join(f"{r['name']}（{r['id']}）" for r in rows) or "没有找到。")
 
 
+def _candidates(rows):
+    """What a player would recognise of each project they may mean: frames done, stage, last change."""
+    from . import status
+    out = []
+    for r in rows:
+        try:
+            st = status.project_status(r)
+        except Exception:  # noqa: BLE001 - a broken project is still a candidate the player may mean
+            st = dict(frames={}, stage="无法读取")
+        fr = st.get("frames") or {}
+        out.append(dict(id=r["id"], name=r.get("name"), character=r.get("character"), cls=r.get("class"),
+                        frames_done=fr.get("done"), frames_total=fr.get("total"), stage=st.get("stage"),
+                        last_activity=last_activity(r)))
+    return out
+
+
+def _named_pick(text):
+    """(row, picked) for a name given to resume/status: picked["ambiguous"] when several projects fit the words."""
+    row, picked = pick_project(text)
+    if picked["ambiguous"]:
+        by_id = {r["id"]: r for r in projects()}
+        picked["candidates"] = _candidates([by_id[c["id"]] for c in picked["candidates"] if c["id"] in by_id])
+    return row, picked
+
+
+def _ambiguity_line(picked, row):
+    def cand(c):
+        done = f"{c['frames_done']}/{c['frames_total']} 帧" if c.get("frames_total") else "还没建工程"
+        return f"{c['name']}（{c['id']}，{done}，{c.get('stage') or ''}）"
+    how = (f"“{picked['query']}”对应好几个工程，按最近修改选了 {row['id']}" if picked.get("query")
+           else f"没给名字，按最近修改选了 {row['id']}")
+    return ("注意：有 " + str(len(picked["candidates"])) + " 个看起来一样的工程：" + "；".join(cand(c) for c in picked["candidates"])
+            + f"。{how}。先问玩家说的是哪一个（例如“全套那个还是小样那个？”），再用 dnfmodel resume <工程ID> 接着做。")
+
+
 def cmd_status(a):
     from . import status
-    s = status.project_status(resolve_project(a.project))
-    emit(s, a.json, status.as_text(s))
+    if a.project:
+        row, picked = _named_pick(a.project)
+    else:
+        row, picked = resolve_project(None), None
+    s = status.project_status(row)
+    if picked:
+        s["picked"], s["ambiguous"] = picked, picked["ambiguous"]
+    text = status.as_text(s)
+    if picked and picked["ambiguous"]:
+        text = _ambiguity_line(picked, row) + "\n" + text
+    emit(s, a.json, text)
 
 
 def _decisions(design):
@@ -325,20 +369,11 @@ def cmd_resume(a):
         if not rows:
             raise UserError("工作区里的工程都无法读取：" + "；".join(f"{b['id']}：{b['why']}" for b in broken))
         twins = _same_name(rows[0], rows)
-        picked = dict(by="最近修改", ambiguous=bool(twins), candidates=[])
-        for r in [rows[0]] + twins:
-            try:
-                st = status.project_status(r)
-            except Exception:  # noqa: BLE001 - a broken project is still a candidate the player may mean
-                st = dict(frames={}, stage="无法读取")
-            fr = st.get("frames") or {}
-            picked["candidates"].append(dict(id=r["id"], name=r.get("name"), character=r.get("character"), cls=r.get("class"),
-                                             frames_done=fr.get("done"), frames_total=fr.get("total"), stage=st.get("stage"),
-                                             last_activity=last_activity(r)))
+        picked = dict(query=None, by="最近修改", ambiguous=bool(twins), candidates=_candidates([rows[0]] + twins))
         picked["unreadable"] = broken
         row = rows[0]
     else:
-        row = resolve_project(a.project)
+        row, picked = _named_pick(a.project)
     s = status.project_status(row)
     if picked:
         s["picked"] = picked
@@ -363,12 +398,7 @@ def cmd_resume(a):
         lines.insert(0, f"注意：最近修改的工程 {b['id']} 无法读取（{b['why']}），没有选它，接着做的是 {row['id']}。"
                         f"先看坏的文件（可以用 dnfmodel snapshots {b['id']} 找快照再 restore）。")
     if picked and picked["ambiguous"]:
-        def cand(c):
-            done = f"{c['frames_done']}/{c['frames_total']} 帧" if c.get("frames_total") else "还没建工程"
-            return f"{c['name']}（{c['id']}，{done}，{c.get('stage') or ''}）"
-        lines.insert(0, "注意：有 " + str(len(picked["candidates"])) + " 个看起来一样的工程：" + "；".join(cand(c) for c in picked["candidates"])
-                     + f"。没给名字，按最近修改选了 {row['id']}。先问玩家说的是哪一个（例如“全套那个还是小样那个？”），"
-                     "再用 dnfmodel resume <工程ID> 接着做。")
+        lines.insert(0, _ambiguity_line(picked, row))
     if s.get("references"):
         lines.append("参考图：" + "、".join(s["references"]))
     if s["last_snapshot"]:

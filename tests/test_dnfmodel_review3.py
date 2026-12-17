@@ -111,5 +111,36 @@ class OneGripPoint(Review):
         self.assertEqual(saved["hand"], [230, 330])
 
 
+# ---------------------------------------------------------------- H2. resume/status with a name two projects share
+
+class SharedName(Review):
+
+    def setUp(self):
+        super().setUp()
+        self.project("flowchar", drawn=range(20))
+        self.project("flowtwo", drawn=range(8))
+
+    def test_resume_by_a_shared_name_says_it_is_ambiguous(self):
+        r = self.json_cli("resume", "流程角色")
+        self.assertTrue(r["ambiguous"])
+        self.assertEqual(sorted(c["id"] for c in r["picked"]["candidates"]), ["flowchar", "flowtwo"])
+        self.assertEqual(r["picked"]["query"], "流程角色")
+        text = self.run_cli("resume", "流程角色").stdout
+        self.assertIn("注意", text.splitlines()[0])
+        self.assertIn("flowchar", text.splitlines()[0])
+        self.assertIn("flowtwo", text.splitlines()[0])
+        self.assertIn("先问玩家", text)
+
+    def test_status_by_a_shared_name_says_it_is_ambiguous(self):
+        r = self.json_cli("status", "流程角色")
+        self.assertTrue(r["ambiguous"])
+        self.assertEqual(len(r["picked"]["candidates"]), 2)
+        self.assertIn("注意", self.run_cli("status", "流程角色").stdout.splitlines()[0])
+
+    def test_an_exact_id_is_not_ambiguous(self):
+        r = self.json_cli("resume", "flowtwo")
+        self.assertEqual((r["id"], r["ambiguous"]), ("flowtwo", False))
+        self.assertNotIn("注意：有", self.run_cli("status", "flowtwo").stdout)
+
 if __name__ == "__main__":
     unittest.main()
