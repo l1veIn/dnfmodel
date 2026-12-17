@@ -135,7 +135,11 @@ def probe(path):
 
 def _register(design, kind, file, provider_name, meta):
     data = manifest(design)
-    ident = f"{kind}_{len([i for i in data['items'] if i['kind'] == kind]) + 1:02d}"
+    taken = {i["id"] for i in data["items"] + (data.get("removed") or [])}
+    n = len([i for i in data["items"] + (data.get("removed") or []) if i["kind"] == kind]) + 1
+    while f"{kind}_{n:02d}" in taken:  # ids are never reused, also after an item was removed
+        n += 1
+    ident = f"{kind}_{n:02d}"
     item = dict(id=ident, kind=kind, provider=provider_name, source=env.rel(file), probe=probe(file), meta=meta,
                 imported=now(), processed=None, built=None, ingame_verified=False, mock=provider_name == "mock")
     data["items"].append(item)
@@ -191,6 +195,69 @@ def import_file(pid, file, kind, note=None):
         return _register(design, kind, dest, "import", dict(original_name=file.name, note=note or "玩家提供"))
 
 
+INBOX = "收件箱"
+INBOX_SUFFIXES = (".mp4", ".webm", ".mov", ".mkv", ".avi", ".gif", ".webp", ".apng", ".png", ".jpg", ".jpeg")
+
+
+def inbox(pid, kind=None):
+    """The "made it somewhere else" flow: design/<id>/video/收件箱/<kind>/ folders, each with a note (format, size, the
+    plan's prompt when there is one). The player saves files there from any website or tool; every call imports each new
+    file once (by content hash), copies only, and lists what it skipped and why."""
+    row, design = _design(pid)
+    kinds = [spec(kind) and kind] if kind else list(SPECS)
+    base = folder(design) / INBOX
+    data = manifest(design)
+    seen = data.get("inbox_seen") or {}
+    created, imported, skipped = [], [], []
+    for k in kinds:
+        s = SPECS[k]
+        target = base / k
+        if not target.is_dir():
+            target.mkdir(parents=True)
+            created.append(env.rel(target))
+        note = target / "说明.txt"
+        if not note.exists():
+            plan_prompt = read_json(folder(design) / f"{k}_plan.json", {}).get("prompt")
+            w, h = s["size"]
+            note.write_text(f"{s['label']}：把在网页或其他工具里生成好的视频或图片放进这个文件夹，然后告诉 Agent“放好了”。\n"
+                            f"游戏格式：{s['format']}，画布 {w}×{h}。背景用纯色（推荐洋红），角色不要碰到画面边缘。\n"
+                            + (f"提示词：{plan_prompt}\n" if plan_prompt else f"需要提示词时先运行 dnfmodel video plan {row['id']} --kind {k}。\n")
+                            + "放进来的文件只会被复制，原文件不改。\n", "utf-8", newline="\r\n")
+        for f in sorted(target.iterdir()):
+            if not f.is_file() or f.name == "说明.txt":
+                continue
+            if f.suffix.lower() not in INBOX_SUFFIXES:
+                skipped.append(dict(file=f.name, kind=k, reason=f"不是视频或图片（{f.suffix or '无扩展名'}）"))
+                continue
+            digest = sha256(f)
+            if digest in seen:
+                continue
+            try:
+                item = import_file(row["id"], f, k, note=f"来自收件箱 {k}/{f.name}")
+            except Exception as exc:  # noqa: BLE001  one unreadable file must not stop the others
+                skipped.append(dict(file=f.name, kind=k, reason=str(exc)[:200]))
+                continue
+            data = manifest(design)
+            seen[digest] = item["id"]
+            data["inbox_seen"] = seen
+            save(design, data)
+            imported.append(item)
+    if not (folder(design) / "manifest.json").exists():
+        save(design, data)
+    return dict(folder=env.rel(base), created=created, imported=imported, skipped=skipped)
+
+
+def inbox_text(r):
+    lines = []
+    if r["imported"]:
+        lines.append("已导入：" + "、".join(f"{i['id']}（{i['meta']['original_name']}）" for i in r["imported"]))
+    if r["skipped"]:
+        lines.append("没有导入：" + "；".join(f"{x['kind']}/{x['file']}：{x['reason']}" for x in r["skipped"]))
+    if not r["imported"] and not r["skipped"]:
+        lines.append(f"收件箱里没有新文件。请玩家把生成好的文件放进 {r['folder']} 下对应的文件夹（buff、cutin、still、closeup），再运行一次。")
+    return "\n".join(lines)
+
+
 def providers_config():
     return read_json(env.STATE / "providers.json", {}).get("video", {})
 
@@ -203,30 +270,50 @@ def is_paid(name, cfg=None):
 
 def generate(pid, kind, prompt=None, provider_name=None, image=None, seconds=4, confirm_paid=False, estimate_usd=None,
              confirm_no_estimate=False):
+    """Make a clip with a provider (see ADAPTERS / register_adapter). Order: paid guard (with the saved-price estimate when
+    none is given), then the adapter. A paid call is logged to costs.jsonl whether it worked or not."""
     row, design = _design(pid)
     s = spec(kind)
     cfg = providers_config()
     name = provider_name or cfg.get("provider") or "mock"
     adapter = ADAPTERS.get(name)
     if adapter is None:
-        raise UserError("未知的视频方式。可用：command、comfyui、mock；也可以在网页生成后用 video import 导入。")
+        raise UserError(f"未知的视频方式 {name}。可用：{'、'.join(ADAPTERS)}；也可以在网页或别的工具里生成后用 video import 导入。")
     paid = is_paid(name, cfg)
-    policy = None
+    policy, how = None, None
     if paid:  # one guard before any adapter: no request, subprocess or file is touched when it refuses
-        policy = secrets.require_paid_ok(design, row["id"], name, confirm_paid, estimate_usd, f"{s['label']} {seconds:g} 秒",
+        if estimate_usd is None:
+            estimate_usd, how = secrets.estimate("video", name, seconds=seconds)
+            how = how if estimate_usd is not None else None
+        elif estimate_usd < 0:
+            raise UserError("--estimate-usd 不能是负数。")
+        else:
+            how = "调用方给出的估算"
+        policy = secrets.require_paid_ok(design, row["id"], name, confirm_paid, estimate_usd,
+                                         f"{s['label']} {seconds:g} 秒" + (f"，{how}" if how else ""),
                                          confirm_no_estimate=confirm_no_estimate)
     prompt = prompt or read_json(folder(design) / f"{kind}_plan.json", {}).get("prompt") or f"{row['name']} {s['label']}"
-    with unique_path(folder(design) / "sources", f"{kind}_{name}", ".mp4") as out:
-        meta = adapter(cfg, prompt, image, out, seconds, s)
-        if not out.is_file():
-            raise UserError(f"{name} 没有写出视频文件。")
+    try:
+        with unique_path(folder(design) / "sources", f"{kind}_{name}", ".mp4") as out:
+            meta = adapter(cfg, prompt, image, out, seconds, s)
+            if not out.is_file() or not out.stat().st_size:
+                raise UserError(f"{name} 没有写出视频文件。")
+            try:
+                probe(out)
+            except Exception as exc:  # noqa: BLE001  a broken file never gets registered
+                raise UserError(f"{name} 写出的文件读不出画面（{str(exc)[:160]}），没有登记到工程。") from exc
+    except UserError as exc:
+        if paid:
+            secrets.record_cost(design, "video", name, False, estimate_usd, how, getattr(exc, "attempts", 1), seconds=seconds,
+                                error=str(exc)[:300])
+        raise
     if paid:
-        cost = dict(kind="video", provider=name, seconds=seconds, estimate_only=True, note="以服务商账单为准")
-        if estimate_usd is not None:
-            cost["estimate_usd"] = float(estimate_usd)
-        append_jsonl(env.DESIGN / design / "costs.jsonl", cost)
+        secrets.record_cost(design, "video", name, True, estimate_usd, how, (meta or {}).get("attempts", 1), seconds=seconds,
+                            budget_note=(policy or {}).get("note"))
         if policy and policy.get("note"):
             meta = dict(meta, budget_note=policy["note"])
+        if estimate_usd is not None:
+            meta = dict(meta, estimate_usd=float(estimate_usd), estimate_how=how)
     return _register(design, kind, out, name, dict(meta, prompt=prompt))
 
 
@@ -260,10 +347,8 @@ def _run_command(cfg, prompt, image, out, seconds, s=None):
         raise UserError("还没有配置视频命令。用 dnfmodel video provider --command \"工具 --prompt {prompt} --image {image} --out {out}\"。")
     values = dict(prompt=prompt, image=str(image or ""), out=str(out), seconds=seconds)
     args = [a.format(**values).strip('"') for a in shlex.split(template, posix=os.name != "nt")]
-    result = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=3600)
-    if result.returncode or not Path(out).is_file():
-        raise UserError(f"视频命令失败（{result.returncode}）：{(result.stderr or result.stdout)[-400:]}")
-    return dict(command=args[0])
+    from .audio import run_tool
+    return run_tool(args, out, "视频命令", float(cfg.get("timeout") or 3600))
 
 
 def _run_comfyui(cfg, prompt, image, out, seconds, s=None):
@@ -316,10 +401,25 @@ def _comfyui_job(url, cfg, prompt, image, out):
     raise UserError("ComfyUI 一小时内没有完成。")
 
 
-# Every way to make a clip. generate() runs the paid guard before calling any of these; add new ones here only.
+# Every way to make a clip: adapter(cfg, prompt, image, out, seconds, spec) writes `out` (an .mp4 path; any container
+# PyAV reads is fine) and returns a metadata dict, or raises UserError / secrets.ServiceError. generate() runs the paid
+# guard before calling any of these. No hosted video service is built in: add one with register_adapter(..., paid=True),
+# or let the player generate anywhere and import the file (video import, or the media inbox folder).
 ADAPTERS = {"mock": lambda cfg, prompt, image, out, seconds, s: _mock_clip(out, s, seconds),
             "command": lambda *a: _run_command(*a), "comfyui": lambda *a: _run_comfyui(*a)}
-INHERENTLY_PAID = frozenset()  # hosted video APIs added later belong here
+INHERENTLY_PAID = set()
+
+
+def register_adapter(name, adapter, paid=False):
+    """Add a way to make clips. paid=True makes every call pass the paid guard (confirmation, budget, cost log)."""
+    if not name or not callable(adapter) or name == "mock":
+        raise ValueError("register_adapter needs a new name and a callable")
+    ADAPTERS[name] = adapter
+    if paid:
+        INHERENTLY_PAID.add(name)
+    else:
+        INHERENTLY_PAID.discard(name)
+    return adapter
 
 
 # ---------------------------------------------------------------- processing
@@ -449,9 +549,132 @@ def process(pid, item_id, key="auto", key_color=None, tolerance=60.0, softness=4
     item["processed"] = dict(frames=len(rendered), size=[w, h], fps=preview_fps, folder=env.rel(out_frames), preview=env.rel(preview),
                              preview_gif=env.rel(gif), crop=list(union), key=key, frame_sha256=hashes,
                              coverage=dict(min=round(min(alpha_visible), 3), max=round(max(alpha_visible), 3)), t=now())
-    item["built"] = None
+    if item.get("built"):  # the old build stays (export still has it) until the next build archives it
+        item["rebuild_needed"] = True
+    rows = _check_item(design, item)
+    item["checks"] = dict(rows=rows, worst=max((r["status"] for r in rows), key=_RANK.get), t=now())
     save(design, data)
     return item
+
+
+# ---------------------------------------------------------------- resource checks
+
+CHECK_WORDS = {"ok": "通过", "warn": "注意", "fail": "不通过", "missing": "缺数据"}
+_RANK = {"ok": 0, "missing": 1, "warn": 2, "fail": 3}
+
+
+def _check_item(design, item):
+    """Checks of one item's source and frames against its kind's game format: transparency, canvas size, frame count,
+    frame rate, enlargement, leftover key colour, subject cut by the canvas edge, encoder. Each row is ok / warn / fail /
+    missing (no data: never reported as a pass)."""
+    import numpy as np
+    from PIL import Image
+    s = spec(item["kind"])
+    rows = []
+
+    def add(name, status, detail):
+        rows.append(dict(name=name, status=status, word=CHECK_WORDS[status], detail=detail))
+
+    pr = item.get("probe") or {}
+    p = item.get("processed")
+    if item["kind"] == "buff" and pr.get("seconds") and pr["seconds"] > 4:
+        add("时长", "warn", f"素材 {pr['seconds']:g} 秒，Buff 只有约 {s['frames']} 帧（{s['fps']} fps 约 {s['frames'] / s['fps']:.1f} 秒），"
+                          "长视频会被抽稀，动作显得很快。用 --start/--end 截一段。")
+    if not p:
+        add("处理", "missing", "还没有处理成游戏帧：先运行 dnfmodel video process。")
+        return rows
+    files = sorted((env.WORK / p["folder"]).glob("frame_*.png"))
+    if len(files) != p.get("frames"):
+        add("帧文件", "fail", f"记录 {p.get('frames')} 帧，磁盘上只有 {len(files)} 帧。重新 process。")
+        return rows
+    w, h = s["size"]
+    size = tuple(p.get("size") or ())
+    if size != (w, h):
+        add("画布尺寸", "warn", f"{size[0]}×{size[1]}，这类演出的已知画布是 {w}×{h}（用了 --size）。确认原版就是这个尺寸再打包。")
+    else:
+        add("画布尺寸", "ok", f"{w}×{h}")
+    if s["frames"] and item["kind"] == "still" and len(files) != 1:
+        add("帧数", "fail", f"一觉插图是单帧，现在 {len(files)} 帧。用 --frames 1 重新处理。")
+    elif s["frames"] and len(files) != s["frames"]:
+        add("帧数", "warn", f"{len(files)} 帧，已验证的 Buff 是 {s['frames']} 帧。")
+    elif item["kind"] == "cutin":
+        official = (item.get("built") or {}).get("official") or {}
+        if official.get("frame_count"):
+            add("帧数", "ok" if official["frame_count"] == len(files) else "fail", f"{len(files)} 帧，原版 {official['frame_count']} 帧")
+        else:
+            add("帧数", "missing", f"{len(files)} 帧。原版帧数要在打包时按目标 IMG 核对（build 会拒绝帧数不同的）。")
+    else:
+        add("帧数", "ok", f"{len(files)} 帧")
+    if item["kind"] == "buff":
+        fps = p.get("fps")
+        add("帧率", "ok" if fps == s["fps"] else "warn", f"{fps:g} fps" + ("" if fps == s["fps"] else f"，已验证的 Buff 是 {s['fps']} fps"))
+    crop = p.get("crop")
+    if crop and len(crop) == 4:
+        uw, uh = max(crop[2] - crop[0], 1), max(crop[3] - crop[1], 1)
+        scale = min(size[0] * 0.92 / uw, size[1] * 0.92 / uh)
+        add("清晰度", "warn" if scale > 1.5 else "ok",
+            f"角色部分放大了约 {scale:.1f} 倍" + ("，可能发糊。尽量用更大的原素材。" if scale > 1.5 else ""))
+    empty, opaque, edge, spill = 0, 0, 0, 0.0
+    for f in files:
+        a = np.asarray(Image.open(f).convert("RGBA"))
+        alpha = a[..., 3]
+        visible = alpha > 24
+        if not visible.any():
+            empty += 1
+            continue
+        ys, xs = np.nonzero(visible)
+        box = alpha[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        if (box > 240).mean() > 0.98:  # the subject fills its own bounding box: a rectangle of background came along
+            opaque += 1
+        if ys.min() == 0 or xs.min() == 0 or ys.max() == alpha.shape[0] - 1 or xs.max() == alpha.shape[1] - 1:
+            edge += 1
+        rgb = a[..., :3].astype(np.int32)[visible]
+        keys = np.array([[255, 0, 255], [0, 255, 0]])
+        near = (np.abs(rgb[:, None, :] - keys[None]).sum(axis=2) < 90).any(axis=1)
+        spill = max(spill, float(near.mean()))
+    n = len(files)
+    if empty == n:
+        add("透明背景", "fail", "所有帧都是全透明，抠图把角色也抠掉了。换 --key 或调低 --tolerance。")
+    elif opaque:
+        add("透明背景", "warn", f"{opaque}/{n} 帧画面是不透明的方块，游戏里会带一块方形背景。素材背景要用纯色（推荐洋红）再抠。")
+    else:
+        add("透明背景", "ok", "每帧都有透明背景" + (f"，其中 {empty} 帧全透明（淡入淡出时正常）" if empty else ""))
+    if spill > 0.005:
+        add("抠图残留", "warn", f"可见像素里约 {spill * 100:.1f}% 接近洋红或绿色背景色，边缘可能有色边。对照预览看头发和半透明特效。")
+    elif empty < n:
+        add("抠图残留", "ok", "没有明显的背景色残留")
+    if edge:
+        add("画布边缘", "warn", f"{edge}/{n} 帧里角色碰到画布边缘，可能被裁掉。原素材四周留空，或调 --crop。")
+    if item["kind"] == "buff":
+        tool = Path(read_json(env.STATE / "providers.json", {}).get("video", {}).get("bink") or os.environ.get("DNFMODEL_RADVIDEO") or "")
+        add("Bink 编码器", "ok" if tool.is_file() else "missing",
+            "RAD Video Tools 已设置" if tool.is_file() else "没有 RAD Video Tools：可以先准备帧序列，编码要玩家自己安装后再 build。")
+    return rows
+
+
+def check(pid, item_id=None):
+    """Resource checks for one item or every item; saved on the item. Returns rows and the worst status per item."""
+    row, design = _design(pid)
+    data = manifest(design)
+    chosen = [i for i in data["items"] if item_id in (None, i["id"])]
+    if item_id and not chosen:
+        raise UserError(f"没有素材 {item_id}。用 dnfmodel video list 查看。")
+    out = []
+    for item in chosen:
+        rows = _check_item(design, item)
+        worst = max((r["status"] for r in rows), key=_RANK.get, default="missing")
+        item["checks"] = dict(rows=rows, worst=worst, t=now())
+        out.append(dict(item=item["id"], kind=item["kind"], worst=worst, word=CHECK_WORDS[worst], rows=rows))
+    save(design, data)
+    return out
+
+
+def check_text(results):
+    lines = []
+    for r in results:
+        lines.append(f"{r['item']}（{SPECS[r['kind']]['label']}）：{r['word']}")
+        lines += [f"  - {x['name']}：{x['word']}，{x['detail']}" for x in r["rows"]]
+    return "\n".join(lines) or "还没有素材。"
 
 
 # ---------------------------------------------------------------- building
@@ -587,8 +810,59 @@ def _check_buff(design, buff_name, custom_path):
     return name, not problems, problems
 
 
+def _item_dir(design, item_id):
+    meta = patch_data(design) or {}
+    return (out_dir(design, meta) if meta else env.OUTPUT / design) / "video" / item_id
+
+
+def target_key(built):
+    """What a build replaces in the game: the IMG path, or buff:<file name> for a Buff video. None when not built."""
+    if not built:
+        return None
+    if built.get("kind") == "buff" or built.get("target"):
+        name = built.get("target") or Path(built.get("file") or "").name
+        return f"buff:{name.lower()}" if name else None
+    return (built.get("img_path") or "").lower() or None
+
+
+def _archive(item_dir):
+    """Move an item's current build files (report, NPK or .bk2, Bink stage) into old/<time>/ under the same folder, where
+    export does not look. Nothing is deleted. Returns the archive's workspace-relative path, or None if there was nothing."""
+    item_dir = Path(item_dir)
+    kids = [c for c in item_dir.iterdir() if c.name != "old"] if item_dir.is_dir() else []
+    if not kids:
+        return None
+    base = time.strftime("%Y%m%d-%H%M%S")
+    for n in range(1, 10000):
+        dest = item_dir / "old" / (base if n == 1 else f"{base}_{n:02d}")
+        try:
+            dest.mkdir(parents=True)
+            break
+        except FileExistsError:
+            continue
+    for c in kids:
+        shutil.move(str(c), str(dest / c.name))
+    return env.rel(dest)
+
+
+def _unarchive(item_dir, archive):
+    """Put an archived build back as the item's current build (the caller archived whatever was current first)."""
+    src = env.WORK / archive
+    if not src.is_dir():
+        raise UserError(f"找不到之前的打包结果 {archive}，无法恢复。")
+    Path(item_dir).mkdir(parents=True, exist_ok=True)
+    for c in list(src.iterdir()):
+        shutil.move(str(c), str(Path(item_dir) / c.name))
+    src.rmdir()
+
+
 def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=False, custom_path=False):
-    """Pack a processed item for the game. The target is checked first (see _check_img / _check_buff)."""
+    """Pack a processed item for the game. The target is checked first (see _check_img / _check_buff).
+
+    One target has one current replacement: building item B for a target item A already replaces archives A's build
+    (old/<time>/ in A's folder; export skips it), and rebuilding an item archives its own previous build. Both are in
+    the manifest's history, so `media undo` puts the earlier build back.
+    """
     row, design = _design(pid)
     data = manifest(design)
     item = next((i for i in data["items"] if i["id"] == item_id), None)
@@ -597,16 +871,36 @@ def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=Fals
     kind = item["kind"]
     frames_dir = env.WORK / item["processed"]["folder"]
     files = sorted(frames_dir.glob("frame_*.png"))
+    if not files:
+        raise UserError(f"{item_id} 的帧文件不见了（{item['processed']['folder']}）。重新运行 dnfmodel video process {pid} {item_id}。")
     meta = patch_data(design) or {}
-    out = (out_dir(design, meta) if meta else env.OUTPUT / design) / "video" / item["id"]
+    out = _item_dir(design, item["id"])
     if kind in ("cutin", "still"):
         if not img_path:
             raise UserError("需要指定要替换的 IMG 路径，例如 sprite/character/gunner/effect/cutin/atgunner_mechanic_neo.img。可在工作台“游戏资源”里查。")
         img_path, official, verified, problems = _check_img(design, img_path, custom_path)
-        out.mkdir(parents=True, exist_ok=True)
         if official and official["frame_count"] and official["frame_count"] != len(files) and not allow_count_mismatch:
             raise UserError(f"原版 {img_path} 有 {official['frame_count']} 帧，新素材 {len(files)} 帧。"
                             f"用 dnfmodel video process {pid} {item_id} --frames {official['frame_count']} 重新抽帧。")
+        key = img_path.lower()
+    elif kind == "buff":
+        if not buff_name:
+            raise UserError("需要原版 Buff 视频文件名，例如 06_gunner_F_buf_meca.bk2。工作台“游戏资源”的 Buff 视频列表里能查到。")
+        buff_name, verified, problems = _check_buff(design, buff_name, custom_path)
+        key = f"buff:{buff_name.lower()}"
+    else:
+        raise UserError("这种素材只做展示，不打包进游戏。")
+    # the checks passed: set aside this item's previous build and whatever other item currently replaces the same target
+    self_before = dict(built=item.get("built"), archive=_archive(out)) if item.get("built") or out.is_dir() else None
+    if self_before and not self_before["archive"]:
+        self_before = None
+    displaced = []
+    for other in data["items"]:
+        if other is not item and other.get("built") and target_key(other["built"]) == key:
+            displaced.append(dict(item=other["id"], built=other["built"], archive=_archive(_item_dir(design, other["id"]))))
+            other["built"] = None
+    if kind in ("cutin", "still"):
+        out.mkdir(parents=True, exist_ok=True)
         from PIL import Image
         from dnf_resources import read_npk, write_npk, write_v2, ImgArchive
         images = [Image.open(f).convert("RGBA") for f in files]
@@ -624,14 +918,9 @@ def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=Fals
         report = dict(kind=kind, package=env.rel(package), sha256=sha256(package), img_path=img_path.lower(), frames=len(images),
                       official=official, readback_frames=archive.count, readback_pixels_identical=same, ingame_verified=False,
                       install_hint="放入游戏 ImagePacks2。只替换图片，演出时机由游戏原有技能决定。", built=now())
-    elif kind == "buff":
-        if not buff_name:
-            raise UserError("需要原版 Buff 视频文件名，例如 06_gunner_F_buf_meca.bk2。工作台“游戏资源”的 Buff 视频列表里能查到。")
-        buff_name, verified, problems = _check_buff(design, buff_name, custom_path)
+    else:
         out.mkdir(parents=True, exist_ok=True)
         stage = out / "bink"
-        if stage.exists():
-            shutil.rmtree(stage)
         (stage / "frames").mkdir(parents=True)
         for f in files:
             shutil.copy2(f, stage / "frames" / f.name)
@@ -641,7 +930,7 @@ def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=Fals
                    frame_sha256=[sha256(stage / "frames" / f.name) for f in files], target=buff_name)
         write_json(stage / "manifest.json", man)
         config = stage / "encode.json"
-        tool =Path(read_json(env.STATE / "providers.json", {}).get("video", {}).get("bink") or os.environ.get("DNFMODEL_RADVIDEO") or "")
+        tool = Path(read_json(env.STATE / "providers.json", {}).get("video", {}).get("bink") or os.environ.get("DNFMODEL_RADVIDEO") or "")
         if not tool.is_file():
             write_json(stage / "pending.json", dict(status="needs_encoder", target=buff_name, frames=len(files),
                                                     note="帧序列已准备好。安装 RAD Video Tools 后运行 dnfmodel video provider --bink <radvideo64.exe 路径>，再重新 build。"))
@@ -658,17 +947,116 @@ def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=Fals
             shutil.copy2(movie, final)
             report = dict(kind=kind, status="encoded", file=env.rel(final), sha256=sha256(final), encode=result, target=buff_name,
                           install_hint=f"放入游戏 Video/Character/Cutscene_buf/{buff_name}，先备份原文件。", ingame_verified=False, built=now())
-    else:
-        raise UserError("这种素材只做展示，不打包进游戏。")
     report["target_verified"] = verified
     if not verified:
         report["target_problems"] = problems
         report["install_hint"] = ("目标未核对（--custom-path）：" + "；".join(problems) + "。不算这个模块完成，安装前先和玩家确认。"
                                   + (report.get("install_hint") or ""))
+    if displaced:
+        report["replaced_items"] = [d["item"] for d in displaced]
     write_json(out / "build_report.json", report)
     item["built"] = report
+    item.pop("rebuild_needed", None)
+    data.setdefault("history", []).append(dict(op="build", item=item["id"], target=key, self_before=self_before,
+                                               displaced=displaced, t=now()))
     save(design, data)
     return report
+
+
+# ---------------------------------------------------------------- replace and undo
+
+
+def _find_op(data, ref):
+    """The latest op (build or remove) not yet undone that matches an item id or a target (IMG path or Buff name)."""
+    history = data.get("history") or []
+    key = (ref or "").replace("\\", "/").strip().lower()
+    for k in range(len(history) - 1, -1, -1):
+        op = history[k]
+        if op.get("op") not in ("build", "remove") or op.get("undone"):
+            continue
+        if not key or key in (op.get("item", "").lower(), op.get("target") or "", (op.get("target") or "").removeprefix("buff:")):
+            return k, op
+    return None, None
+
+
+def undo(pid, ref=None):
+    """Undo the latest build or removal (of one item or target, or of any). The game target gets back what it had before
+    (an earlier build, or the original when there was none); the undone build is archived, never deleted."""
+    row, design = _design(pid)
+    data = manifest(design)
+    index, op = _find_op(data, ref)
+    if op is None:
+        raise UserError("没有可以撤销的演出打包或删除。" if not ref else f"{ref} 没有可以撤销的打包或删除。用 dnfmodel media history {pid} 查看记录。")
+    items = {i["id"]: i for i in data["items"]}
+    lines = []
+    if op["op"] == "build":
+        item = items.get(op["item"])
+        undone_archive = _archive(_item_dir(design, op["item"]))
+        if item is not None:
+            item["built"] = None
+        before = op.get("self_before")
+        if before and item is not None:
+            _unarchive(_item_dir(design, op["item"]), before["archive"])
+            item["built"] = before["built"]
+            lines.append(f"{op['item']} 换回上一次的打包结果")
+        for d in op.get("displaced") or []:
+            other = items.get(d["item"])
+            if other is None or not d.get("archive"):
+                continue
+            _archive(_item_dir(design, d["item"]))
+            _unarchive(_item_dir(design, d["item"]), d["archive"])
+            other["built"] = d["built"]
+            lines.append(f"{d['item']} 重新成为 {op['target'].removeprefix('buff:')} 的替换")
+        if not lines:
+            lines.append(f"{op['target'].removeprefix('buff:')} 恢复为游戏原版（不再导出这一项）")
+        record = dict(op="undo", undid=index, item=op["item"], archive=undone_archive, t=now())
+    else:  # remove: the item comes back, with its build unless another item now replaces the same target
+        removed = data.get("removed") or []
+        item = next((i for i in removed if i["id"] == op["item"]), None)
+        if item is None:
+            raise UserError(f"找不到被删除的素材 {op['item']}。")
+        data["removed"] = [i for i in removed if i is not item]
+        built, archive = op.get("built"), op.get("archive")
+        taken = built and any(target_key(i.get("built")) == target_key(built) for i in data["items"])
+        item["built"] = None
+        if built and archive and not taken:
+            _archive(_item_dir(design, item["id"]))
+            _unarchive(_item_dir(design, item["id"]), archive)
+            item["built"] = built
+        data["items"].append(item)
+        lines.append(f"{item['id']} 已恢复" + ("，打包结果也恢复了" if item["built"] else ("；它原来的目标现在由别的素材替换，需要时重新 build" if taken else "")))
+        record = dict(op="undo", undid=index, item=item["id"], t=now())
+    op["undone"] = now()
+    data.setdefault("history", []).append(record)
+    save(design, data)
+    return dict(item=op["item"], target=op.get("target"), notes=lines, text="已撤销：" + "；".join(lines) + "。文件都保留在工程里。")
+
+
+def remove(pid, item_id):
+    """Take an imported or generated item out of the project (wrong file, not wanted). Its source, frames and build are
+    kept on disk; the build is archived so export no longer ships it. `media undo` brings it back."""
+    row, design = _design(pid)
+    data = manifest(design)
+    item = next((i for i in data["items"] if i["id"] == item_id), None)
+    if not item:
+        raise UserError(f"没有素材 {item_id}。用 dnfmodel video list 查看。")
+    archive = _archive(_item_dir(design, item_id)) if item.get("built") else None
+    data["items"] = [i for i in data["items"] if i is not item]
+    data.setdefault("removed", []).append(dict(item, removed=now()))
+    data.setdefault("history", []).append(dict(op="remove", item=item_id, target=target_key(item.get("built")),
+                                               built=item.get("built"), archive=archive, t=now()))
+    save(design, data)
+    return dict(item=item_id, archived=archive,
+                text=f"已从工程里移除 {item_id}（文件都保留" + ("，打包结果已收起，导出时不再包含" if archive else "") + "）。可以用 media undo 恢复。")
+
+
+def history(pid):
+    row, design = _design(pid)
+    rows = []
+    for k, h in enumerate(manifest(design).get("history") or []):
+        rows.append(dict(index=k, op=h.get("op"), item=h.get("item"), target=h.get("target"), t=h.get("t"), undone=h.get("undone"),
+                         replaced_items=[d["item"] for d in h.get("displaced") or []] or None))
+    return rows
 
 
 BUFF_PREFIX = {"swordman": "01", "swordman_at": "02", "fighter_at": "03", "fighter": "04", "gunner": "05", "gunner_at": "06",
@@ -754,12 +1142,15 @@ def module_status(design):
     for module, kinds in MODULE_KINDS.items():
         mine = [i for i in items if i.get("kind") in kinds]
         built = [i for i in mine if _output_exists(i)]
-        ready = [i for i in built if _target_verified(design, i, profession)]
-        unverified = len(built) - len(ready)
+        ready = [i for i in built if _target_verified(design, i, profession) and not i.get("rebuild_needed")]
+        stale = [i for i in built if i.get("rebuild_needed")]
+        unverified = len([i for i in built if not _target_verified(design, i, profession)])
         extra = _workbench_buffs(design) if module == "buff" else []
         waiting = [i for i in mine if (i.get("built") or {}).get("status") == "needs_encoder"]
         processed = [i for i in mine if i.get("processed")]
         note = f"{unverified} 项打包的目标未核对（不是本职业或客户端里没有），不计入完成。" if unverified else ""
+        if stale:
+            note += f"{len(stale)} 项重新处理过、还没重新打包（dnfmodel video build）。"
         if ready or extra:
             status = "done"
             detail = f"{len(ready) + len(extra)} 项已生成游戏文件" + (f"，共 {len(mine) + len(extra)} 项素材。" if mine else "。") + note

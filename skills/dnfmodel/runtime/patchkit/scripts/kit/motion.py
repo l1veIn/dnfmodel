@@ -95,12 +95,13 @@ def print_plan(patch, as_json=False):
 # ---------------------------------------------------------------- shared motion rules
 #
 # One entry point for what an action is and how it should move: the sheet prompt, the motion checks and the agent's review
-# read the same answer. assets/motion_rules.json holds families shared by every class and per-class notes measured on that
-# class's own original (known) or still guesses (inferred). A project can override in patch.json "motion_rules":
-# {"<action>": {"family": "...", "loop": true, "prompt": [...], "notes": [...]}}.
+# read the same answer. assets/motion_rules.json holds families shared by every class and per-class facts measured on that
+# class's own original (known) or still guesses (inferred), each with its source. A project can override in patch.json
+# "motion_rules": {"<action>": {"family": "...", "loop": true, "prompt": [...], "prompt_replace": false, "notes": [...],
+# "known": [...], "inferred": [...]}}.
 
 ORDER_FULL = ("battle_idle", "idle", "walk", "run", "jump")      # whole-name matches, the strict ones first
-ORDER_PART = ("down", "hit", "cast", "attack")                    # word inside the name
+ORDER_PART = ("down", "hit", "air", "cast", "attack")             # word inside the name
 
 
 def load_rules():
@@ -123,38 +124,96 @@ def family_of(name, rules=None):
         if fams[fam]["match"] and re.fullmatch(fams[fam]["match"], key):
             return fam
     for fam in ORDER_PART:
-        if fams[fam]["match"] and re.search(fams[fam]["match"], key):
+        if fam in fams and fams[fam]["match"] and re.search(fams[fam]["match"], key):
             return fam
     return "standard"
 
 
-def rules_for(name, data=None, rules=None):
+def _facts(items, kind, scope, default_source):
+    """Class or project facts as {kind, text, source, scope}; plain strings get the default source."""
+    out = []
+    for item in items or []:
+        if isinstance(item, str):
+            item = {"text": item}
+        out.append(dict(kind=item.get("kind", kind), text=item["text"], source=item.get("source") or default_source, scope=scope))
+    return out
+
+
+def _source_words(text, sources):
+    """'layers + evidence_ft（…）' -> the sources spelled out, joined with '；'. Unknown words stay as they are."""
+    out = []
+    for part in str(text).split(" + "):
+        part = part.strip()
+        for key, words in sources.items():
+            if part == key or part.startswith(key + "（") or part.startswith(key + " "):
+                part = words + part[len(key):]
+                break
+        out.append(part)
+    return "；".join(out)
+
+
+def _class_action(entry, name, slots):
+    """(action entry, how it was found, a sentence when a same-named action has other frames). Name first, then the frames
+    of the project's group (a project may call 叉腰待机 叉腰站). A same-named action on other frames is not the same action."""
+    actions = (entry or {}).get("actions", {})
+    span = [slots[0] + 1, slots[-1] + 1] if slots else None
+    hit = actions.get(name)
+    if hit is not None:
+        if span and hit.get("frames") and list(hit["frames"]) != span:
+            return {}, None, (f"职业规则里的“{name}”是第 {hit['frames'][0]}–{hit['frames'][1]} 帧，本工程这一组是第 {span[0]}–{span[1]} 帧，"
+                              "分段不同，不套用职业帧号，只用通用规则。")
+        return hit, "name", None
+    if span:
+        for other, act in actions.items():
+            if act.get("frames") and list(act["frames"]) == span:
+                return act, f"frames ({other})", None
+    return {}, None, None
+
+
+def rules_for(name, data=None, rules=None, slots=None):
     """Everything the tools know about one action of this project: family, loop, checks, prompt lines, review words, the
-    class's known facts and guesses, and where each came from. Never invents a class fact: a class without its own entry,
-    or a project whose frame count differs from the class entry, gets the family rules only and says so."""
+    class's known facts and guesses with their sources, and where each came from. slots: the project's frames of this group
+    (file numbers from 0), when known, so a class action is matched by its frames and never applied to other frames. Never
+    invents a class fact: a class without its own entry, or a project whose frame count differs from the class entry, gets
+    the family rules only and says so."""
     rules = rules or load_rules()
     data = data or {}
+    slots = sorted(slots) if slots else None
     role = role_of(data)
     entry = rules["classes"].get(role or "")
     applies = bool(entry) and (not data.get("frames") or entry.get("frames") == data.get("frames"))
-    action = (entry or {}).get("actions", {}).get(name, {}) if applies else {}
+    action, matched, mismatch = _class_action(entry, name, slots) if applies else ({}, None, None)
     project = (data.get("motion_rules") or {}).get(name, {})
     family = project.get("family") or action.get("family") or family_of(name, rules)
     fam = rules["families"][family]
     loop = project.get("loop", action.get("loop", fam["loop"]))
     source = "project" if project else "class" if action else "family"
-    prompt = list(fam["prompt"]) + list(action.get("prompt", [])) + list(project.get("prompt", []))
+    prompt = list(fam["prompt"])
+    for layer in (action, project):
+        if layer.get("prompt_replace") and layer.get("prompt"):
+            prompt = []
+        prompt += list(layer.get("prompt", []))
     gap = None
     if not entry:
         gap = "这个职业还没有手写的动作指南，只用通用动作规则和本机原版测量。"
     elif not applies:
         gap = f"职业指南按 {entry.get('frames')} 帧的骨架写的，本工程 {data.get('frames')} 帧，职业帧号不适用，只用通用规则。"
+    elif mismatch:
+        gap = mismatch
+    facts = []
+    word = lambda s: _source_words(s, rules.get("sources", {}))  # noqa: E731
+    if applies:
+        facts += [dict(f, source=word(f["source"])) for f in _facts(entry.get("notes"), "known", "class", "职业规则")]
+        facts += [dict(f, source=word(f["source"])) for f in _facts(action.get("known"), "known", "action", "职业规则")]
+        facts += [dict(f, source=word(f["source"])) for f in _facts(action.get("inferred"), "inferred", "action", "职业规则")]
+    facts += _facts(project.get("known"), "known", "project", "project")
+    facts += _facts(project.get("inferred"), "inferred", "project", "project")
     return dict(name=name, family=family, family_label=fam["label"], loop=bool(loop),
                 loop_source="project" if "loop" in project else "class" if "loop" in action else "family (推断)",
                 checks=list(fam["checks"]), prompt=prompt, review=fam["review"],
-                known=list(action.get("known", [])) + [n["text"] for n in (entry or {}).get("notes", []) if applies and n["kind"] == "known"],
-                inferred=list(action.get("inferred", [])) + [n["text"] for n in (entry or {}).get("notes", [])
-                                                             if applies and n["kind"] == "inferred"],
-                notes=list(project.get("notes", [])), class_label=(entry or {}).get("label"), guide=(entry or {}).get("guide") if applies else None,
-                class_frames=(action or {}).get("frames"), source=source, gap=gap, version=rules["version"],
-                thresholds=rules["thresholds"])
+                known=[f["text"] for f in facts if f["kind"] == "known"],
+                inferred=[f["text"] for f in facts if f["kind"] == "inferred"], facts=facts,
+                tracks=dict(action.get("tracks") or {}), notes=list(project.get("notes", [])),
+                class_label=(entry or {}).get("label"), guide=(entry or {}).get("guide") if applies else None,
+                fallback_guide=rules.get("generic_guide"), class_frames=(action or {}).get("frames"), matched=matched,
+                source=source, gap=gap, version=rules["version"], thresholds=rules["thresholds"])

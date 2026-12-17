@@ -26,7 +26,11 @@ def _kv(pairs):
 
 def _design_of(text):
     row = resolve_project(text)
-    return row, row.get("current") or row["designs"][0]
+    design = row.get("current") or next(iter(row.get("designs") or []), None)
+    if not design:  # registered only (an early trial, an interview): there is no project folder to read yet
+        raise UserError(f"{row.get('name') or row['id']}（{row['id']}）还没有建立职业工程，没有可看的帧和问题。"
+                        f"需要的话先用 dnfmodel new {row['id']} --role <职业> --name <角色名> 建立。")
+    return row, design
 
 
 # ---------------------------------------------------------------- commands
@@ -165,6 +169,7 @@ def cmd_new(a):
         args += ["--reference", a.reference]
     if a.weapon:
         args += ["--weapon", a.weapon]
+    env.ensure_workspace()  # a new --home / DNFMODEL_HOME folder: the child runs inside it ("目录名称无效" otherwise)
     result = subprocess.call(args, cwd=env.WORK)
     if result == 0:
         try:
@@ -316,10 +321,24 @@ def cmd_pilot(a):
 def cmd_sheet(a):
     from . import sheet
     slots = [x for part in (a.slots or []) for x in _slots(part)]
+    context = None
+    if a.action == "plan" and a.next:
+        from . import stage
+        row, design = _design_of(a.project)
+        batches = stage.next_batches(design, None, 1)
+        if not batches:
+            raise UserError("当前阶段没有还要画的批次。用 dnfmodel stage " + a.project + " 看阶段和等玩家的事。")
+        # Exactly the batch's frames (the ones still missing): frames already drawn, checked or approved are not drawn again.
+        # The action names go along as context for the prompt and the record.
+        context, slots, a.clip = list(batches[0]["actions"]), list(batches[0]["slots"]), None
+        print(f"按阶段建议的下一批：{'、'.join(context)} 第 {batches[0].get('frames_text', '')} 帧（{batches[0].get('reason', '')}）",
+              file=sys.stderr)
     if a.action == "plan":
-        r = sheet.plan(a.project, a.clip or (), slots, a.batch, a.cols, record_pilot=a.pilot)
-        return emit(r, a.json, f"动作表参考已准备（{'、'.join(r['actions']) or '指定帧'}，{len(r['slots'])} 帧）：\n"
-                               f"  给模型的姿势图 {r['pose']}\n  带帧号的对照 {r['key']}\n  提示词 {r['prompt']}")
+        r = sheet.plan(a.project, a.clip or (), slots, a.batch, a.cols, record_pilot=a.pilot, context_actions=context)
+        text = (f"动作表参考已准备（{'、'.join(r['actions']) or '指定帧'}，第 {r.get('frames_text') or len(r['slots'])} 帧）：\n"
+                f"  给模型的姿势图 {r['pose']}\n  带帧号的对照 {r['key']}\n  提示词 {r['prompt']}")
+        text += "".join(f"\n注意：{w}" for w in r.get("warnings") or []) + "".join(f"\n说明：{n}" for n in r.get("notes") or [])
+        return emit(r, a.json, text)
     if a.action == "import":
         if not a.image:
             raise UserError("sheet import 需要图片路径。")
@@ -356,14 +375,16 @@ def cmd_sheet(a):
         lines = [f"第 {t['frame']} 帧（文件 {t['slot']}）：{t['text']}" + (f" {t['points']}" if t["points"] else "") for t in r["targets"]]
         return emit(r, a.json, "\n".join(lines) or "没有改动。用 --slots 查看，--set 登记，--detect 从原版武器图层估计。")
     if a.grip_ok:
-        r = sheet.confirm_grips(a.project, slots, a.note, hand=a.hand)
-        return emit(r, a.json, f"已记录握点确认：第 {_frames_text(r['confirmed'])} 帧。"
+        r = sheet.confirm_grips(a.project, slots, a.note, hand=a.hand, hidden=a.hidden)
+        return emit(r, a.json, f"已记录握点{'被遮挡（Agent 看过，看不到握持）' if a.hidden else '确认'}：第 {_frames_text(r['confirmed'])} 帧。"
                                + (f"还有第 {_frames_text(r['unverified'])} 帧没核对。" if r["unverified"] else "所有已画的帧握点都核对过了。"))
     r = sheet.check(a.project, slots or None, a.batch)
     lines = [f"检查图：{r['board']}" + ("" if r["weapon"] else f"（没有叠武器：{r['weapon_note']}）")]
     for f in r["frames"]:
         if f["flags"]:
             lines.append(f"  第 {f['frame']} 帧：" + "；".join(f["flags"]))
+        if f.get("notes"):
+            lines.append(f"  第 {f['frame']} 帧（说明）：" + "；".join(f["notes"]))
     lines.append(r["note"])
     emit(r, a.json, "\n".join(lines))
 
@@ -408,8 +429,25 @@ def cmd_issues(a):
     import issues
     row, design = _design_of(a.project)
     if a.json:
-        return emit(issues.replay(design), True)
+        import player
+        return emit(dict(issues.replay(design), decisions=player.pending(design)), True)
     issues.cmd_list(design, a.all)
+
+
+def cmd_decisions(a):
+    """What the player clicked in the workbench (continue, change, restyle, accept, previous ...), for the agent to act on."""
+    import player
+    row, design = _design_of(a.project)
+    if a.ack is not None:
+        if not (a.note or "").strip():
+            raise UserError("要写一句做了什么，例如 --note \"已按玩家要求恢复上一版第 19 帧\"。")
+        try:
+            r = player.ack(design, a.ack, a.note.strip())
+        except ValueError as exc:  # an unknown number: a message, not a traceback
+            raise UserError(str(exc) + "用 dnfmodel decisions " + row["id"] + " --all 查看编号。") from None
+        return emit(r, a.json, f"已记下：工作台决定 #{a.ack} 处理完毕。")
+    rows = player.decisions(design, include_done=a.all)
+    emit(dict(project=row["id"], decisions=rows), a.json, player.as_text(rows))
 
 
 def cmd_issue_fix(a):
@@ -755,6 +793,7 @@ def parser():
     sp.add_argument("--batch", help="批次名（plan 生成，import 用同一个名字）")
     sp.add_argument("--cols", type=int)
     sp.add_argument("--pilot", action="store_true", help="plan：把这些动作记为小样")
+    sp.add_argument("--next", action="store_true", help="plan：按当前制作阶段建议的下一批（dnfmodel stage 里的第一批）")
     sp.add_argument("--order", help="import：图里人物从左到右、从上到下对应的文件序号，如 9,10,11,12")
     sp.add_argument("--boxes", help="import：每个人物的框 [[x0,y0,x1,y1],...]（JSON 或文件），自动切分失败时用")
     sp.add_argument("--anchors", help="import：拳头位置（图片像素）。简写 9:196,372，两只拳头 9:196,372|240,380，只给握点 2：9#2:240,380；"
@@ -769,6 +808,7 @@ def parser():
     sp.add_argument("--grip-ok", action="store_true", help="check：看过带武器的检查图，确认 --slots 这几帧拳头握住了武器（要写 --note）")
     sp.add_argument("--note", help="check --grip-ok：看到了什么")
     sp.add_argument("--hand", choices=["1", "2", "both"], help="check --grip-ok：两个握点的帧要写看的是哪只手")
+    sp.add_argument("--hidden", action="store_true", help="check --grip-ok：看过了，但这只手被挡住看不到握持（不算核对通过，也不算没核对）")
     sp.add_argument("--set", help="targets：登记原版握点（世界坐标），如 0:236,324|262,314;1:240,320")
     sp.add_argument("--none", action="append", help="targets：这些帧原版不握武器，如 30-33")
     sp.add_argument("--detect", action="store_true", help="targets：从原版武器图层估计没登记的握点（需要游戏客户端）")
@@ -779,7 +819,13 @@ def parser():
     sp.add_argument("--review", help="记录 Agent 看证据图后的判断：报告里的发现 id")
     sp.add_argument("--verdict", choices=["ok", "redraw"], help="--review：ok 看过没问题，redraw 要重画")
     sp.add_argument("--note", help="--review：看到了什么")
-    sp.add_argument("--points", help="新画稿的关键点（世界坐标）：9:head=250,283;feet=232,385|257,380，多帧用 / 隔开")
+    sp.add_argument("--points", help="新画稿的关键点（世界坐标）：9:head=250,283;feet=232,385|257,380，多帧用 / 隔开；"
+                                     "还可写 hands=、soles=、shoulders=、elbows=（多个点用 | 隔开）")
+    sp = add("decisions", cmd_decisions, "玩家在工作台点的按钮（满意继续、这里要改、还是上一个好…），处理完用 --ack 编号 --note 记下")
+    sp.add_argument("project")
+    sp.add_argument("--all", action="store_true", help="包括已处理的")
+    sp.add_argument("--ack", type=int, help="把这个编号的决定标为已处理")
+    sp.add_argument("--note", help="--ack：做了什么")
     sp = add("issues", cmd_issues, "工作台里标记的问题")
     sp.add_argument("project")
     sp.add_argument("--all", action="store_true")
@@ -906,7 +952,7 @@ def parser():
 
 
 # Modules that register their own subcommands (each owns its parser block and command function).
-COMMAND_MODULES = ("stage", "repair", "classdb", "boards", "efficiency")
+COMMAND_MODULES = ("stage", "repair", "classdb", "boards", "efficiency", "media")
 
 
 def main(argv=None):

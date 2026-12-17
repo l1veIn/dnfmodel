@@ -187,7 +187,7 @@ def resolve_slots(design, data, actions=(), slots=()):
 
 
 PROMPT = """# 动作表出图说明：{title}
-
+{alerts}
 把下面这段连同两张图一起交给当前会话的出图能力。图 1：角色设定（{identity_source}）。图 2：`{pose_file}`（原版姿势，{cols} 列 × {rows} 行，共 {count} 格，从左到右、从上到下）。
 
 ---
@@ -198,7 +198,7 @@ Image 1 is the only authority for the character: {identity}
 Keep the same face, hair, costume, colors and body proportions as Image 1 in every cell. {style}
 
 Image 2 shows {count} poses of a game sprite in a grid of {cols} columns and {rows} rows. It decides only the pose, never the
-costume. Redraw every cell with the character from Image 1, in the same cell, in the same order, at the same size:
+costume.{layout} Redraw every cell with the character from Image 1, in the same cell, in the same order, at the same size:
 - Same head position and tilt, same torso lean, same facing (facing right unless the pose clearly faces left).
 - Each arm exactly as in that cell, shoulder to elbow to hand; each hand where the sprite's hand is. A magenta dot marks where a
   closed bare fist goes (the game draws the weapon into that fist): put the centre of the fist on the dot. No weapon, no props.
@@ -217,13 +217,30 @@ no frames, no numbers, no text, no effects. Clean pixel-art friendly shapes with
     dnfmodel sheet import {project} <图片路径> --batch {batch}
 
 如果模型改了格子顺序、漏格或多画了，先看 `{key_file}`（带帧号的对照），用 `--order` 或 `--boxes` 告诉工具每个人物对应哪一帧。
+
+## 格子对照（给 Agent 看，不交给出图模型）
+
+格子按从左到右、从上到下数；工作台帧号从 1 开始，文件序号 = 帧号 − 1。导入时按这张表的顺序切图。
+
+{index}
+
+排表规则：一个动作整组放进同一张表，不要拆开动作去填满表格，也不要把别的动作塞进来凑数，格子不够就分两张表；躺、站、高高腾空的姿势分行排，不混在一行。
+
+## 动作规则（给 Agent 复核用，数字留给检查程序和 Agent，不写进出图提示）
+
+{rules}
 """
 
 
-def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pilot=None):
-    """Reference boards and the prompt for drawing these frames as one sheet."""
+def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pilot=None, context_actions=None):
+    """Reference boards and the prompt for drawing these frames as one sheet.
+
+    context_actions: the actions these explicit frames belong to (a stage batch: only the frames still missing), named in
+    the prompt and the record; the frames are exactly `slots`."""
     row, design, data = _design(pid)
     chosen, names = resolve_slots(design, data, actions, slots)
+    if context_actions:
+        names = list(context_actions)
     pilot = plans.pilot(design, data)
     is_pilot = not (actions or slots) or bool(record_pilot)
     if is_pilot and (record_pilot or not pilot["recorded"]):
@@ -236,20 +253,28 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
     boxes = [visible_box(f.getchannel("A")) for f in frames]
     if any(b is None for b in boxes):
         raise UserError("有原版帧是空的，先核对动作分段。")
+    groups = _actions_of(design)
+    kinds = pose_kinds(design, data, boxes, groups)
+    # Rows never mix lying, standing and high airborne poses: each kind starts its own row (cut order and outline check
+    # both depend on it). One kind keeps the plain grid.
+    order, places, cols = layout(kinds, cols)
+    chosen, frames, boxes, kinds = [chosen[i] for i in order], [frames[i] for i in order], [boxes[i] for i in order], \
+        [kinds[i] for i in order]
+    rows = max(r for r, _ in places) + 1
     left = min(b[0] for b in boxes) - 14
     top = min(b[1] for b in boxes) - 14
     right = max(b[2] for b in boxes) + 14
     bottom = max(b[3] for b in boxes) + 14
     cw, ch = right - left, bottom - top
-    cols = cols or min(4, len(chosen))
-    rows = (len(chosen) + cols - 1) // cols
     zoom = zoom or max(2, min(6, int(1400 / (cols * cw))))
     gap = max(24, cw // 3) * zoom // 2
     width, height = cols * cw * zoom + (cols - 1) * gap, rows * ch * zoom + (rows - 1) * gap
     boards = {k: Image.new("RGBA", (width, height), GRAY + (255,)) for k in ("pose", "pose_grip", "key")}
+    action_of = {s: name for name, group in groups.items() for s in group}
     cells = []
     for k, (slot, image) in enumerate(zip(chosen, frames)):
-        x, y = (k % cols) * (cw * zoom + gap), (k // cols) * (ch * zoom + gap)
+        prow, pcol = places[k]
+        x, y = pcol * (cw * zoom + gap), prow * (ch * zoom + gap)
         crop = image.crop((left, top, right, bottom)).resize((cw * zoom, ch * zoom), Image.Resampling.NEAREST)
         grips, _ = _grips(data, slot)
         for name, board in boards.items():
@@ -264,10 +289,10 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
                         draw.text((cx + r + 2, cy - r - 2), str(n), fill=(255, 0, 255, 255))
             if name == "key":
                 draw.rectangle((x, y, x + cw * zoom - 1, y + ch * zoom - 1), outline=(255, 230, 120, 255))
-                draw.text((x + 4, y + 4), f"#{slot + 1} f{slot:04d}", fill=(255, 255, 255, 255))
+                draw.text((x + 4, y + 4), f"{k + 1}: #{slot + 1} f{slot:04d}", fill=(255, 255, 255, 255))
         info = _grip_info(data, slot)
-        cells.append(dict(slot=slot, cell=[x, y, x + cw * zoom, y + ch * zoom], grips=grips, grip_source=info["source"],
-                          grip_kind=info["kind"]))
+        cells.append(dict(index=k + 1, row=prow + 1, col=pcol + 1, slot=slot, frame=slot + 1, action=action_of.get(slot), pose=kinds[k],
+                          cell=[x, y, x + cw * zoom, y + ch * zoom], grips=grips, grip_source=info["source"], grip_kind=info["kind"]))
     for name, board in boards.items():
         board.convert("RGB").save(target / f"{name}.png")
     anchor = None if is_pilot else _anchor_board(design, data, target / "anchor.png")
@@ -275,22 +300,28 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
     if not identity or "TODO" in identity:
         identity = "(write the character's look here from the visual bible before drawing)"
     style = _style_line(design)
-    motion = _motion_lines(design, chosen)
+    warnings, notes = split_groups(design, data, chosen, groups)
+    motion, rules_text, rule_rows = _motion_lines(data, cells, groups)
     refs = [p for p in (env.DESIGN / design).glob("front.*")]
+    alerts = "".join(f"\n> 注意：{w}\n" for w in warnings) + "".join(f"\n> 说明：{n}\n" for n in notes)
     prompt = PROMPT.format(title=f"{row['name']} · {'、'.join(names) or '指定帧'}", identity=identity, style=style, motion=motion,
                            count=len(chosen), cols=cols, rows=rows, pose_file=env.rel(target / "pose_grip.png"),
                            key_file=env.rel(target / "key.png"), project=row["id"], batch=batch,
-                           identity_source=env.rel(refs[0]) if refs else "玩家给的参考图或已确认的小样")
+                           identity_source=env.rel(refs[0]) if refs else "玩家给的参考图或已确认的小样",
+                           alerts=alerts, layout=_layout_line(cells), index=_index_table(cells), rules=rules_text)
     if anchor:
         prompt = prompt.replace("Image 1 is the only authority for the character:",
                                 "Image 3 shows frames of this character the player already approved: match their size, palette, "
                                 "line weight and pixel density exactly. Image 1 is the authority for the character:")
         prompt = prompt.replace("拿到图后保存为 PNG", f"另附图 3：`{env.rel(anchor)}`（玩家确认过的小样帧，保证跨批次一致）。\n\n拿到图后保存为 PNG")
     (target / "prompt.md").write_text(prompt, "utf-8", newline="\n")
-    record = dict(schema=1, batch=batch, actions=names, slots=chosen, cols=cols, rows=rows, zoom=zoom, cell=[cw, ch],
-                  board=[width, height], world_window=[left, top, right, bottom], cells=cells, created=now(), pilot=is_pilot)
+    record = dict(schema=2, batch=batch, actions=names, slots=chosen, cols=cols, rows=rows, zoom=zoom, cell=[cw, ch],
+                  board=[width, height], world_window=[left, top, right, bottom], cells=cells, created=now(), pilot=is_pilot,
+                  frames_text=frames_text([s + 1 for s in chosen]), warnings=warnings, notes=notes, rules=rule_rows)
     write_json(target / "batch.json", record)
     return dict(batch=batch, folder=env.rel(target), slots=chosen, actions=names, pose=env.rel(target / "pose_grip.png"),
+                frames_text=frames_text([s + 1 for s in chosen]), warnings=warnings, notes=notes,
+                cells=[{k: c[k] for k in ("index", "row", "col", "frame", "action", "pose")} for c in cells],
                 targets_detected=[s + 1 for s in detected],
                 no_target=[c["slot"] + 1 for c in cells if c["grip_kind"] == "unknown"] if data.get("weapon") else [],
                 anchor=env.rel(anchor) if anchor else None,
@@ -339,28 +370,176 @@ def _style_line(design):
     return words + (f" Player's notes: {notes}." if notes and notes != "none" else "")
 
 
-def _motion_lines(design, slots):
-    """One line per action in this sheet: what the player will look at in it (from the shared review priorities)."""
-    try:
-        sys.path.insert(0, str(env.KIT_SCRIPTS))
-        from kit.motion import review_for
-    except Exception:  # noqa: BLE001 - only wording
+def frames_text(frames, en=False):
+    """Player frame numbers as text: three or more in a row as a range, everything else one by one, so frames 19 and 25 are
+    never written as '19-25'. en: for the model prompt ('19 and 25', '43-48 and 49')."""
+    nums = sorted({int(f) for f in frames})
+    parts, k = [], 0
+    while k < len(nums):
+        j = k
+        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1:
+            j += 1
+        if j - k >= 2:
+            parts.append(f"{nums[k]}{'-' if en else '–'}{nums[j]}")
+        else:
+            parts += [str(n) for n in nums[k:j + 1]]
+        k = j + 1
+    if not en:
+        return "、".join(parts)
+    if len(parts) < 2:
+        return "".join(parts)
+    return ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+POSES = {"upright": ("standing or crouching poses", "站立或下蹲"), "air": ("poses high in the air", "高高腾空"),
+         "lying": ("lying or stretched-out low poses", "躺倒或贴地横向")}
+
+
+def _rules():
+    """kit/motion.py, the one entry point for motion rules (no game client needed)."""
+    _kit()
+    from kit import motion
+    return motion
+
+
+def _standing(design, data, groups):
+    """(visible height, ground line) of the class's own standing pose: the first frame of the project's first idle group."""
+    motion = _rules()
+    for name, group in groups.items():
+        if motion.rules_for(name, data, slots=group)["family"] in ("idle", "battle_idle"):
+            try:
+                box = visible_box(original(design, data, group[0]).getchannel("A"))
+            except UserError:
+                continue
+            if box:
+                return box[3] - box[1], box[3]
+    return None
+
+
+def pose_kinds(design, data, boxes, groups):
+    """upright, air or lying per original frame, from its visible box against the class's standing pose (height and
+    ground line): lying is low and long (under 0.62 of the standing height and at least 1.55 times as wide as high), air is
+    far above the ground line (more than 0.45 of the standing height). Wide running strides, low lunges at 1.3-1.5 and
+    ordinary jumps 0.2-0.36 above the ground (female gunner, mage, slayer originals) stay upright, so a run or a jump is
+    not torn across rows; a knock-down, a slide or a flip is split off. Trial limits from four classes' originals."""
+    ref = _standing(design, data, groups)
+    height, ground = ref if ref else (max(b[3] - b[1] for b in boxes), max(b[3] for b in boxes))
+    kinds = []
+    for b in boxes:
+        w, h = b[2] - b[0], b[3] - b[1]
+        kinds.append("lying" if h < 0.62 * height and w >= 1.55 * h else "air" if ground - b[3] > 0.45 * height else "upright")
+    return kinds
+
+
+def layout(kinds, cols=None):
+    """(reading order as indexes into kinds, (row, col) per cell in that order, cols). One kind: the plain grid. Several:
+    each kind in its own rows, kinds in the order they first appear; the grid is as wide as the largest kind (at most 6)
+    unless cols is given."""
+    seen = list(dict.fromkeys(kinds))
+    n = len(kinds)
+    if len(seen) == 1:
+        cols = cols or min(4, n)
+        return list(range(n)), [(k // cols, k % cols) for k in range(n)], cols
+    blocks = [[i for i in range(n) if kinds[i] == kind] for kind in seen]
+    cols = cols or min(6, max(len(b) for b in blocks))
+    order, places, row = [], [], 0
+    for block in blocks:
+        for k, i in enumerate(block):
+            order.append(i)
+            places.append((row + k // cols, k % cols))
+        row += (len(block) + cols - 1) // cols
+    return order, places, cols
+
+
+def split_groups(design, data, slots, groups):
+    """(warnings, notes) about action groups this batch takes only part of. A part of an undrawn group is a split made to fill
+    a sheet (warning); a part of a drawn group riding along in another action's sheet is filler (warning); a part of a drawn
+    group on its own sheet is a repair (note: replay the whole group afterwards)."""
+    have = plans.drawn(design, data)
+    batch = set(slots)
+    warnings, notes = [], []
+    touched = [name for name, group in groups.items() if batch & set(group)]
+    for name, group in groups.items():
+        mine = [s for s in group if s in batch]
+        if not mine or len(mine) == len(group):
+            continue
+        rest = [s for s in group if s not in batch]
+        whole = frames_text([s + 1 for s in group])
+        others = [n for n in touched if n != name]
+        if all(s in have for s in rest) and others:
+            warnings.append(f"「{name}」只有第 {frames_text([s + 1 for s in mine])} 帧，混在「{'、'.join(others)}」的表里：返修这几帧请单独出表"
+                            f"（--slots {','.join(map(str, mine))}），不要把别的动作的帧塞进来凑数。")
+        elif all(s in have for s in rest):
+            notes.append(f"局部返修：「{name}」这批只重画第 {frames_text([s + 1 for s in mine])} 帧，同组第 {whole} 帧的其余帧已画好；"
+                         "导入后连同前后帧整组回放（导入会按整组重新检查）。")
+        else:
+            warnings.append(f"「{name}」被拆开了：这批只有第 {frames_text([s + 1 for s in mine])} 帧，同组第 {frames_text([s + 1 for s in rest])} "
+                            f"帧不在这批，也还没画好。一个动作整组放进同一张表，不要拆开去填满别的表；用 --clip {name} 单独出这一组。")
+    loose = [s for s in slots if not any(s in g for g in groups.values())]
+    if loose:
+        warnings.append(f"第 {frames_text([s + 1 for s in loose])} 帧不属于任何动作分段，先核对 clips.json，别把它们塞进别的动作表凑数。")
+    return warnings, notes
+
+
+def _cells_en(indexes):
+    text = frames_text(indexes, en=True)
+    return ("Cell " if len(indexes) == 1 else "Cells ") + text
+
+
+def _motion_lines(data, cells, groups):
+    """(model prompt lines, the agent's rules section, per-action rule records). For the model: per action, which cells and
+    a few spatial and phase relations from the shared rules; numbers stay out. For the agent: class facts with sources."""
+    motion = _rules()
+    by_action = {}
+    for c in cells:
+        by_action.setdefault(c["action"], []).append(c)
+    lines, text, records, shown = [], [], [], set()
+    for name, mine in by_action.items():
+        group = groups.get(name) or [c["slot"] for c in mine]
+        rule = motion.rules_for(name or "", data, slots=group)
+        frames = [c["frame"] for c in mine]
+        head = f"- {_cells_en([c['index'] for c in mine])} ("
+        game = f"game frame{'s' if len(frames) > 1 else ''} {frames_text(frames, en=True)}"
+        head += f"'{name}', {game}" if name else f"{game}, no action group"
+        if name and len(mine) < len(group):
+            head += f"; only {'this frame' if len(mine) == 1 else 'these frames'} of a {len(group)}-frame action, matching the frames around them"
+        lines.append(head + "):")
+        lines += [f"  - {p}" for p in rule["prompt"]]
+        label = name or "未分段的帧"
+        where = f"第 {frames_text(frames)} 帧" + (f"（整组第 {frames_text([s + 1 for s in group])} 帧）" if name and len(mine) < len(group) else "")
+        text.append(f"- 「{label}」{where}：{rule['family_label']}，{'循环' if rule['loop'] else '单次'}。复核：{rule['review']}")
+        if rule["class_label"] and rule["guide"] and not shown:
+            text.insert(0, f"职业规则：{rule['class_label']}，指南见 dnfmodel Skill 的 {rule['guide']}。")
+            shown.update(f["text"] for f in rule["facts"] if f["scope"] == "class")
+            text[1:1] = [f"- 本职业通用{'已知' if f['kind'] == 'known' else '推断'}：{f['text']}（来源：{f['source']}）"
+                         for f in rule["facts"] if f["scope"] == "class"] + [""]
+        if rule["gap"]:
+            text.append(f"  - 缺口：{rule['gap']}通用降级说明见 dnfmodel Skill 的 {rule['fallback_guide']}")
+        for f in rule["facts"]:
+            if f["text"] not in shown:
+                text.append(f"  - {'已知' if f['kind'] == 'known' else '推断'}：{f['text']}（来源：{f['source']}）")
+        records.append(dict(action=name, frames=frames, family=rule["family"], source=rule["source"], matched=rule["matched"],
+                            guide=rule["guide"], gap=rule["gap"], version=rule["version"]))
+    return "\n".join(lines), "\n".join(text), records
+
+
+def _layout_line(cells):
+    """For mixed pose kinds: which cells each row holds, so the model keeps the rows (and leaves short rows short)."""
+    if len({c["pose"] for c in cells}) < 2:
         return ""
-    lines = []
-    for name, frames in _actions_of(design).items():
-        mine = [i for i in frames if i in slots]
-        if mine:
-            r = review_for(name)
-            lines.append(f"- Cells of '{name}' (frames {mine[0] + 1}-{mine[-1] + 1}): {_HINTS_EN.get(r['tier'], '')}")
-    return "\n".join(lines)
+    rows = {}
+    for c in cells:
+        rows.setdefault(c["row"], []).append(c)
+    parts = [f"row {r} holds {_cells_en([c['index'] for c in rc]).lower()} ({POSES[rc[0]['pose']][0]})" for r, rc in sorted(rows.items())]
+    return (" The rows are grouped by pose height: " + "; ".join(parts) + ". Short rows stay short: leave the rest of the row "
+            "empty, never move a figure into another row.")
 
 
-_HINTS_EN = {
-    "core": "seen all the time: same face, same height, steady shoulders and feet, natural looping cloth and hair, and for a walk "
-            "the free arm swings against the leg on the same side.",
-    "standard": "a clean start and end pose, the whole figure readable, hands on the dots.",
-    "fast": "a quick move seen for an instant: keep the figure complete and the fist on the dot; small proportion drift is fine.",
-}
+def _index_table(cells):
+    rows = ["| 格子 | 行 | 列 | 工作台帧号 | 文件序号 | 动作 | 原版姿态 |", "|---|---|---|---|---|---|---|"]
+    rows += [f"| {c['index']} | {c['row']} | {c['col']} | 第 {c['frame']} 帧 | {c['slot']} | {c['action'] or '（未分段）'} | {POSES[c['pose']][1]} |"
+             for c in cells]
+    return "\n".join(rows)
 
 
 # ---------------------------------------------------------------- import: matting and figures
@@ -882,11 +1061,19 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     native.mkdir(parents=True, exist_ok=True)
     kept = target / "sources"
     kept.mkdir(exist_ok=True)
-    source_copy = kept / f"{stamp()}_{image.name}"
-    shutil.copy2(image, source_copy)
+    from .common import sha256
+    digest = sha256(image)
+    # The same generated sheet imported again (a retry with other anchors) is kept once: earlier copy, same content.
+    source_copy = next((p for p in sorted(kept.glob("*")) if p.is_file() and p.stat().st_size == Path(image).stat().st_size
+                        and sha256(p) == digest), None)
+    if source_copy is None:
+        source_copy = kept / f"{stamp()}_{image.name}"
+        shutil.copy2(image, source_copy)
     for slot, world in frames:
         world.save(native / f"{slot:04d}.png")
-    result.update(snapshot_before=snap["name"], source_copy=env.rel(source_copy))
+    for f in report:  # the written pixels, as plan.frame_sha names them: a later change of the frame is visible
+        f["sha"] = plans.frame_sha(design, data, f["slot"])
+    result.update(snapshot_before=snap["name"], source_copy=env.rel(source_copy), source_sha256=digest)
     record_path = target / "placement.json"
     history_rows = read_json(record_path, {"imports": []}) if record_path.is_file() else {"imports": []}
     history_rows["imports"].append(dict({k: v for k, v in result.items() if k != "frames"}, t=now(),
@@ -962,9 +1149,11 @@ def _armed(design):
         return None, f"{type(exc).__name__}: {exc}"
 
 
-def confirm_grips(pid, slots, note, source="agent", hand=None):
+def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
     """Record that someone looked at the armed comparison of these frames and the hold is right. Needs what they saw, and
-    for frames with two grips which hand was looked at (1, 2 or both): one fist being right says nothing about the other."""
+    for frames with two grips which hand was looked at (1, 2 or both): one fist being right says nothing about the other.
+    hidden: the hand looked at is covered (a sleeve, the body, a scarf) so its hold cannot be seen. It is recorded as
+    "hidden": looked at, neither a passed hold nor a missing check; a redraw of the frame makes it unverified again."""
     row, design, data = _design(pid)
     if not slots:
         raise UserError("要写明确认的是哪几帧：--slots 9-12（文件序号）。")
@@ -978,20 +1167,27 @@ def confirm_grips(pid, slots, note, source="agent", hand=None):
     if two and not hand:
         raise UserError(f"第 {'、'.join(str(s + 1) for s in two[:12])} 帧有两个握点，两只手要分别看：加 --hand 1、--hand 2，"
                         "或两只都看过再用 --hand both，并在 --note 里写两只手各自看到了什么。")
+    word = "hidden" if hidden else "looked"
     states = {}
     for s in slots:
         grips = _grips(data, s)[0]
         if not grips:
             continue
         if hand in (None, "both", "all"):
-            states[s] = (["looked"] * len(grips), note.strip())
+            states[s] = ([word] * len(grips), note.strip())
         else:
             k = int(hand) - 1
             if k >= len(grips):
                 raise UserError(f"第 {s + 1} 帧只有 {len(grips)} 个握点。")
-            states[s] = ([("looked" if j == k else None) for j in range(len(grips))], note.strip())
+            states[s] = ([(word if j == k else None) for j in range(len(grips))], note.strip())
     plans.mark_grips(design, states, source=source, data=data)
-    return dict(project=row["id"], confirmed=[s + 1 for s in states], hand=hand or "all",
+    review = plans.grip_review(design)
+    hidden_hands = {}
+    for s in states:
+        hands = (plans.grip_state(design, data, s, review) or {}).get("hands") or []
+        if "hidden" in hands:
+            hidden_hands[str(s + 1)] = [k + 1 for k, h in enumerate(hands) if h == "hidden"]
+    return dict(project=row["id"], confirmed=[s + 1 for s in states], hand=hand or "all", state=word, hidden_hands=hidden_hands,
                 unverified=[s + 1 for s in plans.unverified_grips(design, data)])
 
 
@@ -1031,6 +1227,8 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
         state = plans.grip_state(design, data, slot, review) if grips and not frames_dir else None
         hold = state["state"] if state else None
         open_hands = []
+        hand_states = (state.get("hands") if state and not state["stale"] else None) or None
+        hidden_hands = [k + 1 for k, h in enumerate(hand_states or []) if h == "hidden"]
         if state and hold == "unverified":
             hands = state.get("hands") or ["unverified"] * len(grips)
             open_hands = [k + 1 for k, h in enumerate(hands) if h in (None, "unverified")] or list(range(1, len(grips) + 1))
@@ -1043,7 +1241,10 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
         info = _grip_info(data, slot)
         rows.append(dict(slot=slot, frame=slot + 1, action=groups.get(slot), height_vs_original=round(ratio, 3), foot_delta=int(foot),
                          faint_pixels=faint, grips=grips, grip_source=info["source"], grip_target=_kit().label(info),
-                         grip_review=hold, grip_open_hands=open_hands or None, flags=flags))
+                         grip_review=hold, grip_open_hands=open_hands or None, grip_hidden_hands=hidden_hands or None,
+                         grip_hands=_kit().label(info, hand_states) if hand_states else None,
+                         notes=[f"握点 {'、'.join(map(str, hidden_hands))}：{_kit().hand_label('hidden')}"] if hidden_hands else [],
+                         flags=flags))
         cells.append((slot, old, new, grips))
     # Height consistency within each action and across the batch.
     ratios = [r["height_vs_original"] for r in rows if "height_vs_original" in r]
@@ -1056,6 +1257,7 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
     return dict(project=row["id"], batch=batch, board=env.rel(board), weapon=None if armed is None else "default",
                 weapon_note=why, frames=rows, missing=missing, flagged=[r["frame"] for r in rows if r["flags"]],
                 grip_unverified=[r["frame"] for r in rows if r.get("grip_review") == "unverified"],
+                grip_hidden={str(r["frame"]): r["grip_hidden_hands"] for r in rows if r.get("grip_hidden_hands")},
                 no_target=[r["frame"] for r in rows if r.get("grip_target") == "没有登记握点"],
                 note="自动数字只是线索。打开检查图逐帧看拳头是否握住武器、手肘肩膀是否连贯、头发飘带方向；常用动作要在工作台带武器播放复查。")
 

@@ -188,6 +188,8 @@ def main():
         raise SystemExit(__doc__)
     flags = {a[2:].split("=")[0]: a.split("=", 1)[1] if "=" in a else True for a in argv if a.startswith("--")}
     args = [a for a in argv if not a.startswith("--")]
+    if not args or flags.get("help") or (len(args) < 2 and args[0] not in ("survey", "init")):
+        raise SystemExit(__doc__)  # `patch.py --help` or `dnfmodel patch <id>` without a command: usage, not an IndexError
     if args[0] == "survey":
         return survey(args[1], args[2])
     if args[0] == "init":

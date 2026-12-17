@@ -295,7 +295,8 @@ def with_retries(call, service, policy, sleep=None):
     import time
     sleep = sleep or time.sleep
     total = policy["retries"] + 1
-    budget = _ATTEMPT_BUDGET["left"]
+    # The budget belongs to the one call require_paid_ok just allowed: take it, so it never leaks into a later call.
+    budget, _ATTEMPT_BUDGET["left"] = _ATTEMPT_BUDGET["left"], None
     capped = budget is not None and budget < total
     if capped:
         total = budget

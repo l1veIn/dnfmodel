@@ -112,3 +112,39 @@ textarea { width: 100%; min-height: 64px; background: var(--panel); border: 1px 
   .app { grid-template-columns: minmax(0, 1fr); }
   .units { max-height: 240px; border-right: 0; border-bottom: 1px solid var(--line); }
 }
+
+/* plain player view (simple.js) */
+.simple { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px 24px; display: flex; flex-direction: column; gap: 12px; max-width: 1280px; width: 100%; margin: 0 auto; }
+.simple-head { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+.simple-head h2 { margin: 0; font-size: 20px; }
+.simple-head p { margin: 2px 0 0; }
+.simple .tabs button { font-size: 14px; padding: 4px 14px; }
+.simple .lead { font-size: 16px; margin: 0; }
+.simple .note { margin: 0; padding: 6px 10px; border-left: 3px solid var(--fixed); background: var(--panel); border-radius: 4px; }
+.simple .note.ok { border-left-color: var(--pass); }
+.simple .rows { display: flex; gap: 18px; flex-wrap: wrap; }
+.srow { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.srow h3 { margin: 0; font-size: 15px; }
+.srow .pair { display: flex; gap: 10px; align-items: flex-end; }
+.simple canvas.new { cursor: crosshair; }
+.simple .actions { gap: 10px; padding-top: 4px; }
+.simple button.big { font-size: 15px; padding: 8px 18px; border-radius: 8px; }
+.simple .full { display: grid; grid-template-columns: minmax(0, auto) minmax(260px, 1fr); gap: 14px; align-items: start; }
+.simple .full .side { display: flex; flex-direction: column; gap: 10px; }
+.simple .checks { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.simple .checks li.warn { color: var(--fixed); }
+.simple .checks button { font-size: 12px; padding: 0 8px; }
+.decided { background: #233528; border: 1px solid var(--pass); border-radius: 8px; padding: 8px 12px; }
+.decided.bad { background: #3a2523; border-color: var(--open); }
+.decided p { margin: 4px 0 0; }
+.decided ul { margin: 4px 0 0; padding-left: 18px; font-size: 13px; }
+.simple .mark { border-color: var(--accent); max-width: 640px; }
+.rgrid { display: flex; gap: 14px; flex-wrap: wrap; align-items: flex-start; }
+.rfig { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+.rfig .imgs { display: flex; gap: 6px; }
+.rfig img { max-width: 280px; max-height: 300px; image-rendering: pixelated; border-radius: 4px; background: #56617a; }
+.rfig .srow { border: 0; padding: 0; background: none; }
+.scene-note { margin: 0; padding: 5px 10px; border-left: 3px solid var(--accent); background: var(--panel); border-radius: 4px; font-size: 13px; }
+.scene-note.changed { border-left-color: var(--fixed); }
+body.simple-mode .app { display: none; }
+@media (max-width: 900px) { .simple .full { grid-template-columns: minmax(0, 1fr); } }

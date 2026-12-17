@@ -12,7 +12,13 @@ Nothing here draws or changes frames.
 """
 from __future__ import annotations
 
+import contextlib
+import hashlib
+import os
 import re
+import threading
+import time
+from pathlib import Path
 
 from .common import UserError, env, now, patch_data, read_json, write_json
 
@@ -23,6 +29,94 @@ NOT_IDLE = re.compile("抬手|战斗|攻击|受击|起身|倒地")
 
 def path_of(design):
     return env.DESIGN / design / "production.json"
+
+
+# ---------------------------------------------------------------- one writer at a time
+#
+# Records that are read, changed and written back (production.json, stage.json, motion reviews and points, the workbench
+# decision log) are updated under a lock shared by every process of this workspace, so two commands run side by side never
+# drop each other's change. The lock files live in <workspace>/.local/locks (never in a design folder, so snapshots and
+# restores do not see them). Re-entrant inside one thread; a lock held longer than `timeout` seconds is an error, not a wait
+# forever.
+
+_LOCAL = threading.local()
+_THREAD_LOCKS = {}
+_GUARD = threading.Lock()
+
+
+def _lock_file(path):
+    key = hashlib.sha1(os.path.normcase(str(Path(path).resolve())).encode("utf-8")).hexdigest()[:20]
+    return env.WORK / ".local" / "locks" / f"{key}.lock"
+
+
+@contextlib.contextmanager
+def locked(path, timeout=60.0):
+    """Exclusive access to the record at `path` for the duration of the block (all processes of the workspace)."""
+    lock_path = _lock_file(path)
+    held = getattr(_LOCAL, "held", None)
+    if held is None:
+        held = _LOCAL.held = {}
+    if held.get(lock_path):
+        held[lock_path] += 1
+        try:
+            yield
+        finally:
+            held[lock_path] -= 1
+        return
+    with _GUARD:
+        thread_lock = _THREAD_LOCKS.setdefault(lock_path, threading.Lock())
+    if not thread_lock.acquire(timeout=timeout):
+        raise UserError(f"另一个命令正在写同一份记录（{env.rel(path)}），等了 {timeout:g} 秒还没写完。稍后再试。")
+    stream = None
+    try:
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
+        stream = open(lock_path, "a+b")
+        deadline = time.monotonic() + timeout
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    stream.seek(0)
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError:
+                if time.monotonic() > deadline:
+                    raise UserError(f"另一个命令正在写同一份记录（{env.rel(path)}），等了 {timeout:g} 秒还没写完。稍后再试。") from None
+                time.sleep(0.02)
+        held[lock_path] = 1
+        try:
+            yield
+        finally:
+            held.pop(lock_path, None)
+            try:
+                if os.name == "nt":
+                    import msvcrt
+                    stream.seek(0)
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+            except OSError:
+                pass
+    finally:
+        if stream is not None:
+            stream.close()
+        thread_lock.release()
+
+
+def update_json(path, change, default=None):
+    """Read the JSON record at `path`, let change(record) edit it in place (or return a new one), write it atomically; all
+    under locked(path). Returns the written record."""
+    with locked(path):
+        record = read_json(path, {} if default is None else default)
+        record = record if record is not None else ({} if default is None else default)
+        result = change(record)
+        record = record if result is None else result
+        write_json(path, record)
+        return record
 
 
 def load(design):
@@ -130,69 +224,73 @@ def _frames_now(design, data, slots):
 
 def set_pilot(design, actions=(), slots=(), source="agent"):
     """Fix the pilot to these actions (names from clips.json or the reference index) and/or explicit frame numbers."""
-    data = patch_data(design) or {}
-    groups = dict(_candidates(design, data))
-    chosen, frames = [], set()
-    for name in actions:
-        hit = groups.get(name) or next((s for a, s in groups.items() if a.replace(" ", "") == name.replace(" ", "")), None)
-        if hit is None:
-            raise UserError(f"没有动作“{name}”。可选：" + "、".join(groups))
-        chosen.append(next(a for a, s in groups.items() if s is hit or a == name))
-        frames.update(hit)
-    frames.update(int(s) for s in slots)
-    total = data.get("frames")
-    if not frames:
-        raise UserError("要指定小样的动作名或帧号。")
-    if total and any(not 0 <= i < total for i in frames):
-        raise UserError(f"帧号要在 0–{total - 1} 之间（文件序号，从 0 开始）。")
-    plan = load(design)
-    old = plan.get("pilot") or {}
-    plan["pilot"] = dict(actions=chosen, slots=sorted(frames), source=source, t=now())
-    if old.get("slots") and sorted(old["slots"]) != sorted(frames):
-        plan.pop("pilot_approved", None)  # a different pilot has not been approved yet
-    save(design, plan)
-    return plan["pilot"]
+    with locked(path_of(design)):
+        data = patch_data(design) or {}
+        groups = dict(_candidates(design, data))
+        chosen, frames = [], set()
+        for name in actions:
+            hit = groups.get(name) or next((s for a, s in groups.items() if a.replace(" ", "") == name.replace(" ", "")), None)
+            if hit is None:
+                raise UserError(f"没有动作“{name}”。可选：" + "、".join(groups))
+            chosen.append(next(a for a, s in groups.items() if s is hit or a == name))
+            frames.update(hit)
+        frames.update(int(s) for s in slots)
+        total = data.get("frames")
+        if not frames:
+            raise UserError("要指定小样的动作名或帧号。")
+        if total and any(not 0 <= i < total for i in frames):
+            raise UserError(f"帧号要在 0–{total - 1} 之间（文件序号，从 0 开始）。")
+        plan = load(design)
+        old = plan.get("pilot") or {}
+        plan["pilot"] = dict(actions=chosen, slots=sorted(frames), source=source, t=now())
+        if old.get("slots") and sorted(old["slots"]) != sorted(frames):
+            plan.pop("pilot_approved", None)  # a different pilot has not been approved yet
+        save(design, plan)
+        return plan["pilot"]
 
 
 def approve_pilot(design, note="", source="user"):
     """The player looked at the pilot in the workbench and is happy with it."""
-    info = pilot(design)
-    have = drawn(design)
-    missing = [i for i in info["slots"] if i not in have]
-    if missing:
-        raise UserError(f"小样还缺 {len(missing)} 帧（文件序号 {missing[:8]}），玩家还没法确认。")
-    plan = load(design)
-    if not plan.get("pilot"):
-        plan["pilot"] = dict(actions=info["actions"], slots=info["slots"], source=info["source"], t=now())
-    groups = clips(design)
-    plan["pilot_approved"] = dict(t=now(), source=source, note=note, frames=_frames_now(design, None, info["slots"]))
-    for action in info["actions"]:
-        plan.setdefault("approved_actions", {})[action] = dict(t=now(), source=source, note=note or "小样确认",
-                                                               frames=_frames_now(design, None, groups.get(action, [])))
-        (plan.get("reapproval") or {}).pop(action, None)
-    save(design, plan)
-    return plan
+    with locked(path_of(design)):
+        info = pilot(design)
+        have = drawn(design)
+        missing = [i for i in info["slots"] if i not in have]
+        if missing:
+            raise UserError(f"小样还缺 {len(missing)} 帧（文件序号 {missing[:8]}），玩家还没法确认。")
+        plan = load(design)
+        if not plan.get("pilot"):
+            plan["pilot"] = dict(actions=info["actions"], slots=info["slots"], source=info["source"], t=now())
+        groups = clips(design)
+        plan["pilot_approved"] = dict(t=now(), source=source, note=note, frames=_frames_now(design, None, info["slots"]))
+        for action in info["actions"]:
+            plan.setdefault("approved_actions", {})[action] = dict(t=now(), source=source, note=note or "小样确认",
+                                                                   frames=_frames_now(design, None, groups.get(action, [])))
+            (plan.get("reapproval") or {}).pop(action, None)
+        save(design, plan)
+        return plan
 
 
 def approve_actions(design, actions, note="", source="user"):
-    groups = clips(design)
-    plan = load(design)
-    for name in actions:
-        if name not in groups:
-            raise UserError(f"没有动作“{name}”。可选：" + "、".join(groups))
-        plan.setdefault("approved_actions", {})[name] = dict(t=now(), source=source, note=note,
-                                                             frames=_frames_now(design, None, groups[name]))
-        (plan.get("reapproval") or {}).pop(name, None)
-    save(design, plan)
-    return plan.get("approved_actions", {})
+    with locked(path_of(design)):
+        groups = clips(design)
+        plan = load(design)
+        for name in actions:
+            if name not in groups:
+                raise UserError(f"没有动作“{name}”。可选：" + "、".join(groups))
+            plan.setdefault("approved_actions", {})[name] = dict(t=now(), source=source, note=note,
+                                                                 frames=_frames_now(design, None, groups[name]))
+            (plan.get("reapproval") or {}).pop(name, None)
+        save(design, plan)
+        return plan.get("approved_actions", {})
 
 
 def unlock(design, actions):
-    plan = load(design)
-    for name in actions:
-        (plan.get("approved_actions") or {}).pop(name, None)
-    save(design, plan)
-    return plan.get("approved_actions", {})
+    with locked(path_of(design)):
+        plan = load(design)
+        for name in actions:
+            (plan.get("approved_actions") or {}).pop(name, None)
+        save(design, plan)
+        return plan.get("approved_actions", {})
 
 
 def protected_slots(design, data=None):
@@ -255,43 +353,118 @@ def grip_review(design):
     return load(design).get("grip_review") or {}
 
 
+# ---------------------------------------------------------------- the frame fingerprint
+#
+# One fingerprint for "these exact pixels" that every record binds to (approvals, agent reviews, motion and grip checks,
+# issue scenes, repairs, exports): sha1 of the native frame file, first 16 hex digits - and, when the workbench keeps a pixel
+# edit for that frame (design/<design>/workbench/frame_edits/NNNN.json, painted over the file by the workbench, grip-check
+# and the NPK build), the edit record (and the layer pictures it is painted on) as well. A frame without an edit keeps the
+# plain file hash, so records made before edits were counted stay valid.
+
+
+def file_sha(path):
+    """sha1 of a file's bytes, first 16 hex digits, or None when there is no such file."""
+    path = Path(path)
+    return hashlib.sha1(path.read_bytes()).hexdigest()[:16] if path.is_file() else None
+
+
+def edit_record(design, slot):
+    """The bytes of the workbench pixel edit of one frame, b"" when there is none."""
+    path = env.DESIGN / design / "workbench" / "frame_edits" / f"{int(slot):04d}.json"
+    try:
+        return path.read_bytes()
+    except (FileNotFoundError, NotADirectoryError):
+        return b""
+
+
+def pixels_sha(frame_path, design, slot):
+    """The fingerprint of a frame file plus the workbench edit of that slot (see above). Used by kit/grip_check.py too."""
+    frame_path = Path(frame_path)
+    if not frame_path.is_file():
+        return None
+    data = frame_path.read_bytes()
+    edit = edit_record(design, slot)
+    if not edit.strip():
+        return hashlib.sha1(data).hexdigest()[:16]
+    digest = hashlib.sha1(data)
+    digest.update(b"\0workbench-edit\0" + edit)
+    config = env.DESIGN / design / "workbench" / "frame_edit.json"
+    if config.is_file():  # a head-layer design: the edit is painted on its layer pictures, which count as well
+        try:
+            import json
+            layers = json.loads(config.read_text("utf-8")).get("layers")
+            folder = env.WORK / layers / f"{int(slot):03d}" if isinstance(layers, str) else None
+        except (OSError, ValueError, AttributeError):
+            folder = None
+        for layer in sorted(folder.glob("*.png")) if folder and folder.is_dir() else []:
+            digest.update(layer.name.encode("utf-8") + layer.read_bytes())
+    return digest.hexdigest()[:16]
+
+
 def frame_sha(design, data=None, slot=0):
-    import hashlib
+    """The fingerprint of one drawn frame as it is exported (file + workbench edit), or None when it is not drawn."""
+    from .common import out_dir
+    data = data if data is not None else (patch_data(design) or {})
+    path = out_dir(design, data) / "native_frames" / f"{int(slot):04d}.png" if data else None
+    if not path:
+        return None
+    return pixels_sha(path, design, slot)
+
+
+def frame_image(design, data=None, slot=0):
+    """The frame's pixels as the NPK build and the workbench show them (RGBA), or None when it is not drawn."""
+    from PIL import Image
     from .common import out_dir
     data = data if data is not None else (patch_data(design) or {})
     path = out_dir(design, data) / "native_frames" / f"{int(slot):04d}.png" if data else None
     if not path or not path.is_file():
         return None
-    return hashlib.sha1(path.read_bytes()).hexdigest()[:16]
+    raw = lambda s: Image.open(path.parent / f"{int(s):04d}.png").convert("RGBA")  # noqa: E731
+    if not edit_record(design, slot).strip():
+        return raw(slot)
+    try:
+        import sys
+        if str(env.HERE) not in sys.path:
+            sys.path.insert(0, str(env.HERE))
+        from workbench.frame_edit import FrameEditor
+        editor = FrameEditor(env.WORK, design, int(data.get("canvas", 500)), int(data.get("frames") or slot + 1), raw, raw)
+        return editor.render(int(slot)).convert("RGBA")
+    except (ImportError, ValueError, OSError) as exc:
+        raise UserError(f"第 {int(slot) + 1} 帧有工作台手改记录，但读不出来（{exc}）。在工作台重新打开这一帧检查。") from exc
 
 
 def mark_grips(design, states, source="tool", data=None):
     """states: {slot: (state, note)} where state is one word for every hand, a list with one word per hand (None keeps that
     hand's earlier state), or None to remove the entry (a frame without a grip point)."""
-    plan = load(design)
-    review = plan.setdefault("grip_review", {})
-    for slot, (state, note) in states.items():
-        if state is None:
-            review.pop(str(slot), None)
-            continue
-        sha = frame_sha(design, data, slot)
-        old = review.get(str(slot)) or {}
-        if isinstance(state, (list, tuple)):
-            before = old.get("hands") or [old.get("state")] * len(state) if old.get("frame_sha") == sha else [None] * len(state)
-            hands = [s or (before[k] if k < len(before) else None) or "unverified" for k, s in enumerate(state)]
-        else:
-            hands = None
-        entry = dict(state=_overall(hands) if hands else state, hands=hands, note=note, source=source, t=now(), frame_sha=sha)
-        if old and old.get("frame_sha") != sha:
-            entry["previous"] = {k: v for k, v in old.items() if k != "previous"}
-        review[str(slot)] = entry
-    save(design, plan)
-    return review
+    with locked(path_of(design)):
+        plan = load(design)
+        review = plan.setdefault("grip_review", {})
+        for slot, (state, note) in states.items():
+            if state is None:
+                review.pop(str(slot), None)
+                continue
+            sha = frame_sha(design, data, slot)
+            old = review.get(str(slot)) or {}
+            if isinstance(state, (list, tuple)):
+                before = old.get("hands") or [old.get("state")] * len(state) if old.get("frame_sha") == sha else [None] * len(state)
+                hands = [s or (before[k] if k < len(before) else None) or "unverified" for k, s in enumerate(state)]
+            else:
+                hands = None
+            entry = dict(state=_overall(hands) if hands else state, hands=hands, note=note, source=source, t=now(), frame_sha=sha)
+            if old and old.get("frame_sha") != sha:
+                entry["previous"] = {k: v for k, v in old.items() if k != "previous"}
+            review[str(slot)] = entry
+        save(design, plan)
+        return review
 
 
 def _overall(hands):
     if any(h in (None, "unverified") for h in hands):
         return "unverified"
+    # A hidden hand was looked at (it is covered, so there is no hold to judge): neither a passed hold nor a missing check.
+    # The frame is "hidden" - looked at, listed apart wherever passed holds are counted.
+    if "hidden" in hands:
+        return "hidden"
     return "looked" if "looked" in hands else "anchored"
 
 
@@ -303,32 +476,70 @@ def grip_state(design, data=None, slot=0, review=None):
         return None
     stale = bool(entry.get("frame_sha")) and entry["frame_sha"] != frame_sha(design, data, slot)
     hands = entry.get("hands")
-    state = "unverified" if stale else entry.get("state")
+    # Read the overall state from the hands, so records written when a hidden hand still counted as "looked" read right.
+    state = "unverified" if stale else (_overall(hands) if hands else entry.get("state"))
     return dict(state=state, hands=["unverified"] * len(hands) if stale and hands else hands, stale=stale,
                 note=entry.get("note"), recorded=entry.get("state"))
 
 
+def _estimated_grip(meta):
+    """True when the frame has grip points that only a tool estimated (detected, candidates, estimated=true): nobody put
+    them on the original, so a drawing measured against them has not been checked by anyone."""
+    try:
+        from kit import grips
+        parsed = grips.parse(meta)
+        return parsed["kind"] == "set" and (parsed["source"] not in grips.CHECKED or bool((meta or {}).get("estimated")))
+    except ImportError:  # no kit (a stripped install): read the same fields directly
+        meta = meta or {}
+        if meta.get("no_grip"):
+            return False
+        if "grip" in meta:
+            return bool(meta.get("grip")) and (meta.get("estimated") or meta.get("grip_source") not in (None, "reference", "agent"))
+        return bool(meta.get("grip_candidates"))
+
+
 def unverified_grips(design, data=None):
-    """File numbers of drawn frames whose hold (any hand) nobody has checked on the current pixels."""
+    """File numbers of drawn frames whose hold (any hand) nobody has checked on the current pixels.
+
+    Two kinds: frames with a review record that is unverified or stale (imported without a fist position, or redrawn since),
+    and frames drawn straight into native_frames whose grip points the tool only estimated, with no record at all."""
+    data = data if data is not None else (patch_data(design) or {})
+    have = set(drawn(design, data))
+    review = grip_review(design)
+    hints = data.get("review_frames") or {}
+    out = []
+    for s in have:
+        state = grip_state(design, data, s, review) if str(s) in review else None
+        if state is not None:
+            if state["state"] == "unverified":
+                out.append(s)
+        elif _estimated_grip(hints.get(str(s))):
+            out.append(s)
+    return sorted(out)
+
+
+def hidden_grips(design, data=None):
+    """File numbers of drawn frames with a hand the agent looked at but could not see (covered): on the current pixels."""
     data = data if data is not None else (patch_data(design) or {})
     have = set(drawn(design, data))
     review = grip_review(design)
     out = []
-    for s in review:
-        if int(s) in have:
-            state = grip_state(design, data, int(s), review)
-            if state and state["state"] == "unverified":
-                out.append(int(s))
+    for s in have:
+        if str(s) in review:
+            state = grip_state(design, data, s, review)
+            if state and state["state"] == "hidden":
+                out.append(s)
     return sorted(out)
 
 
 def needs_reapproval(design, actions):
     """Approved actions were redrawn on the player's request: unlock them and ask the player to look again."""
-    plan = load(design)
-    for name in actions:
-        old = (plan.get("approved_actions") or {}).pop(name, None)
-        plan.setdefault("reapproval", {})[name] = dict(t=now(), previous=old)
-    save(design, plan)
+    with locked(path_of(design)):
+        plan = load(design)
+        for name in actions:
+            old = (plan.get("approved_actions") or {}).pop(name, None)
+            plan.setdefault("reapproval", {})[name] = dict(t=now(), previous=old)
+        save(design, plan)
 
 
 def awaiting_reapproval(design, data=None):

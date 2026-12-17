@@ -73,12 +73,29 @@ def record(points, source):
     return out
 
 
-def label(info):
-    """Short Chinese description for reports: '2 个握点（工具估计）'."""
+# The review state of one hand of a drawn frame (production.json grip_review[slot].hands). "hidden": the agent looked and
+# this hand is covered (by a sleeve, the body, a scarf), so the hold cannot be seen: neither a passed check nor a missing one.
+HAND_STATES = {
+    "anchored": "导入时拳头按握点对齐",
+    "looked": "Agent 看过，握住了",
+    "hidden": "Agent 看过：这只手被挡住，看不到握持（不算核对通过，也不算没核对）",
+    "unverified": "还没人看",
+}
+
+
+def hand_label(state):
+    return HAND_STATES.get(state or "unverified", state or "")
+
+
+def label(info, hands=None):
+    """Short Chinese description for reports: '2 个握点（工具估计）'. hands: the review state per grip, added per hand."""
     if info["kind"] == "none":
         return "无握点"
     if info["kind"] == "unknown":
         return "没有登记握点"
     words = {"reference": "人工核对", "agent": "Agent 看图登记", "estimated": "工具估计", "detected": "工具检测",
              "candidate": "候选，未确认"}.get(info["source"], info["source"] or "")
-    return f"{len(info['points'])} 个握点（{words}）"
+    text = f"{len(info['points'])} 个握点（{words}）"
+    if hands:
+        text += "；" + "；".join(f"握点 {k + 1}：{hand_label(h)}" for k, h in enumerate(hands))
+    return text

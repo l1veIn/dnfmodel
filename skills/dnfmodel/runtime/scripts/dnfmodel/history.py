@@ -13,6 +13,12 @@ snapshots but never restored or removed, and caches (``*.log``, ``__pycache__``,
 first snapshots the current state ('before_restore'), then makes every managed folder match the snapshot: changed files are
 put back, files added later are removed. Files are staged and swapped in, and a failure midway puts every touched file
 back. Game-derived materials are never copied: they are rebuilt from the client (``patch <design> composites``).
+
+Snapshots (schema 3) keep file contents once in the workspace content store (``store/sha256/<aa>/<sha256>``, see
+efficiency.py): a snapshot folder holds its manifest and a copy of the finished frames (DIRECT, read there by other tools);
+every other entry names the sha256 of its content in the store, and a file that did not change since the last snapshot
+costs nothing. Kept records (KEEP_LOGS, KEEP_FOLDERS) are listed with their hash but are
+never restored, as before. Snapshots of schema 2 and earlier (full copies in the snapshot folder) restore unchanged.
 """
 from __future__ import annotations
 
@@ -31,14 +37,24 @@ from pathlib import Path, PurePosixPath
 from .common import (UserError, append_jsonl, env, now, out_dir, patch_data, read_json, read_jsonl, registry, save_registry,
                      sha256, stamp, valid_id, write_json, project)
 
-KEEP_LOGS = frozenset(("workbench/issues.jsonl", "workbench/gates.jsonl", "history.jsonl", "production.json"))
+# stage.json holds the production stage records (agent reviews, repair attempts and their counts, restore events), every
+# one bound to the pixels it was made on: going back in time would reset the repair limit, so it is kept like the others.
+# workbench/decisions.jsonl: the player's button presses in the workbench (workbench/player.py), append-only like issues.
+# motion/reviews.json: the agent's verdicts on motion findings, each bound to the pixels it judged (like stage.json).
+KEEP_LOGS = frozenset(("workbench/issues.jsonl", "workbench/gates.jsonl", "workbench/decisions.jsonl", "history.jsonl",
+                       "production.json", "stage.json", "motion/reviews.json"))
 # Records that only grow: the generated sheets the frames were cut from, their import logs and check boards. Restoring the
 # picture must not delete the raw drawings made after the snapshot (they stay in before_restore anyway, but kept is kinder).
-KEEP_FOLDERS = ("sheets/",)
+# stage_candidates/ keeps every automatic repair candidate, the best one of which the player may still pick; repair/ keeps
+# the repair jobs with their candidates and the exact copies of adopted frames' previous files (undo needs them).
+KEEP_FOLDERS = ("sheets/", "stage_candidates/", "repair/")
 SKIP_DIRS = frozenset(("__pycache__", "node_modules", ".git"))
 TEMP_SUFFIX = ".dnfmodel-tmp"
 FRAME_EDITS = "design/workbench/frame_edits/"
-MANIFEST_SCHEMA = 2
+MANIFEST_SCHEMA = 3
+# Still copied into the snapshot folder: the finished frames are small and other tools read them there directly
+# (boards.py _snapshot_frames, repair.py _snapshot_frames, the workbench before/after views).
+DIRECT = ("output/native_frames/",)
 BACKUP_META = "dnfmodel-project.json"
 _replace = os.replace  # every swap during a restore goes through here, so a test can make one fail
 
@@ -131,6 +147,14 @@ def _manifest_roots(manifest):
 # ---------------------------------------------------------------- snapshots
 
 
+def _snap_file(source, entry):
+    """Where the content of one manifest entry is: the content store (schema 3) or the snapshot folder (older)."""
+    if entry.get("store") == "sha256":
+        from .efficiency import store_path
+        return store_path(entry["sha256"])
+    return source / entry["path"]
+
+
 def _clean_label(label):
     return re.sub(r"[^\w\u4e00-\u9fff-]+", "_", label or "snapshot").strip("_")[:40] or "snapshot"
 
@@ -149,13 +173,19 @@ def snapshot(pid, label="", raw=False, quiet=False, design=None):
         target = base.with_name(f"{base.name}_{n}")
     created_ns = time.time_ns()
     roots, files = [], []
+    from .efficiency import put
     for prefix, folder in _roots(design, data, raw):
         roots.append(dict(prefix=prefix, path=_ws(folder), existed=folder.is_dir()))
         for path, rel in _walk(folder):
-            dest = target / prefix / rel
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, dest)
-            files.append(dict(path=prefix + rel, sha256=sha256(dest), bytes=dest.stat().st_size))
+            if (prefix + rel).startswith(DIRECT):
+                dest = target / prefix / rel
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(path, dest)
+                files.append(dict(path=prefix + rel, sha256=sha256(dest), bytes=dest.stat().st_size))
+                continue
+            stored = put(path)  # content once in store/sha256; an unchanged file is not copied again
+            files.append(dict(path=prefix + rel, sha256=stored["sha256"], bytes=stored["bytes"], store="sha256",
+                              mtime_ns=path.stat().st_mtime_ns))
     manifest = dict(schema=MANIFEST_SCHEMA, project=row["id"], design=design, label=label, created=now(), created_ns=created_ns,
                     tool=env.tool_version(), out=data.get("out") if data else None, raw=raw, roots=roots,
                     frames=sum(1 for f in files if f["path"].startswith("output/native_frames/")), files=files)
@@ -222,7 +252,7 @@ def _plan(source, manifest, roots):
             continue
         for prefix, folder, _ in roots:
             if f["path"].startswith(prefix):
-                wanted[folder / f["path"][len(prefix):]] = (source / f["path"], f["sha256"])
+                wanted[folder / f["path"][len(prefix):]] = (_snap_file(source, f), f["sha256"], f.get("mtime_ns"))
                 break
     plan = []
     for prefix, folder, _ in roots:
@@ -230,10 +260,10 @@ def _plan(source, manifest, roots):
             if (prefix + rel).startswith("design/") and _kept(prefix + rel):
                 continue
             if path not in wanted:
-                plan.append((path, None, None))
-    for target, (src, digest) in wanted.items():
+                plan.append((path, None, None, None))
+    for target, (src, digest, mtime_ns) in wanted.items():
         if not (target.is_file() and target.stat().st_size == src.stat().st_size and sha256(target) == digest):
-            plan.append((target, src, digest))
+            plan.append((target, src, digest, mtime_ns))
     return plan
 
 
@@ -259,18 +289,24 @@ def _swap(plan, staging):
     """Put every planned file in place. On any failure, every touched file goes back and the error is raised."""
     new, old = staging / "new", staging / "old"
     try:
-        for i, (target, src, digest) in enumerate(plan):
+        for i, (target, src, digest, mtime_ns) in enumerate(plan):
             if src is not None:
                 staged = new / str(i)
                 staged.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(src, staged)
+                # copyfile, not copy2: a stored object is read-only and its time is when it was first stored; the restored
+                # file is writable and gets the file time it had when the snapshot was made.
+                shutil.copyfile(src, staged)
+                if mtime_ns:
+                    os.utime(staged, ns=(mtime_ns, mtime_ns))
+                else:
+                    shutil.copystat(src, staged)
                 if sha256(staged) != digest:
                     raise UserError(f"快照文件 {src.name} 复制后校验失败，未恢复，工程没有改动。")
     except OSError as exc:
         raise UserError(f"准备恢复的文件时失败（{exc}），未恢复，工程没有改动。常见原因是磁盘空间不足。") from exc
     done = []
     try:
-        for i, (target, src, _) in enumerate(plan):
+        for i, (target, src, _, _) in enumerate(plan):
             moved = None
             if target.exists():
                 moved = old / str(i)
@@ -304,8 +340,12 @@ def restore(pid, name=None, only_frames=False):
     source = env.BACKUPS / row["id"] / pick
     manifest = read_json(source / "manifest.json")
     for f in manifest["files"]:
-        if not (source / f["path"]).is_file() or sha256(source / f["path"]) != f["sha256"]:
-            raise UserError(f"快照 {pick} 中的 {f['path']} 缺失或校验失败，未恢复。")
+        if _kept(f["path"]):
+            continue  # kept records are never restored: no need to read them
+        src = _snap_file(source, f)
+        if not src.is_file() or sha256(src) != f["sha256"]:
+            raise UserError(f"快照 {pick} 中的 {f['path']} 缺失或校验失败，未恢复。"
+                            + ("（内容库 store/sha256 里缺这个文件：别手动删除 store 文件夹。）" if f.get("store") else ""))
     design = manifest["design"]
     roots = _manifest_roots(manifest)
     if only_frames:
@@ -313,6 +353,7 @@ def restore(pid, name=None, only_frames=False):
         roots.append((FRAME_EDITS, env.DESIGN / design / "workbench" / "frame_edits",
                       any(f["path"].startswith(FRAME_EDITS) for f in manifest["files"])))
     plan = _plan(source, manifest, roots)
+    stage_before = _stage_hook("before_restore", design)
     raw = any(prefix.startswith("output/parts/") for prefix, _, _ in roots)
     before = snapshot(pid, "before_restore", raw=raw, quiet=True, design=design)
     staging = Path(tempfile.mkdtemp(prefix=".restore-", dir=env.BACKUPS / row["id"]))
@@ -331,10 +372,11 @@ def restore(pid, name=None, only_frames=False):
             if entry["id"] == row["id"]:
                 entry["current"] = design
         save_registry(reg)
-    written = sum(1 for _, src, _ in plan if src is not None)
+    written = sum(1 for _, src, _, _ in plan if src is not None)
     removed = len(plan) - written
     append_jsonl(env.DESIGN / design / "history.jsonl",
                  dict(op="restore", snapshot=pick, saved_before=before["name"], files=written, removed=removed, frames_only=only_frames))
+    staged = _stage_hook("after_restore", design, stage_before or {}, pick) or {}
     note = ""
     if not only_frames and not (env.DESIGN / design / "patch.json").is_file():
         # A snapshot from the interview, before `new`: the class project goes, the originals and drawn frames (never part of
@@ -347,7 +389,19 @@ def restore(pid, name=None, only_frames=False):
         save_registry(reg)
         note = ("这个快照在建立职业工程之前（访谈阶段）。" + ("原版资料和已画的帧不在快照范围内，保留着；" if kept else "")
                 + "用同一个项目 ID 运行 dnfmodel new 会重新建立职业工程" + ("并接着用它们。" if kept else "。"))
-    return dict(restored=pick, files=written, removed=removed, before=before["name"], design=design, note=note)
+    if staged.get("text"):
+        note = (note + "\n" if note else "") + staged["text"]
+    return dict(restored=pick, files=written, removed=removed, before=before["name"], design=design, note=note,
+                stage=dict(changed=staged.get("affected", []), missing=staged.get("missing", [])))
+
+
+def _stage_hook(name, design, *args):
+    """Production stage bookkeeping around a restore (stage.before_restore / after_restore). Never stops a restore."""
+    try:
+        from . import stage
+        return getattr(stage, name)(design, *args)
+    except Exception:  # noqa: BLE001 - the restore itself is what matters; the stage view recomputes from the pixels anyway
+        return None
 
 
 def _prune_roots(roots):
@@ -440,9 +494,14 @@ def backup(pid, target=None, light=False, raw=False):
                 entries[_ws(path)] = path
     snaps = 0
     if not light:
+        from .efficiency import store_path
         for path, rel in _walk(env.BACKUPS / row["id"]):
             entries[f"backups/{row['id']}/{rel}"] = path
             snaps += rel.endswith("/manifest.json") and rel.count("/") == 1
+            if rel.endswith("/manifest.json") and rel.count("/") == 1:
+                for f in (read_json(path).get("files") or []):
+                    if f.get("store") == "sha256":  # each content once, however many snapshots name it
+                        entries[f"store/sha256/{f['sha256'][:2]}/{f['sha256']}"] = store_path(f["sha256"])
     folder = Path(target) if target else env.EXPORTS / row["id"] / "backups"
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{row['id']}_{stamp()}{'_light' if light else ''}.dnfmodel.zip"
@@ -526,6 +585,15 @@ def _import_plan(source, row, designs, copy_builds):
                 for rel, path in theirs.items():
                     optional.setdefault(f"materials/{mats}/{rel}", path)
     add(source / "backups" / row["id"], f"backups/{row['id']}", optional)
+    for manifest in sorted((source / "backups" / row["id"]).glob("*/manifest.json")):
+        try:
+            rows = read_json(manifest).get("files") or []
+        except (OSError, ValueError, UserError):
+            continue
+        for f in rows:
+            if f.get("store") == "sha256":
+                name = f"store/sha256/{f['sha256'][:2]}/{f['sha256']}"
+                optional.setdefault(name, source / name)
     # Review logs a retry finds already here (an earlier attempt may have appended to them) are kept as they are.
     logs = {f"design/{d}/{log}" for d in designs for log in KEEP_LOGS}
     for name in logs & required.keys():
@@ -617,7 +685,9 @@ def import_project(source, pid=None, copy_builds=True, rebuild=True):
 def _member_path(name, pid):
     parts = PurePosixPath(name).parts
     if (not parts or name.startswith(("/", "\\")) or ":" in parts[0] or ".." in parts or "\\" in name
-            or parts[0] not in ("design", "output", "backups") or (parts[0] == "backups" and (len(parts) < 3 or parts[1] != pid))):
+            or parts[0] not in ("design", "output", "backups", "store")
+            or (parts[0] == "backups" and (len(parts) < 3 or parts[1] != pid))
+            or (parts[0] == "store" and (len(parts) != 4 or parts[1] != "sha256" or parts[3][:2] != parts[2]))):
         raise UserError(f"备份中有越界路径 {name}，未导入。")
     target = (env.WORK / name).resolve()
     if not target.is_relative_to(env.WORK.resolve()):
