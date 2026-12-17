@@ -1110,6 +1110,8 @@ def _level(g, level):
 
 def as_text(s):
     lines = [f"阶段：{s['phase_text']}"]
+    if s.get("interrupted"):
+        lines.insert(0, "⚠ " + s["interrupted"])
     if s.get("legacy"):
         lines.append("（旧工程：没有记录过阶段和确认，按现有画稿推断。）")
     names = {"phase1a": "小样", "phase1b": "常用动作", "phase2": "其余动作"}
@@ -1176,6 +1178,8 @@ def cmd_stage(a):
         return emit(q, a.json, f"已记下玩家的回答（第 {q['id']} 个）：{q['answer']}")
     s = summary(design, limit=a.batches)
     s["project"] = row["id"]
+    from . import history
+    s["interrupted"] = history.pending_text(row["id"])
     return emit(s, a.json, as_text(s))
 
 

@@ -285,7 +285,7 @@ def _prune(folder, keep_root):
             pass
 
 
-def _swap(plan, staging):
+def _swap(plan, staging, pick=None):
     """Put every planned file in place. On any failure, every touched file goes back and the error is raised."""
     new, old = staging / "new", staging / "old"
     try:
@@ -304,6 +304,10 @@ def _swap(plan, staging):
                     raise UserError(f"快照文件 {src.name} 复制后校验失败，未恢复，工程没有改动。")
     except OSError as exc:
         raise UserError(f"准备恢复的文件时失败（{exc}），未恢复，工程没有改动。常见原因是磁盘空间不足。") from exc
+    # The journal says where every file goes before the first one moves: a restore killed while moving files (power cut,
+    # closed terminal) is found by pending_restores() and put back by recover().
+    write_json(staging / "journal.json", dict(phase="moving", snapshot=pick, t=now(), entries=[
+        dict(i=i, target=str(target), src=src is not None, existed=target.exists()) for i, (target, src, _, _) in enumerate(plan)]))
     done = []
     try:
         for i, (target, src, _, _) in enumerate(plan):
@@ -333,8 +337,92 @@ def _swap(plan, staging):
     return done
 
 
+def pending_restores(pid_or_id):
+    """Restores that stopped while moving files (the process was killed): [{folder, snapshot, t, files}]."""
+    folder = env.BACKUPS / pid_or_id
+    out = []
+    for staging in sorted(folder.glob(".restore-*")) if folder.is_dir() else []:
+        journal = read_json(staging / "journal.json", None)
+        if not journal or journal.get("phase") != "moving":
+            if not any(p.is_file() for p in (staging / "old").rglob("*")):
+                continue  # killed while copying: nothing in the project was touched
+        out.append(dict(folder=staging, snapshot=(journal or {}).get("snapshot"), t=(journal or {}).get("t"),
+                        files=len((journal or {}).get("entries", []))))
+    return out
+
+
+def pending_text(pid_or_id):
+    """One line for status / resume / stage when a restore did not finish, or ''."""
+    left = pending_restores(pid_or_id)
+    if not left:
+        return ""
+    snap = left[-1].get("snapshot")
+    return (f"上次恢复{('快照 ' + snap) if snap else ''}没做完（进程中途被关掉），有的帧可能暂时不在原处，不要重画。"
+            f"运行 dnfmodel restore {pid_or_id} --recover 放回恢复前的样子，再按需重新恢复。")
+
+
+def _recover_one(staging):
+    """Undo a restore that was killed while moving files: every original goes back from old/, every file it had put in a
+    place that was empty before is removed. Returns (put back, removed)."""
+    journal = read_json(staging / "journal.json", None)
+    old, new = staging / "old", staging / "new"
+    back = removed = 0
+    if journal is None:  # an older tool, or the journal itself was not written: put back what was moved out, by index
+        if any(p.is_file() for p in old.rglob("*")):
+            raise UserError(f"{env.rel(staging)} 里有上次恢复移走的文件，但没有记录它们原来的位置（旧版本留下的）。"
+                            "不要删除这个文件夹；恢复前的状态在快照 before_restore 里，可以 restore 那个快照。")
+        shutil.rmtree(staging, ignore_errors=True)
+        return 0, 0
+    for e in reversed(journal["entries"]):
+        target = Path(e["target"])
+        moved = old / str(e["i"])
+        if moved.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(moved, target)
+            back += 1
+        elif e["src"] and not e["existed"] and not (new / str(e["i"])).exists() and target.exists():
+            target.unlink()
+            removed += 1
+    shutil.rmtree(staging, ignore_errors=True)
+    return back, removed
+
+
+def recover(pid):
+    """dnfmodel restore <id> --recover: put back what interrupted restores moved. dict(recovered, back, removed)."""
+    row = project(pid)
+    from . import plan as plans
+    with plans.locked(env.BACKUPS / row["id"] / "restore.lock", timeout=300):
+        pending = pending_restores(row["id"])
+        busy = {str(item["folder"]) for item in pending}
+        for staging in (env.BACKUPS / row["id"]).glob(".restore-*"):
+            if str(staging) not in busy:
+                shutil.rmtree(staging, ignore_errors=True)  # killed while copying: the project was never touched
+        done = []
+        for item in pending:
+            back, removed = _recover_one(item["folder"])
+            done.append(dict(snapshot=item.get("snapshot"), back=back, removed=removed))
+        if done:
+            design = row.get("current") or (row.get("designs") or [row["id"]])[0]
+            append_jsonl(env.DESIGN / design / "history.jsonl", dict(op="restore_recovered", items=done))
+    return dict(recovered=len(done), items=done,
+                back=sum(d["back"] for d in done), removed=sum(d["removed"] for d in done))
+
+
 def restore(pid, name=None, only_frames=False):
-    """Bring a snapshot back exactly. The current state is saved first as a 'before_restore' snapshot."""
+    """Bring a snapshot back exactly. The current state is saved first as a 'before_restore' snapshot. One restore at a
+    time per project (a second one waits); an earlier restore that was killed is put back first."""
+    row = project(pid)
+    from . import plan as plans
+    with plans.locked(env.BACKUPS / row["id"] / "restore.lock", timeout=300):
+        recovered = recover(pid)
+        result = _restore(pid, name, only_frames)
+    if recovered and recovered["recovered"]:
+        result["recovered"] = recovered
+        result["note"] = ("先放回了上次没做完的恢复移走的文件，再恢复这次的快照。\n" + (result.get("note") or "")).strip()
+    return result
+
+
+def _restore(pid, name=None, only_frames=False):
     row = project(pid)
     pick = _pick(pid, name)
     source = env.BACKUPS / row["id"] / pick
@@ -358,8 +446,9 @@ def restore(pid, name=None, only_frames=False):
     raw = any(prefix.startswith("output/parts/") for prefix, _, _ in roots)
     before = snapshot(pid, "before_restore", raw=raw, quiet=True, design=design)
     staging = Path(tempfile.mkdtemp(prefix=".restore-", dir=env.BACKUPS / row["id"]))
+    write_json(staging / "journal.json", dict(phase="copying", snapshot=pick, t=now(), entries=[]))
     try:
-        _swap(plan, staging)
+        _swap(plan, staging, pick)
     except UserError:
         if not any(p.is_file() for p in (staging / "old").rglob("*")):  # keep it only when files could not go back
             shutil.rmtree(staging, ignore_errors=True)

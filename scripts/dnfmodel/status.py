@@ -208,7 +208,10 @@ def project_status(row):
     for path in [*(env.DESIGN / design).glob("front.*"), *(env.DESIGN / design / "refs").glob("*")]:
         if env.rel(path) not in references:
             references.append(env.rel(path))
+    from . import history
+    interrupted = history.pending_text(row["id"])
     return dict(id=row["id"], name=row.get("name"), character=row.get("character"), cls=row.get("class"), design=design,
+                interrupted=interrupted,
                 stage={"interview": "访谈中"}.get(row.get("stage"), row.get("stage")) or ("制作中" if data else "访谈中" if brief else "仅登记"),
                 frames=dict(done=len(have), total=total, pilot=len(pilot), pilot_drawn=pilot_view["drawn"], actions_complete=len(complete),
                             actions_total=len(plans.clips(design)) if data else 0),
@@ -357,6 +360,8 @@ def _motion(design, data, complete):
 
 def as_text(s):
     lines = [f"{s['name']}（{s['id']}）  {s['stage']}"]
+    if s.get("interrupted"):
+        lines.append("⚠ " + s["interrupted"])
     f = s["frames"]
     if f["total"]:
         p = s.get("pilot") or {}

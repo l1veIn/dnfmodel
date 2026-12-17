@@ -131,5 +131,106 @@ class ExportPackage(Review):
         self.assertIn("os.replace(tmp, target)", source)
 
 
+# ---------------------------------------------------------------- 2 and 3. restore: one at a time, and a killed one is found
+
+
+def colour_all(native, rgba, slots=range(20)):
+    for s in slots:
+        w = Image.new("RGBA", (500, 500))
+        w.alpha_composite(figure(118, 46, rgba), (227, 262))
+        w.save(native / f"{s:04d}.png")
+
+
+def colours(native, slots=range(20)):
+    return [tuple(np.asarray(Image.open(native / f"{s:04d}.png").convert("RGBA"))[300, 250][:3]) if (native / f"{s:04d}.png").exists()
+            else None for s in slots]
+
+
+SLOW_RESTORE = """
+import os, time
+from dnfmodel import history
+real = history._replace
+calls = [0]
+def slow(a, b):
+    calls[0] += 1
+    if calls[0] == 1:
+        open(sys.argv[2], "w").close()       # the restore is moving files now
+    time.sleep(0.06)
+    return real(a, b)
+history._replace = slow
+r = history.restore("flowchar", sys.argv[3])
+print(json.dumps(dict(ok=True, restored=r["restored"])))
+"""
+
+KILLED_RESTORE = """
+import os
+from dnfmodel import history
+real = history._replace
+calls = [0]
+def kill(a, b):
+    calls[0] += 1
+    real(a, b)
+    if calls[0] == 5:
+        os._exit(137)                        # the terminal was closed half way through
+history._replace = kill
+history.restore("flowchar", sys.argv[2])
+"""
+
+
+class RestoreSafety(Review):
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=range(20))
+        colour_all(self.native, (220, 30, 30, 255))
+        self.a = self.json_cli("snapshot", PID, "--label", "红")["name"]
+        colour_all(self.native, (30, 200, 30, 255))
+        self.b = self.json_cli("snapshot", PID, "--label", "绿")["name"]
+        colour_all(self.native, (30, 30, 220, 255))
+
+    def run_py(self, code, *args):
+        head = "import sys, json\nsys.path[:0] = [sys.argv[1], sys.argv[1] + '/workbench']\n"
+        return [sys.executable, "-X", "utf8", "-c", head + textwrap.dedent(code), str(SCRIPTS), *map(str, args)]
+
+    def test_two_restores_do_not_mix_frames(self):
+        flag = self.base / "moving.flag"
+        first = subprocess.Popen(self.run_py(SLOW_RESTORE, flag, self.a), env=self.env, cwd=self.base,
+                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+        import time
+        deadline = time.monotonic() + 60
+        while not flag.exists() and time.monotonic() < deadline and first.poll() is None:
+            time.sleep(0.02)
+        second = self.run_cli("restore", PID, self.b, "--json", ok=False)
+        out, err = first.communicate(timeout=300)
+        self.assertEqual(first.returncode, 0, out + err)
+        self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+        seen = set(colours(self.native))
+        self.assertEqual(seen, {(30, 200, 30)}, "the second restore waited and then put B back whole")
+
+    def test_a_killed_restore_is_reported_and_put_back(self):
+        before = {s: sha(self.native / f"{s:04d}.png") for s in range(20)}
+        r = subprocess.run(self.run_py(KILLED_RESTORE, self.a), env=self.env, cwd=self.base, capture_output=True, text=True,
+                           encoding="utf-8")
+        self.assertEqual(r.returncode, 137, r.stdout + r.stderr)
+        self.assertLess(len(list(self.native.glob("*.png"))), 20, "a frame is out of place, as the review found")
+        status = self.run_cli("status", PID).stdout
+        self.assertIn("没做完", status)
+        self.assertIn("restore flowchar --recover", status)
+        self.assertIn("没做完", self.run_cli("stage", PID).stdout)
+        self.assertIn("没做完", self.run_cli("resume", PID).stdout)
+        rec = self.json_cli("restore", PID, "--recover")
+        self.assertEqual(rec["recovered"], 1)
+        self.assertEqual({s: sha(self.native / f"{s:04d}.png") for s in range(20)}, before, "back as before the restore")
+        self.assertNotIn("没做完", self.run_cli("status", PID).stdout)
+        self.assertEqual(self.json_cli("restore", PID, "--recover")["recovered"], 0)
+
+    def test_the_next_restore_finishes_a_killed_one_first(self):
+        subprocess.run(self.run_py(KILLED_RESTORE, self.a), env=self.env, cwd=self.base, capture_output=True)
+        r = self.json_cli("restore", PID, self.b)
+        self.assertEqual(r["recovered"]["recovered"], 1)
+        self.assertEqual(set(colours(self.native)), {(30, 200, 30)})
+        self.assertEqual(list((self.work / "backups" / PID).glob(".restore-*")), [])
+
+
 if __name__ == "__main__":
     unittest.main()

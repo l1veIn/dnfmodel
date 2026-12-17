@@ -650,6 +650,10 @@ def cmd_history(a):
     if a.cmd == "snapshots":
         rows = history.snapshots(resolve_project(a.project)["id"])
         return emit(rows, a.json, "\n".join(f"{r['name']}  {r['frames']} 帧" for r in rows) or "还没有快照。")
+    if a.cmd == "restore" and a.recover:
+        r = history.recover(resolve_project(a.project)["id"])
+        return emit(r, a.json, (f"已放回上次没做完的恢复移走的 {r['back']} 个文件（移除它放进去的 {r['removed']} 个），工程回到那次恢复之前的样子。"
+                                "需要的话再运行一次 restore。") if r["recovered"] else "没有没做完的恢复。")
     if a.cmd == "restore":
         r = history.restore(resolve_project(a.project)["id"], a.snapshot, a.frames_only)
         return emit(r, a.json, (r["note"] + "\n" if r.get("note") else "") + f"已恢复 {r['restored']}（放回 {r['files']} 个文件，移除之后新增的 {r['removed']} 个），"
@@ -939,6 +943,7 @@ def parser():
         if name == "restore":
             sp.add_argument("snapshot", nargs="?")
             sp.add_argument("--frames-only", action="store_true")
+            sp.add_argument("--recover", action="store_true", help="上次恢复中途被关掉时：把它移走的文件放回，回到那次恢复之前")
         if name == "fork":
             sp.add_argument("new_id")
             sp.add_argument("--name")
