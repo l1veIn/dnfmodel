@@ -1087,9 +1087,6 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     from . import history
     snap = history.snapshot(row["id"], f"导入前_{batch}", quiet=True)
     redrawn = sorted({protected[s] for s in slots if s in protected})
-    if redrawn:  # the approval was for the old drawing: the player has to look again
-        plans.needs_reapproval(design, redrawn)
-        result["reapproval_needed"] = redrawn
     native = out_dir(design, data) / "native_frames"
     native.mkdir(parents=True, exist_ok=True)
     kept = target / "sources"
@@ -1102,8 +1099,18 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     if source_copy is None:
         source_copy = kept / f"{stamp()}_{image.name}"
         shutil.copy2(image, source_copy)
+    # Journal: until the end of this import its frames do not count as drawn (plan.drawn), and status / stage say to run
+    # the same import again. Each frame is written whole (temporary file, then replace).
+    journal = env.DESIGN / design / "sheet_import.json"
+    write_json(journal, dict(state="writing", batch=batch, slots=[s for s, _ in frames], image=str(image),
+                             snapshot=snap["name"], t=now()))
     for slot, world in frames:
-        world.save(native / f"{slot:04d}.png")
+        tmp = native / f".{slot:04d}.png.tmp"
+        world.save(tmp, format="PNG")
+        os.replace(tmp, native / f"{slot:04d}.png")
+    if redrawn:  # the approval was for the old drawing: the player has to look again (now that it is replaced)
+        plans.needs_reapproval(design, redrawn)
+        result["reapproval_needed"] = redrawn
     for f in report:  # the written pixels, as plan.frame_sha names them: a later change of the frame is visible
         f["sha"] = plans.frame_sha(design, data, f["slot"])
     result.update(snapshot_before=snap["name"], source_copy=env.rel(source_copy), source_sha256=digest)
@@ -1122,6 +1129,7 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         how = (f"握点 {'、'.join(map(str, f['hands_anchored']))} 按拳头位置对齐" if f["hands_anchored"] else f"没给拳头位置（{f['align']}）")
         states[f["slot"]] = (hands, f"导入时{how}（批次 {batch}）")
     plans.mark_grips(design, states, data=data)
+    write_json(journal, dict(state="done", batch=batch, slots=[s for s, _ in frames], snapshot=snap["name"], t=now()))
     result["grip_unverified"] = [f["frame"] for f in report if f["grips"] and len(f["hands_anchored"]) < len(f["grips"])]
     result["grip_unverified_hands"] = {f["frame"]: [k + 1 for k in range(len(f["grips"])) if k + 1 not in f["hands_anchored"]]
                                        for f in report if f["grips"] and len(f["hands_anchored"]) < len(f["grips"])}

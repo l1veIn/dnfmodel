@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_dnfmodel import ROOT  # noqa: E402
-from test_dnfmodel_flow import Base, figure  # noqa: E402
+from test_dnfmodel_flow import Base, Sheet, figure  # noqa: E402
 
 SCRIPTS = ROOT / "scripts"
 PID = "flowchar"
@@ -412,6 +412,66 @@ class ExportLabel(Review):
         self.assertTrue(r["ok"], r)
         self.assertTrue(r["folder"].replace("\\", "/").split("/")[-1].endswith("_第二版_改手"), r["folder"])
 
+
+# ---------------------------------------------------------------- 8 and S-5. what counts as drawn
+
+
+KILLED_IMPORT = """
+import os, sys
+from dnfmodel import cli
+real, n = os.replace, [0]
+def replace(a, b):
+    real(a, b)
+    if str(b).endswith(".png") and "native_frames" in str(b):
+        n[0] += 1
+        if n[0] == 2:
+            os._exit(137)     # killed after the second frame of the sheet
+os.replace = replace
+cli.main(["sheet", "import", "flowchar", sys.argv[2], "--order", "4,5,6,7", "--batch", "killed"])
+"""
+
+
+class Drawn(Review):
+
+    sheet = Sheet.sheet
+
+    def counts(self):
+        s = self.json_cli("status", PID)
+        return s["frames"]["done"], s
+
+    def test_a_killed_import_is_reported_and_its_frames_are_not_drawn(self):
+        self.project(drawn=[s for s in range(20) if s not in (4, 5, 6, 7)])
+        image = self.sheet(self.base / "表.png")
+        head = "import sys, json\nsys.path[:0] = [sys.argv[1], sys.argv[1] + '/workbench']\n"
+        r = subprocess.run([sys.executable, "-X", "utf8", "-c", head + KILLED_IMPORT, str(SCRIPTS), str(image)], capture_output=True,
+                           text=True, encoding="utf-8", env=self.env, cwd=self.base, timeout=600)
+        self.assertEqual(r.returncode, 137, r.stderr)
+        drawn, s = self.counts()
+        self.assertEqual(drawn, 16, "the two frames written before the kill do not count")
+        self.assertIn("上次导入动作表", s.get("interrupted", ""))
+        self.assertIn("上次导入动作表", self.run_cli("status", PID).stdout)
+        text = self.run_cli("stage", PID).stdout
+        self.assertIn("重新运行同一条 sheet import", text)
+        g = next(g for g in self.stage()["groups"] if g["action"] == "叉腰待机")
+        self.assertNotEqual(g["drawn"]["state"], "complete")
+        self.json_cli("sheet", "import", PID, str(image), "--order", "4,5,6,7", "--batch", "killed")
+        drawn, s = self.counts()
+        self.assertEqual(drawn, 20)
+        self.assertFalse(s.get("interrupted"))
+
+    def test_a_fully_transparent_frame_is_not_drawn(self):
+        _, native = self.project(drawn=range(20))
+        Image.new("RGBA", (500, 500)).save(native / "0000.png")
+        drawn, _ = self.counts()
+        self.assertEqual(drawn, 19)
+        g = next(g for g in self.stage()["groups"] if g["action"] == "待机")
+        self.assertEqual(g["drawn"]["missing"], [1])
+
+    def test_an_empty_frame_matching_an_empty_original_is_drawn(self):
+        _, native = self.project(drawn=range(20))
+        Image.new("RGBA", (500, 500)).save(native / "0000.png")
+        Image.new("RGBA", (500, 500)).save(self.work / "materials" / f"{PID}_source" / "reference_composite" / "frames" / "0000.png")
+        self.assertEqual(self.counts()[0], 20)
 
 if __name__ == "__main__":
     unittest.main()

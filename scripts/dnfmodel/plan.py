@@ -147,14 +147,73 @@ def reference_index(design, data=None):
         return []
 
 
+_EMPTY = {}   # {(path, mtime_ns, size): True when no pixel is visible}
+
+
+def _blank(path):
+    """True when the PNG has no visible pixel (fully transparent), or cannot be read. Cached by file time and size."""
+    try:
+        st = path.stat()
+    except OSError:
+        return True
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key not in _EMPTY:
+        try:
+            from PIL import Image
+            with Image.open(path) as im:
+                im = im.convert("RGBA")
+                _EMPTY[key] = im.getchannel("A").getbbox() is None
+        except Exception:  # noqa: BLE001 - unreadable is not drawn
+            _EMPTY[key] = True
+        if len(_EMPTY) > 20000:
+            _EMPTY.clear()
+    return _EMPTY[key]
+
+
+def _reference_frame(design, data, slot):
+    return env.MATERIALS / (data.get("materials") or f"{design}_source") / "reference_composite" / "frames" / f"{slot:04d}.png"
+
+
+def import_in_progress(design):
+    """The record of a sheet import that started writing frames and did not finish (killed, crashed), or None."""
+    path = env.DESIGN / design / "sheet_import.json"
+    try:
+        record = read_json(path, None) if path.is_file() else None
+    except (OSError, ValueError, UserError):
+        record = None
+    return record if isinstance(record, dict) and record.get("state") == "writing" else None
+
+
+def interrupted_import_text(design):
+    record = import_in_progress(design)
+    if not record:
+        return ""
+    frames = [s + 1 for s in record.get("slots") or []]
+    return (f"上次导入动作表（批次 {record.get('batch')}，第 {frames[0] if frames else '?'}–{frames[-1] if frames else '?'} 帧）没做完，"
+            f"这些帧不算画好。重新运行同一条 sheet import 补完（导入前的快照：{record.get('snapshot') or '无'}）。")
+
+
 def drawn(design, data=None):
+    """File numbers of the frames that are drawn: a PNG in native_frames with something visible on it (a fully transparent
+    frame counts only when the original frame is empty too), not left half-written by an unfinished sheet import."""
     from .common import out_dir
     data = data if data is not None else (patch_data(design) or {})
     out = out_dir(design, data) if data else None
     folder = out / "native_frames" if out else None
     if not folder or not folder.is_dir():
         return set()
-    return {int(p.stem) for p in folder.glob("[0-9][0-9][0-9][0-9].png")}
+    have = set()
+    for p in folder.glob("[0-9][0-9][0-9][0-9].png"):
+        slot = int(p.stem)
+        if _blank(p):
+            ref = _reference_frame(design, data, slot)
+            if not ref.is_file() or not _blank(ref):
+                continue
+        have.add(slot)
+    unfinished = import_in_progress(design)
+    if unfinished:
+        have -= set(unfinished.get("slots") or [])
+    return have
 
 
 def _candidates(design, data):

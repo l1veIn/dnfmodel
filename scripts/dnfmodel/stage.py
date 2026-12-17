@@ -1188,7 +1188,7 @@ def cmd_stage(a):
     s = summary(design, limit=a.batches)
     s["project"] = row["id"]
     from . import history
-    s["interrupted"] = history.pending_text(row["id"])
+    s["interrupted"] = "\n⚠ ".join(x for x in (history.pending_text(row["id"]), plans.interrupted_import_text(design)) if x)
     return emit(s, a.json, as_text(s))
 
 

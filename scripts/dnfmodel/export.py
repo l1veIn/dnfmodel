@@ -27,7 +27,8 @@ def run_kit(design, *args, check=True):
 
 def _frames_state(design, data):
     out = out_dir(design, data)
-    have = sorted(int(p.stem) for p in (out / "native_frames").glob("[0-9][0-9][0-9][0-9].png")) if (out / "native_frames").is_dir() else []
+    from . import plan as plans
+    have = sorted(plans.drawn(design, data))   # an empty frame or one of an unfinished import is not drawn
     missing = [i for i in range(data["frames"]) if i not in set(have)]
     newest = max(((out / "native_frames") / f"{i:04d}.png").stat().st_mtime for i in have) if have else 0
     return out, have, missing, newest
@@ -92,6 +93,9 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     if not data:
         raise UserError("这个工程还没有建立职业工程，无法导出。")
     out, have, missing, newest = _frames_state(design, data)
+    from . import plan as plans
+    if plans.import_in_progress(design):
+        raise UserError(plans.interrupted_import_text(design) + "补完后再导出。")
     if missing:
         raise UserError(f"还有 {len(missing)} 帧没画（工作台帧号 {missing[0] + 1} 起）。补齐后再导出，小样请在工作台查看。")
     notes = []    # for the agent: stdout, --json and manifest.json (commands, paths, what to tell the player)
