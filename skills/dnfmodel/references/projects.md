@@ -12,6 +12,7 @@
 | 我标了几个问题 | `dnfmodel issues <工程>` |
 | 另存一份 / 我想再做一个版本 | `dnfmodel fork <工程> <新ID> --name 新名字` |
 | 回到上一个满意的版本 | `dnfmodel snapshots <工程>`，选出玩家认可时的那份，`dnfmodel restore <工程> <快照名>` |
+| 恢复被中途关掉 | `status` / `stage` 会提示“上次恢复没做完”。下一次 `restore` 会先把它补回原样；也可以单独运行 `dnfmodel restore <工程> --recover` |
 | 导出最新版 | `dnfmodel export <工程>`，见 [export.md](export.md) |
 | 备份 / 换电脑 | `dnfmodel backup <工程>`（完整备份，含快照）→ `.dnfmodel.zip`，另一台 `dnfmodel import <zip>` |
 | 发一份给朋友 / 只要能接着做 | `dnfmodel backup <工程> --light`（精简导出，不含快照），对方 `dnfmodel import <zip>` |

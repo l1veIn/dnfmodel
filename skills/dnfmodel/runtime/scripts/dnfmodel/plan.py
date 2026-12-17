@@ -130,12 +130,59 @@ def save(design, plan):
 
 
 def clips(design):
-    """Action groups of the project: {action name: [frame numbers]} in the order of clips.json."""
+    """Action groups of the project: {action name: [frame numbers]} in the order of clips.json, checked (clip_problems):
+    a reversed or unreadable range is left out, frames outside the project are dropped, a frame already in an earlier
+    clip is not counted twice, a group left with no frame is dropped."""
+    return _checked_clips(design)[0]
+
+
+def clip_problems(design):
+    """What is wrong with clips.json, one sentence each (Chinese, for stage's gaps). Empty when it is fine."""
+    return _checked_clips(design)[1]
+
+
+def _checked_clips(design):
     data = read_json(env.DESIGN / design / "clips.json", {}) or {}
-    groups = {}
-    for clip in data.get("clips", []):
-        groups.setdefault(clip.get("action") or clip["name"], []).extend(range(clip["start"], clip["end"] + 1))
-    return groups
+    try:
+        total = int((patch_data(design) or {}).get("frames") or 0)
+    except (TypeError, ValueError, UserError):
+        total = 0
+    groups, problems, owner, names = {}, [], {}, {}
+    rows = data.get("clips", []) if isinstance(data, dict) else []
+    for k, clip in enumerate(rows if isinstance(rows, list) else []):
+        if not isinstance(clip, dict):
+            problems.append(f"clips.json 第 {k + 1} 段不是动作分段，没用它。")
+            continue
+        name = clip.get("action") or clip.get("name") or f"第 {k + 1} 段"
+        label = clip.get("name") or name
+        try:
+            start, end = int(clip["start"]), int(clip["end"])
+        except (KeyError, TypeError, ValueError):
+            problems.append(f"clips.json 的“{label}”没有写清起止帧（start、end 要是数字），没用这一段。")
+            continue
+        if start > end:
+            problems.append(f"clips.json 的“{label}”起止写反了（start {start} 大于 end {end}），没用这一段。改成 start {end}、end {start}。")
+            continue
+        if label in names:
+            problems.append(f"clips.json 里有两段重名的“{label}”（文件序号 {names[label]} 和 {start}–{end}），合成了一组：确认是不是同一个动作。")
+        names.setdefault(label, f"{start}–{end}")
+        frames = list(range(start, end + 1))
+        outside = [s for s in frames if s < 0 or (total and s >= total)]
+        if outside:
+            problems.append(f"clips.json 的“{label}”超出了工程的帧（文件序号 {start}–{end}，工程只有 0–{total - 1 if total else '?'}），"
+                            f"多出的 {len(outside)} 帧不算在这一组里。")
+        frames = [s for s in frames if s not in outside]
+        twice = [s for s in frames if s in owner and owner[s] != name]
+        if twice:
+            others = "、".join(sorted({owner[s] for s in twice}))
+            problems.append(f"clips.json 的“{label}”和{others}有重复的帧（第 {twice[0] + 1}"
+                            + (f"–{twice[-1] + 1}" if len(twice) > 1 else "") + " 帧），每一帧只能属于一个动作：只算在前面那一组。")
+        frames = [s for s in frames if s not in owner or owner[s] == name]
+        for s in frames:
+            owner[s] = name
+        if frames:
+            groups.setdefault(name, []).extend(s for s in frames if s not in groups.get(name, []))
+    return groups, problems
 
 
 def reference_index(design, data=None):
@@ -147,14 +194,73 @@ def reference_index(design, data=None):
         return []
 
 
+_EMPTY = {}   # {(path, mtime_ns, size): True when no pixel is visible}
+
+
+def _blank(path):
+    """True when the PNG has no visible pixel (fully transparent), or cannot be read. Cached by file time and size."""
+    try:
+        st = path.stat()
+    except OSError:
+        return True
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key not in _EMPTY:
+        try:
+            from PIL import Image
+            with Image.open(path) as im:
+                im = im.convert("RGBA")
+                _EMPTY[key] = im.getchannel("A").getbbox() is None
+        except Exception:  # noqa: BLE001 - unreadable is not drawn
+            _EMPTY[key] = True
+        if len(_EMPTY) > 20000:
+            _EMPTY.clear()
+    return _EMPTY[key]
+
+
+def _reference_frame(design, data, slot):
+    return env.MATERIALS / (data.get("materials") or f"{design}_source") / "reference_composite" / "frames" / f"{slot:04d}.png"
+
+
+def import_in_progress(design):
+    """The record of a sheet import that started writing frames and did not finish (killed, crashed), or None."""
+    path = env.DESIGN / design / "sheet_import.json"
+    try:
+        record = read_json(path, None) if path.is_file() else None
+    except (OSError, ValueError, UserError):
+        record = None
+    return record if isinstance(record, dict) and record.get("state") == "writing" else None
+
+
+def interrupted_import_text(design):
+    record = import_in_progress(design)
+    if not record:
+        return ""
+    frames = [s + 1 for s in record.get("slots") or []]
+    return (f"上次导入动作表（批次 {record.get('batch')}，第 {frames[0] if frames else '?'}–{frames[-1] if frames else '?'} 帧）没做完，"
+            f"这些帧不算画好。重新运行同一条 sheet import 补完（导入前的快照：{record.get('snapshot') or '无'}）。")
+
+
 def drawn(design, data=None):
+    """File numbers of the frames that are drawn: a PNG in native_frames with something visible on it (a fully transparent
+    frame counts only when the original frame is empty too), not left half-written by an unfinished sheet import."""
     from .common import out_dir
     data = data if data is not None else (patch_data(design) or {})
     out = out_dir(design, data) if data else None
     folder = out / "native_frames" if out else None
     if not folder or not folder.is_dir():
         return set()
-    return {int(p.stem) for p in folder.glob("[0-9][0-9][0-9][0-9].png")}
+    have = set()
+    for p in folder.glob("[0-9][0-9][0-9][0-9].png"):
+        slot = int(p.stem)
+        if _blank(p):
+            ref = _reference_frame(design, data, slot)
+            if not ref.is_file() or not _blank(ref):
+                continue
+        have.add(slot)
+    unfinished = import_in_progress(design)
+    if unfinished:
+        have -= set(unfinished.get("slots") or [])
+    return have
 
 
 def _candidates(design, data):
@@ -232,6 +338,9 @@ def pilot(design, data=None):
             approved, note = None, f"之前确认的小样现在缺 {len(missing)}/{len(slots)} 帧（恢复了更早的快照？），要重新画好再请玩家确认"
         elif changed:
             approved, note = None, f"小样第 {'、'.join(str(s + 1) for s in sorted(changed)[:8])} 帧和玩家确认时的画面不同，要请玩家再看一遍"
+        elif any(str(s) not in frames for s in slots):
+            # An approval written by an older tool, without the pixels it was about: nobody can say it is still this drawing.
+            approved, note = None, UNRECORDED_TEXT
     return dict(actions=actions, slots=slots, source=how, recorded=recorded, approved=approved, approved_record=given,
                 approval_note=note)
 
@@ -313,16 +422,41 @@ def unlock(design, actions):
         return plan.get("approved_actions", {})
 
 
+UNRECORDED_TEXT = "玩家确认时没有记下当时的画面（旧版本的记录），现在的画面是不是玩家看过的那一版没法核对，要请玩家再看一眼"
+
+
+def _revived(plan, groups, design, data):
+    """Actions redrawn after the player's approval (reapproval) whose frames are now byte for byte the ones the player
+    approved (a restore or rollback to before the redraw): the approval holds again. {action: the approval record}."""
+    out = {}
+    for name, again in (plan.get("reapproval") or {}).items():
+        previous = (again or {}).get("previous") or {}
+        frames = previous.get("frames") or {}
+        slots = groups.get(name, [])
+        if slots and all(str(s) in frames for s in slots) and all(frame_sha(design, data, s) == frames[str(s)] for s in slots):
+            out[name] = previous
+    return out
+
+
+def approvals(design, data=None):
+    """The player's approvals that count now: the recorded ones plus redrawn ones whose approved pixels are back."""
+    plan = load(design)
+    groups = clips(design)
+    out = dict(plan.get("approved_actions") or {})
+    for name, record in _revived(plan, groups, design, data).items():
+        out.setdefault(name, record)
+    return out
+
+
 def protected_slots(design, data=None):
     """Frame numbers of actions the player approved, as they are now: {slot: action}.
 
     Only a drawing the player saw is protected. A frame that is not there (a restore to an earlier snapshot) or that differs
     from the approved pixels has nothing approved to protect; approval_states() reports those actions for a new look."""
     groups = clips(design)
-    plan = load(design)
     have = drawn(design, data)
     out = {}
-    for name, given in (plan.get("approved_actions") or {}).items():
+    for name, given in approvals(design, data).items():
         frames = given.get("frames")
         for i in groups.get(name, []):
             if i not in have:
@@ -334,18 +468,21 @@ def protected_slots(design, data=None):
 
 
 def approval_states(design, data=None):
-    """{action: current | missing | changed} for every approved action: missing - some approved frames are gone (a restore);
-    changed - the frames differ from what the player approved. The record itself is never dropped."""
+    """{action: current | missing | changed | unrecorded} for every approved action: missing - some approved frames are gone
+    (a restore); changed - the frames differ from what the player approved; unrecorded - the approval (an older tool's)
+    does not say which pixels it was about, so it cannot count as current. The record itself is never dropped."""
     groups = clips(design)
     have = drawn(design, data)
     out = {}
-    for name, given in (load(design).get("approved_actions") or {}).items():
+    for name, given in approvals(design, data).items():
         slots = groups.get(name, [])
         frames = given.get("frames") or {}
         if any(s not in have for s in slots):
             out[name] = "missing"
         elif any(str(s) in frames and frames[str(s)] != frame_sha(design, data, s) for s in slots):
             out[name] = "changed"
+        elif any(str(s) not in frames for s in slots):
+            out[name] = "unrecorded"
         else:
             out[name] = "current"
     return out
@@ -465,6 +602,20 @@ def mark_grips(design, states, source="tool", data=None):
                 continue
             sha = frame_sha(design, data, slot)
             old = review.get(str(slot)) or {}
+            seen = _seen(old)
+            kept = (old if old.get("frame_sha") == sha else seen.get(sha)) if source != "agent" else None
+            if kept and kept.get("state") in (None, "unverified"):
+                kept = None
+            # A tool re-marking a frame (sheet import of the same picture, a restore): what was already looked at on
+            # exactly these pixels stays looked at, hand by hand.
+            if kept and state == "unverified":
+                review[str(slot)] = dict({k: v for k, v in kept.items() if k not in ("previous", "seen")}, frame_sha=sha,
+                                         seen=seen, kept_by=source, t_kept=now())
+                continue
+            if kept and isinstance(state, (list, tuple)):
+                had = kept.get("hands") or [kept.get("state")] * len(state)
+                state = [had[k] if s in (None, "unverified") and k < len(had) and had[k] not in (None, "unverified") else s
+                         for k, s in enumerate(state)]
             if isinstance(state, (list, tuple)):
                 before = old.get("hands") or [old.get("state")] * len(state) if old.get("frame_sha") == sha else [None] * len(state)
                 hands = [s or (before[k] if k < len(before) else None) or "unverified" for k, s in enumerate(state)]
@@ -472,10 +623,27 @@ def mark_grips(design, states, source="tool", data=None):
                 hands = None
             entry = dict(state=_overall(hands) if hands else state, hands=hands, note=note, source=source, t=now(), frame_sha=sha)
             if old and old.get("frame_sha") != sha:
-                entry["previous"] = {k: v for k, v in old.items() if k != "previous"}
+                entry["previous"] = {k: v for k, v in old.items() if k not in ("previous", "seen")}
+            entry["seen"] = seen
             review[str(slot)] = entry
         save(design, plan)
         return review
+
+
+SEEN_KEEP = 8
+
+
+def _seen(old):
+    """{frame_sha: review} of earlier looks at this frame, the record being replaced included (newest last, at most
+    SEEN_KEEP): a frame put back to pixels somebody already checked (restore, rollback) is checked again."""
+    seen = dict(old.get("seen") or {})
+    prev = old.get("previous")
+    if prev and prev.get("frame_sha") and prev.get("state") not in (None, "unverified"):
+        seen.setdefault(prev["frame_sha"], {k: v for k, v in prev.items() if k not in ("previous", "seen")})
+    if old.get("frame_sha") and old.get("state") not in (None, "unverified"):
+        seen.pop(old["frame_sha"], None)
+        seen[old["frame_sha"]] = {k: v for k, v in old.items() if k not in ("previous", "seen")}
+    return dict(list(seen.items())[-SEEN_KEEP:])
 
 
 def _overall(hands):
@@ -494,7 +662,12 @@ def grip_state(design, data=None, slot=0, review=None):
     entry = review.get(str(slot))
     if not entry:
         return None
-    stale = bool(entry.get("frame_sha")) and entry["frame_sha"] != frame_sha(design, data, slot)
+    current = frame_sha(design, data, slot)
+    stale = bool(entry.get("frame_sha")) and entry["frame_sha"] != current
+    if stale:
+        earlier = _seen(entry).get(current)
+        if earlier:  # these exact pixels were looked at before (put back by a restore or a rollback)
+            entry, stale = dict(earlier, recalled=True), False
     hands = entry.get("hands")
     # Read the overall state from the hands, so records written when a hidden hand still counted as "looked" read right.
     state = "unverified" if stale else (_overall(hands) if hands else entry.get("state"))
@@ -565,6 +738,27 @@ def needs_reapproval(design, actions):
 def awaiting_reapproval(design, data=None):
     """Approved actions the player has to look at again: redrawn on request, or changed since the approval (a restore, a
     repair outside sheet import). Actions whose approved frames are simply gone are not here: they are drawn again first."""
-    names = list((load(design).get("reapproval") or {}).keys())
-    names += [n for n, state in approval_states(design, data).items() if state == "changed" and n not in names]
+    names = reapproval_pending(design, data)
+    names += [n for n, state in approval_states(design, data).items() if state in ("changed", "unrecorded") and n not in names]
     return names
+
+
+def revive_approvals(design, data=None):
+    """After a restore or an undo: approvals of redrawn actions whose approved pixels are back become approvals again
+    (protected from overwriting, changes after this show as changed). Returns the action names."""
+    with locked(path_of(design)):
+        plan = load(design)
+        back = _revived(plan, clips(design), design, data)
+        for name, record in back.items():
+            plan.setdefault("approved_actions", {})[name] = dict(record, revived=now())
+            plan["reapproval"].pop(name, None)
+        if back:
+            save(design, plan)
+    return sorted(back)
+
+
+def reapproval_pending(design, data=None):
+    """Actions redrawn on request that the player has not looked at again (a redraw taken back by a restore is not)."""
+    plan = load(design)
+    revived = _revived(plan, clips(design), design, data)
+    return [n for n in (plan.get("reapproval") or {}) if n not in revived]

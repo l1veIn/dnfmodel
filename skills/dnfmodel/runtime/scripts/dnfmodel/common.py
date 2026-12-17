@@ -119,14 +119,32 @@ def design_dir(design):
 
 def patch_data(design):
     path = design_dir(design) / "patch.json"
-    return read_json(path) if path.exists() else None
+    if not path.exists():
+        return None
+    data = read_json(path)
+    if not isinstance(data, dict):
+        raise UserError(f"{env.rel(path)} 不是工程设置（应该是一个 JSON 对象）。从快照恢复这个文件，或用 dnfmodel new 重新建。")
+    if "frames" in data and not isinstance(data["frames"], int):
+        try:
+            data["frames"] = int(str(data["frames"]).strip())   # "20" written by hand: the number it says
+        except ValueError:
+            raise UserError(f"{env.rel(path)} 里的 frames 要写帧数（数字），现在是 {data['frames']!r}。") from None
+    return data
 
 
 def out_dir(design, data=None):
     data = data if data is not None else patch_data(design)
     if not data:
         return None
-    return env.OUTPUT / data.get("out", f"{design}_v{data.get('version', 1)}")
+    if data.get("out"):
+        return env.OUTPUT / data["out"]
+    # No "out": `new` and `fork` name the folder <id>_v01; older tools <id>_v1. Use the one that exists.
+    try:
+        version = int(data.get("version", 1))
+    except (TypeError, ValueError):
+        version = 1
+    names = [f"{design}_v{version:02d}", f"{design}_v{version}"]
+    return next((env.OUTPUT / n for n in names if (env.OUTPUT / n).is_dir()), env.OUTPUT / names[0])
 
 
 def last_activity(row):
@@ -140,7 +158,10 @@ def last_activity(row):
                 newest = max(newest, path.stat().st_mtime)
             except OSError:
                 pass
-        out = out_dir(design)
+        try:
+            out = out_dir(design)
+        except UserError:  # a broken patch.json: the project still sorts, by its files' times
+            out = None
         if out is not None:
             frames = out / "native_frames"
             try:

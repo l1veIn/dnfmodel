@@ -81,11 +81,20 @@ def default_workspace():
     return Path.home() / "DNFModel"
 
 
+def _expand(value):
+    """%USERPROFILE%\\x or ~/x as written in a setting; but a folder that exists as written (one whose name has "%PATH%" in it)
+    is that folder, never another place the variables point to."""
+    literal = Path(value)
+    if "%" in value and literal.exists():
+        return literal
+    return Path(os.path.expandvars(value)).expanduser()
+
+
 def resolve_workspace():
     """Returns (path, source). source is env, dev, config or default."""
     value = os.environ.get("DNFMODEL_HOME")
     if value and value.strip():
-        return Path(os.path.expandvars(value.strip().strip('"'))).expanduser(), "env"
+        return _expand(value.strip().strip('"')), "env"
     if is_dev_checkout():
         return TOOL, "dev"
     saved = read_config().get("workspace")

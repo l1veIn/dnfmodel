@@ -27,7 +27,8 @@ def run_kit(design, *args, check=True):
 
 def _frames_state(design, data):
     out = out_dir(design, data)
-    have = sorted(int(p.stem) for p in (out / "native_frames").glob("[0-9][0-9][0-9][0-9].png")) if (out / "native_frames").is_dir() else []
+    from . import plan as plans
+    have = sorted(plans.drawn(design, data))   # an empty frame or one of an unfinished import is not drawn
     missing = [i for i in range(data["frames"]) if i not in set(have)]
     newest = max(((out / "native_frames") / f"{i:04d}.png").stat().st_mtime for i in have) if have else 0
     return out, have, missing, newest
@@ -63,13 +64,40 @@ def grip_report_stale(design, data, report_path=None):
     return stale
 
 
+BAD_LABEL_CHARS = '\\/:*?"<>|'
+
+
+def check_label(label):
+    """The export folder's name part: refused (with the reason) when it would leave the exports folder or Windows cannot
+    use it as a folder name. Returns the label to use ('' for none)."""
+    label = (label or "").strip()
+    if not label:
+        return ""
+    bad = sorted({c for c in label if c in BAD_LABEL_CHARS or ord(c) < 32})
+    if ".." in label or label.startswith(".") or "/" in bad or "\\" in bad:
+        raise UserError(f"--label “{label}”不能含路径（/、\\、..）：它只是导出文件夹名字的一部分，导出一定放在 exports/<工程>/ 里。"
+                        "换一个名字，例如 --label 第二版。")
+    if bad:
+        raise UserError(f"--label “{label}”里有 Windows 文件夹名不能用的字符：{' '.join(repr(c)[1:-1] for c in bad)}。"
+                        "去掉这些字符再导出，例如 --label 第二版_改手。")
+    if label.endswith((" ", ".")):
+        raise UserError(f"--label “{label}”不能以空格或句点结尾（Windows 文件夹名会出错）。")
+    return label[:40]
+
+
 def export(pid, label="", skip_grip=False, skip_build=False):
+    label = check_label(label)
     row = project(pid)
     design = row.get("current") or row["designs"][0]
     data = patch_data(design)
     if not data:
         raise UserError("这个工程还没有建立职业工程，无法导出。")
+    if not isinstance(data.get("frames"), int) or data["frames"] <= 0:
+        raise UserError(f"design/{design}/patch.json 里没有写帧数（frames），不知道一共要画多少帧，无法导出。按职业补上 frames 再导出。")
     out, have, missing, newest = _frames_state(design, data)
+    from . import plan as plans
+    if plans.import_in_progress(design):
+        raise UserError(plans.interrupted_import_text(design) + "补完后再导出。")
     if missing:
         raise UserError(f"还有 {len(missing)} 帧没画（工作台帧号 {missing[0] + 1} 起）。补齐后再导出，小样请在工作台查看。")
     notes = []    # for the agent: stdout, --json and manifest.json (commands, paths, what to tell the player)
@@ -79,9 +107,13 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         run_kit(design, "grip-check", "--weapon=all")
     report = read_json(grip, {}) if grip.exists() else {}
     still = grip_report_stale(design, data, grip) if grip.exists() else []
-    if still and not skip_grip:
-        notes.append(f"握点检查报告和现在的第 {still[:12]} 帧对不上（检查后画面又变了），这部分结果不算数，导出后请重跑握点检查。")
+    if still:
+        notes.append(f"握点检查报告和现在的第 {still[:12]} 帧对不上（检查后画面又变了{'，--skip-grip 没有重跑' if skip_grip else ''}），"
+                     "这部分结果不算数，导出后请重跑握点检查。")
         player.append(f"第 {_frames(still)} 帧在最后一次检查之后又改过，拿武器的样子还没重新检查。")
+    elif skip_grip and not grip.exists():
+        notes.append("--skip-grip：没有握点检查报告，这次导出没有检查拿武器的样子。")
+        player.append("这次没有检查拿武器的样子。")
     if report.get("flagged"):
         notes.append(f"握点检查有 {len(report['flagged'])} 帧待看（工作台帧号 {report['flagged'][:12]}）。导出不阻止，但请先确认是遮挡而不是脱手。")
         player.append(f"第 {_frames(report['flagged'])} 帧拿武器的手可能没对上（也可能只是被挡住），进游戏前带上武器看一眼。")
@@ -111,8 +143,12 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         if msum["open"]:
             notes.append(f"动作检查有 {msum['open']} 条没看过的发现（其中问题 {msum['problems']} 条），在 {msum['report']}。导出不阻止，先看证据图。")
             player.append(f"程序自查动作时还有 {msum['open']} 处没逐条看完，可能有小瑕疵。")
-    except Exception as exc:  # noqa: BLE001 - the motion review must never stop an export
+    except Exception as exc:  # noqa: BLE001 - the motion review must never stop an export, but it is never silent
         msum = dict(error=f"{type(exc).__name__}: {exc}")
+        notes.append(f"动作检查没跑成（{msum['error']}），这次导出没有动作检查结果，不算通过。先修好再运行 dnfmodel motion {row['id']}。")
+        player.append("这次没有做动作自查（程序出错了），动作可能有没发现的问题。")
+    if msum.get("no_data"):
+        notes.append(f"动作检查有 {len(msum['no_data'])} 组缺数据（{'、'.join(msum['no_data'][:8])}），程序没量，不算通过：看 {msum.get('report')}。")
     unchecked = plans.unverified_grips(design, data)
     if unchecked:
         notes.append(f"有 {len(unchecked)} 帧的握持没人核对过（工作台帧号 {[s + 1 for s in unchecked[:12]]}）。")
@@ -129,16 +165,46 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     npk = out / f"{data['npk_stem']}_v{int(data['version']):02d}.NPK"
     from . import stage as stages
     digest = stages.frames_digest(design, data)
+    built_from = out / "npk_frames.json"   # which frames the package in output was packed from (written after each build)
     if not skip_build:
         last = (read_jsonl(env.DESIGN / design / "exports.jsonl") or [{}])[-1]
         if npk.exists() and last.get("frames_digest") != digest:
             notes.append(f"上次导出后画面有变化，已重新打包 {npk.name}。")
             player.append("上次导出后画面有改动，这次是重新打包的。")
+        built_from.unlink(missing_ok=True)
         run_kit(design, "build")
     if not npk.exists():
         raise UserError(f"没有找到打包结果 {npk.name}。")
-    validation = read_json(out / "validation.json", {})
-    target = env.EXPORTS / row["id"] / f"{stamp()}_{(label or 'v%02d' % int(data['version']))[:40]}"
+    validation = read_json(out / "validation.json", {}) or {}
+    npk_sha = sha256(npk)
+    if validation.get("sha256") != npk_sha:
+        # A build killed while writing (or an older tool writing in place) leaves a package its validation.json does not
+        # describe: never ship it as "checked".
+        raise UserError(f"{npk.name} 和打包时的校验记录（validation.json）对不上"
+                        + ("（没有校验记录）" if not validation else "（文件被改过或打包中途被打断）")
+                        + "，不能导出。去掉 --skip-build 重新打包后再导出。")
+    if skip_build:
+        record = read_json(built_from, {}) or {}
+        packed = record.get("frames_digest") if record.get("sha256") == npk_sha else None
+        if packed is None:
+            notes.append(f"--skip-build：不知道 {npk.name} 是哪一版画面打的包，导出记录不算“已导出最新版本”。要确定就去掉 --skip-build。")
+            player.append("这次没有重新打包，包里可能不是最新的画面。")
+        elif packed != digest:
+            notes.append(f"--skip-build：{npk.name} 是画面改动之前打的包，导出的是旧画面。去掉 --skip-build 重新导出才是现在的样子。")
+            player.append("这次导出的是改动之前的画面，不是最新的样子。")
+        digest = packed
+    else:
+        write_json(built_from, dict(sha256=npk_sha, frames_digest=digest, t=now()))
+    home = env.EXPORTS / row["id"]
+    target = home / f"{stamp()}_{(label or 'v%02d' % int(data['version']))[:40]}"
+    if target.resolve().parent != home.resolve():  # belt and braces after check_label
+        raise UserError(f"导出位置不在 {env.rel(home)} 里，已停止。")
+    # Written in a hidden folder and renamed at the end: an export killed halfway leaves no folder that looks finished
+    # (the player opens the newest one). Leftovers of earlier killed exports are removed.
+    home.mkdir(parents=True, exist_ok=True)
+    for old in home.glob(".*.partial"):
+        shutil.rmtree(old, ignore_errors=True)
+    final, target = target, home / f".{target.name}.partial"
     target.mkdir(parents=True)
     files = []
     for path in (npk, out / "validation.json", out / "安装说明.txt", out / "preview" / "hero_compare.gif", out / "preview" / "index.html"):
@@ -184,6 +250,8 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         + "\n".join(player) + ("\n" if player else "")
         + ("注意：本版包含测试用的模拟素材，不要分享。\n" if mock else "")
         + "离线校验通过，游戏内效果请自己确认。\n", "utf-8", newline="\r\n")
+    os.replace(target, final)
+    target = final
     append_jsonl(env.DESIGN / design / "exports.jsonl", dict(op="export", folder=env.rel(target), npk=npk.name, sha256=sha256(npk), label=label,
                                                             frames_digest=digest))
     return dict(folder=str(target), files=files, notes=notes, player_notes=player, npk=npk.name, contains_mock=mock)

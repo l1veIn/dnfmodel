@@ -277,19 +277,23 @@ def validate(event, units, by="user"):
 # ---------------------------------------------------------------- command line
 
 
+WHO = {"user": "玩家", "codex": "Agent", "agent": "Agent", "tool": "工具"}
+OP_TEXT = {'open': '提出', 'fixed': '已修', 'reopen': '退回', 'need_info': '要补充说明', 'note': '备注', 'verify': '复核通过', 'withdraw': '撤回', 'pass': '通过', 'clear': '清除'}
+
+
 def cmd_list(ident, show_all=False):
     state = replay(ident)
     rows = [i for i in state["issues"] if show_all or i["status"] in ("open", "fixed", "need_info")]
     if not rows:
-        print("no open issues" if not show_all else "no issues")
+        print("没有待处理的问题。" if not show_all else "还没有问题单。")
     for i in rows:
         # Character frames are sprite slots, shown as the user counts them; other assets number frames inside one IMG.
         label = (lambda f: f"{f}(第{f + 1}帧)") if i["asset"] == "character" else (lambda f: f"#{f}")
         frames = ", ".join(label(f) for f in i["frames"])
-        marks = "; ".join(f"{label(m['frame'])} at ({m['x']},{m['y']}) r{m.get('r', 0)}" for m in i["marks"])
+        marks = "；".join(f"{label(m['frame'])} 坐标 ({m['x']},{m['y']}) 半径 {m.get('r', 0)}" for m in i["marks"])
         reopened = sum(1 for h in i["history"] if h["op"] == "reopen")
         print(f"#{i['issue']} [{STATUS_TEXT[i['status']]}{'，退回 ' + str(reopened) + ' 次' if reopened else ''}] {i['asset']}/{i['unit']}"
-              + (f"  frames {frames}" if frames else "") + (f"  marks {marks}" if marks else ""))
+              + (f"  帧 {frames}" if frames else "") + (f"  标记 {marks}" if marks else ""))
         scene = context_text(i)
         if scene:
             print(f"    现场：{scene}")
@@ -297,12 +301,12 @@ def cmd_list(ident, show_all=False):
             print(f"    复现：{repro(ident, i)}")
         for h in i["history"]:
             if h.get("note"):
-                print(f"    {h['t']} {h['by']} {h['op']}: {h['note']}")
+                print(f"    {h['t']} {WHO.get(h['by'], h['by'])} {OP_TEXT.get(h['op'], h['op'])}：{h['note']}")
     # A historical pass is no longer effective when the unit has an open or
     # fixed-but-unverified issue. Match the review board's status precedence.
     verdicts = {k: v for k, v in state["units"].items()
                 if unit_summary(state, *k.split("/", 1))["status"] == "pass"}
-    print(f"{len(verdicts)} units passed")
+    print(f"玩家看过并通过的动作：{len(verdicts)} 个。")
     try:  # the player's workbench buttons that no agent has read yet (player.py may be missing in an old runtime)
         import player
         waiting = player.pending(ident)
@@ -328,22 +332,42 @@ def _unit_version(ident, asset, unit):
         return None
 
 
-def cmd_fixed(ident, number, note):
+def fix_refusal(item, note):
+    """Why an issue must not be marked fixed now (a sentence for the agent), or "" when it may: only an issue that waits
+    for a fix (open, or waiting for the player's explanation) can be, and the note says what was done."""
+    n = item["issue"]
+    if item["status"] == "verified":
+        return f"#{n} 玩家已经复核通过，不用再标已修。玩家在工作台退回（或 dnfmodel issue-reopen）后才能再修。"
+    if item["status"] == "withdrawn":
+        return f"#{n} 玩家已经撤回，不用修。玩家重新提出（dnfmodel issue-reopen）后才能再修。"
+    if item["status"] == "fixed":
+        return f"#{n} 已经标为已修，正等玩家复核。要补充说明用 issue-note。"
+    if not (note or "").strip():
+        return "要写一句改了什么，例如 \"第 10 帧手重画，拳头包住刀柄\"，玩家复核时会看到。"
+    return ""
+
+
+def cmd_fixed(ident, number, note, by="agent"):
     state = replay(ident)
     item = next((i for i in state["issues"] if i["issue"] == number), None)
     if item is None:
-        raise SystemExit(f"no issue #{number}")
-    event = dict(op="fixed", by="codex", issue=number, note=note)
+        raise SystemExit(f"没有 #{number} 号问题。")
+    why = fix_refusal(item, note)
+    if why:
+        raise SystemExit(why)
+    event = dict(op="fixed", by=by, issue=number, note=note.strip())
     version = _unit_version(ident, item["asset"], item["unit"])
     if version is not None:
         event["frames_version"] = version
     print(append(ident, event))
 
 
-def cmd_note(ident, number, note):
+def cmd_note(ident, number, note, by="agent"):
     if not any(i["issue"] == number for i in replay(ident)["issues"]):
-        raise SystemExit(f"no issue #{number}")
-    print(append(ident, dict(op="note", by="codex", issue=number, note=note)))
+        raise SystemExit(f"没有 #{number} 号问题。")
+    if not (note or "").strip():
+        raise SystemExit("备注不能是空的。")
+    print(append(ident, dict(op="note", by=by, issue=number, note=note.strip())))
 
 
 def import_review(ident):

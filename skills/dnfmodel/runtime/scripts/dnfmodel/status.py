@@ -114,9 +114,9 @@ def project_status(row):
     except Exception:  # noqa: BLE001 - legacy projects have no brief: treat the core modules as wanted
         brief, pending = None, []
         enabled = ["base_design", "pilot", "full_motion", "weapon_fit", "npk_export", "showcase"]
-    have = _frames(out)
-    total = data.get("frames")
     from . import plan as plans
+    have = plans.drawn(design, data) if data else _frames(out)   # empty and half-imported frames are not drawn
+    total = data.get("frames")
     pilot_info = plans.pilot(design, data) if data else dict(actions=[], slots=[], source="", recorded=False, approved=None)
     pilot = pilot_info["slots"]
     # Who decided what follows the pilot: only the player's own words count as consent; a recommended default is a plan to
@@ -208,7 +208,11 @@ def project_status(row):
     for path in [*(env.DESIGN / design).glob("front.*"), *(env.DESIGN / design / "refs").glob("*")]:
         if env.rel(path) not in references:
             references.append(env.rel(path))
+    from . import history
+    interrupted = "\n".join(x for x in (history.pending_text(row["id"]),
+                                         plans.interrupted_import_text(design) if design else "") if x)
     return dict(id=row["id"], name=row.get("name"), character=row.get("character"), cls=row.get("class"), design=design,
+                interrupted=interrupted,
                 stage={"interview": "访谈中"}.get(row.get("stage"), row.get("stage")) or ("制作中" if data else "访谈中" if brief else "仅登记"),
                 frames=dict(done=len(have), total=total, pilot=len(pilot), pilot_drawn=pilot_view["drawn"], actions_complete=len(complete),
                             actions_total=len(plans.clips(design)) if data else 0),
@@ -357,6 +361,8 @@ def _motion(design, data, complete):
 
 def as_text(s):
     lines = [f"{s['name']}（{s['id']}）  {s['stage']}"]
+    if s.get("interrupted"):
+        lines.append("⚠ " + s["interrupted"].replace("\n", "\n⚠ "))
     f = s["frames"]
     if f["total"]:
         p = s.get("pilot") or {}

@@ -1087,9 +1087,6 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     from . import history
     snap = history.snapshot(row["id"], f"导入前_{batch}", quiet=True)
     redrawn = sorted({protected[s] for s in slots if s in protected})
-    if redrawn:  # the approval was for the old drawing: the player has to look again
-        plans.needs_reapproval(design, redrawn)
-        result["reapproval_needed"] = redrawn
     native = out_dir(design, data) / "native_frames"
     native.mkdir(parents=True, exist_ok=True)
     kept = target / "sources"
@@ -1102,8 +1099,18 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     if source_copy is None:
         source_copy = kept / f"{stamp()}_{image.name}"
         shutil.copy2(image, source_copy)
+    # Journal: until the end of this import its frames do not count as drawn (plan.drawn), and status / stage say to run
+    # the same import again. Each frame is written whole (temporary file, then replace).
+    journal = env.DESIGN / design / "sheet_import.json"
+    write_json(journal, dict(state="writing", batch=batch, slots=[s for s, _ in frames], image=str(image),
+                             snapshot=snap["name"], t=now()))
     for slot, world in frames:
-        world.save(native / f"{slot:04d}.png")
+        tmp = native / f".{slot:04d}.png.tmp"
+        world.save(tmp, format="PNG")
+        os.replace(tmp, native / f"{slot:04d}.png")
+    if redrawn:  # the approval was for the old drawing: the player has to look again (now that it is replaced)
+        plans.needs_reapproval(design, redrawn)
+        result["reapproval_needed"] = redrawn
     for f in report:  # the written pixels, as plan.frame_sha names them: a later change of the frame is visible
         f["sha"] = plans.frame_sha(design, data, f["slot"])
     result.update(snapshot_before=snap["name"], source_copy=env.rel(source_copy), source_sha256=digest)
@@ -1122,6 +1129,7 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         how = (f"握点 {'、'.join(map(str, f['hands_anchored']))} 按拳头位置对齐" if f["hands_anchored"] else f"没给拳头位置（{f['align']}）")
         states[f["slot"]] = (hands, f"导入时{how}（批次 {batch}）")
     plans.mark_grips(design, states, data=data)
+    write_json(journal, dict(state="done", batch=batch, slots=[s for s, _ in frames], snapshot=snap["name"], t=now()))
     result["grip_unverified"] = [f["frame"] for f in report if f["grips"] and len(f["hands_anchored"]) < len(f["grips"])]
     result["grip_unverified_hands"] = {f["frame"]: [k + 1 for k in range(len(f["grips"])) if k + 1 not in f["hands_anchored"]]
                                        for f in report if f["grips"] and len(f["hands_anchored"]) < len(f["grips"])}
@@ -1201,10 +1209,17 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
         raise UserError(f"第 {'、'.join(str(s + 1) for s in two[:12])} 帧有两个握点，两只手要分别看：加 --hand 1、--hand 2，"
                         "或两只都看过再用 --hand both，并在 --note 里写两只手各自看到了什么。")
     word = "hidden" if hidden else "looked"
-    states = {}
+    states, skipped, from_report = {}, [], []
     for s in slots:
         grips = _grips(data, s)[0]
         if not grips:
+            # No target in patch.json, but the grip report (the same data stage asks about) measured one: that is what
+            # the agent looked at on the armed comparison.
+            grips = _report_points(design, data, s)
+            if grips:
+                from_report.append(s)
+        if not grips:
+            skipped.append(s)
             continue
         if hand in (None, "both", "all"):
             states[s] = ([word] * len(grips), note.strip())
@@ -1213,6 +1228,9 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
             if k >= len(grips):
                 raise UserError(f"第 {s + 1} 帧只有 {len(grips)} 个握点。")
             states[s] = ([(word if j == k else None) for j in range(len(grips))], note.strip())
+    if not states:
+        raise UserError(f"第 {'、'.join(str(s + 1) for s in skipped[:12])} 帧没有握点（patch.json 没有，握点检查报告里也没有），没有记录任何确认。"
+                        "先运行 dnfmodel patch <工程> grip-check 或 sheet targets --detect，再确认。")
     plans.mark_grips(design, states, source=source, data=data)
     review = plans.grip_review(design)
     hidden_hands = {}
@@ -1221,7 +1239,40 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
         if "hidden" in hands:
             hidden_hands[str(s + 1)] = [k + 1 for k, h in enumerate(hands) if h == "hidden"]
     return dict(project=row["id"], confirmed=[s + 1 for s in states], hand=hand or "all", state=word, hidden_hands=hidden_hands,
-                unverified=[s + 1 for s in plans.unverified_grips(design, data)])
+                skipped=[s + 1 for s in skipped], from_report=[s + 1 for s in from_report],
+                unverified=[s + 1 for s in plans.unverified_grips(design, data)], still_to_look=_still_to_look(design, data))
+
+
+def _report_points(design, data, slot):
+    """Grip points the grip-check reports measured for this frame (the newest report that has the frame)."""
+    out = out_dir(design, data)
+    reports = sorted((out / "qa" / "grip").glob("*/report.json"), key=lambda p: p.stat().st_mtime, reverse=True) if out else []
+    for path in reports:
+        for r in (read_json(path, {}) or {}).get("rows", []):
+            if r.get("slot") == slot and r.get("points"):
+                return [list(map(int, p[:2])) for p in r["points"]]
+    return []
+
+
+def _still_to_look(design, data):
+    """Player frame numbers stage still lists as 'nobody looked at the hold' (the same data stage uses)."""
+    try:
+        from . import stage
+        s = stage.summary(design)
+    except Exception:  # noqa: BLE001 - only a hint for the message
+        return None
+    left = set()
+    for g in s.get("groups", []):
+        for f in (g.get("agent") or {}).get("grip_todo", []) or []:
+            left.add(f)
+    return sorted(left)
+
+
+def unreadable_text(slots):
+    """For frames whose file is there but is no drawing (cut, empty, fully transparent, or left by an unfinished import)."""
+    files = "、".join(f"{s:04d}.png（第 {s + 1} 帧）" for s in slots[:8]) + (" 等" if len(slots) > 8 else "")
+    return (f"{files} 文件在，但读不出画面（文件不完整、是空的、全透明，或上次导入没做完），不算画好、没有检查。"
+            "用 dnfmodel snapshots 找到画好时的快照、restore --frames-only 恢复，或重画这一帧。")
 
 
 def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
@@ -1229,11 +1280,15 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
     row, design, data = _design(pid)
     review = {} if frames_dir else plans.grip_review(design)
     native = Path(frames_dir) if frames_dir else out_dir(design, data) / "native_frames"
-    have = sorted(int(p.stem) for p in native.glob("[0-9][0-9][0-9][0-9].png")) if native.is_dir() else []
-    slots = [s for s in (slots or have) if s in have]
-    missing = [s for s in (slots or []) if s not in have]
+    files = sorted(int(p.stem) for p in native.glob("[0-9][0-9][0-9][0-9].png")) if native.is_dir() else []
+    # Drawn frames only: a cut, empty or fully transparent file (or one of an unfinished import) is not a drawing.
+    have = files if frames_dir else sorted(plans.drawn(design, data))
+    wanted = list(slots) if slots else files
+    unreadable = [s for s in wanted if s in files and s not in have]
+    missing = [s for s in wanted if s not in files]
+    slots = [s for s in wanted if s in have]
     if not slots:
-        raise UserError("还没有画好的帧可以检查。")
+        raise UserError("还没有画好的帧可以检查。" + (unreadable_text(unreadable) if unreadable else ""))
     armed, why = _armed(design)
     rows, cells = [], []
     groups = {s: name for name, frames in plans.clips(design).items() for s in frames}
@@ -1288,7 +1343,8 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
                 r["flags"].append(f"身高比本批中位数{'高' if r['height_vs_original'] > mid else '矮'} {abs(round((r['height_vs_original'] / mid - 1) * 100))}%")
     board = _check_board(design, data, cells, armed, batch, board_name)
     return dict(project=row["id"], batch=batch, board=env.rel(board), weapon=None if armed is None else "default",
-                weapon_note=why, frames=rows, missing=missing, flagged=[r["frame"] for r in rows if r["flags"]],
+                weapon_note=why, frames=rows, missing=missing, unreadable=[s + 1 for s in unreadable],
+                unreadable_note=unreadable_text(unreadable) if unreadable else "", flagged=[r["frame"] for r in rows if r["flags"]],
                 grip_unverified=[r["frame"] for r in rows if r.get("grip_review") == "unverified"],
                 grip_hidden={str(r["frame"]): r["grip_hidden_hands"] for r in rows if r.get("grip_hidden_hands")},
                 no_target=[r["frame"] for r in rows if r.get("grip_target") == "没有登记握点"],

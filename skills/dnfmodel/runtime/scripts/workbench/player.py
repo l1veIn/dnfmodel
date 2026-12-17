@@ -253,10 +253,15 @@ class UnknownDecision(ValueError):
 
 
 def ack(ident, number, note="", by="agent"):
-    known = [d["id"] for d in decisions(ident)]
+    rows = decisions(ident)
+    known = [d["id"] for d in rows]
     if number not in known:
         raise UnknownDecision(f"没有工作台决定 #{number}。" + (f"现有：{'、'.join(f'#{n}' for n in known[-10:])}。" if known else
                                                                  "工作台里还没有玩家的决定。"))
+    done = next(d for d in rows if d["id"] == number)
+    if done["status"] == "read":
+        raise UnknownDecision(f"工作台决定 #{number} 已经记过处理（{done['ack'].get('t')}：{done['ack'].get('note')}），没有再记。"
+                              "要补充说明请写在问题单或快照说明里。")
     return _append(ident, dict(op="ack", id=number, by=by, note=note))
 
 

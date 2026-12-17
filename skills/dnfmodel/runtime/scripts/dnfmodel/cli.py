@@ -313,6 +313,17 @@ def cmd_resume(a):
         rows = sorted(projects(), key=last_activity, reverse=True)
         if not rows:
             raise UserError("工作区里还没有工程。")
+        # A project whose files cannot be read is not picked silently: it is named, and the next one is resumed.
+        broken = []
+        for r in list(rows):
+            try:
+                status.project_status(r)
+                break
+            except UserError as exc:
+                broken.append(dict(id=r["id"], name=r.get("name"), stage="无法读取", why=str(exc)))
+                rows.remove(r)
+        if not rows:
+            raise UserError("工作区里的工程都无法读取：" + "；".join(f"{b['id']}：{b['why']}" for b in broken))
         twins = _same_name(rows[0], rows)
         picked = dict(by="最近修改", ambiguous=bool(twins), candidates=[])
         for r in [rows[0]] + twins:
@@ -324,6 +335,7 @@ def cmd_resume(a):
             picked["candidates"].append(dict(id=r["id"], name=r.get("name"), character=r.get("character"), cls=r.get("class"),
                                              frames_done=fr.get("done"), frames_total=fr.get("total"), stage=st.get("stage"),
                                              last_activity=last_activity(r)))
+        picked["unreadable"] = broken
         row = rows[0]
     else:
         row = resolve_project(a.project)
@@ -347,6 +359,9 @@ def cmd_resume(a):
     if s["last_export"] and s["last_export"].get("folder") and not (env.WORK / s["last_export"]["folder"]).exists():
         s["last_export"] = dict(s["last_export"], missing_here=True)
     lines = [status.as_text(s)] + _decision_text(s["decisions"])
+    for b in (picked or {}).get("unreadable") or []:
+        lines.insert(0, f"注意：最近修改的工程 {b['id']} 无法读取（{b['why']}），没有选它，接着做的是 {row['id']}。"
+                        f"先看坏的文件（可以用 dnfmodel snapshots {b['id']} 找快照再 restore）。")
     if picked and picked["ambiguous"]:
         def cand(c):
             done = f"{c['frames_done']}/{c['frames_total']} 帧" if c.get("frames_total") else "还没建工程"
@@ -389,7 +404,7 @@ def cmd_pilot(a):
         r = plan.unlock(design, a.clip or ())
         return emit(r, a.json, "仍冻结：" + ("、".join(r) or "无"))
     info = plan.pilot(design)
-    info["approved_actions"] = plan.load(design).get("approved_actions", {})
+    info["approved_actions"] = plan.approvals(design)
     info["complete_actions"] = plan.groups_complete(design)
     emit(info, a.json, f"小样：{'、'.join(info['actions'])}（{len(info['slots'])} 帧，{'已记录' if info['recorded'] else info['source']}）"
                        f"{'，玩家已确认' if info['approved'] else ''}。已冻结：{'、'.join(info['approved_actions']) or '无'}。")
@@ -397,7 +412,27 @@ def cmd_pilot(a):
 
 def cmd_sheet(a):
     from . import sheet
-    slots = [x for part in (a.slots or []) for x in _slots(part)]
+    try:
+        slots = [x for part in (a.slots or []) for x in _slots(part)]
+        # --frames: the player's / stage's frame numbers (from 1); the same frames as --slots one lower.
+        slots += [x - 1 for part in (getattr(a, "frames", None) or []) for x in _slots(part)]
+    except ValueError as exc:
+        raise UserError(str(exc)) from None
+    if any(s < 0 for s in slots):
+        raise UserError("--slots 是文件序号，从 0 开始；--frames 是工作台帧号，从 1 开始。不能是负数。")
+    if a.action == "check" and a.clip and slots:
+        from .plan import clips as clip_groups
+        row_, design_ = _design_of(a.project)
+        groups = clip_groups(design_)
+        unknown = [c for c in a.clip if c not in groups]
+        if unknown:
+            raise UserError(f"没有动作“{'、'.join(unknown)}”。可选：" + "、".join(groups))
+        inside = {s for c in a.clip for s in groups[c]}
+        stray = [s for s in slots if s not in inside]
+        if stray:
+            raise UserError(f"第 {_frames_text([s + 1 for s in stray])} 帧（工作台帧号）不属于{'、'.join(a.clip)}"
+                            f"（{'、'.join(a.clip)}是第 {_frames_text([s + 1 for s in sorted(inside)])} 帧）。stage 里写的是工作台帧号，用 --frames 照抄；"
+                            "--slots 是文件序号（帧号减 1）。")
     context = None
     if a.action == "plan" and a.next:
         from . import stage
@@ -453,8 +488,19 @@ def cmd_sheet(a):
         return emit(r, a.json, "\n".join(lines) or "没有改动。用 --slots 查看，--set 登记，--detect 从原版武器图层估计。")
     if a.grip_ok:
         r = sheet.confirm_grips(a.project, slots, a.note, hand=a.hand, hidden=a.hidden)
+        left = r.get("still_to_look")
+        left = sorted(set(left if left is not None else []) | set(r["unverified"]))
         return emit(r, a.json, f"已记录握点{'被遮挡（Agent 看过，看不到握持）' if a.hidden else '确认'}：第 {_frames_text(r['confirmed'])} 帧。"
-                               + (f"还有第 {_frames_text(r['unverified'])} 帧没核对。" if r["unverified"] else "所有已画的帧握点都核对过了。"))
+                               + (f"（第 {_frames_text(r['from_report'])} 帧的握点取自握点检查报告。）" if r["from_report"] else "")
+                               + (f"第 {_frames_text(r['skipped'])} 帧没有握点，没记。" if r["skipped"] else "")
+                               + (f"还有第 {_frames_text(left)} 帧的握持没人看过。" if left else "所有已画的帧握点都核对过了。"))
+    if a.clip and not slots:  # check only the frames of these actions (the missing-original message names their frames)
+        from .plan import clips as clip_groups
+        groups = clip_groups(_design_of(a.project)[1])
+        unknown = [c for c in a.clip if c not in groups]
+        if unknown:
+            raise UserError(f"没有动作“{'、'.join(unknown)}”。可选：" + "、".join(groups))
+        slots = [s for c in a.clip for s in groups[c]]
     r = sheet.check(a.project, slots or None, a.batch)
     lines = [f"检查图：{r['board']}" + ("" if r["weapon"] else f"（没有叠武器：{r['weapon_note']}）")]
     for f in r["frames"]:
@@ -462,6 +508,8 @@ def cmd_sheet(a):
             lines.append(f"  第 {f['frame']} 帧：" + "；".join(f["flags"]))
         if f.get("notes"):
             lines.append(f"  第 {f['frame']} 帧（说明）：" + "；".join(f["notes"]))
+    if r.get("unreadable_note"):
+        lines.append(r["unreadable_note"])
     lines.append(r["note"])
     emit(r, a.json, "\n".join(lines))
 
@@ -494,9 +542,14 @@ def _slots(text):
         part = part.strip()
         if not part:
             continue
-        if "-" in part:
-            lo, hi = part.split("-", 1)
-            out += list(range(int(lo), int(hi) + 1))
+        if "-" in part.lstrip("-"):
+            lo, hi = part.lstrip("-").split("-", 1) if not part.startswith("-") else (part, "")
+            if not hi:
+                raise ValueError(f"“{part}”不是帧号：帧号不能是负数。")
+            lo, hi = int(lo), int(hi)
+            if hi < lo:
+                raise ValueError(f"范围“{part}”写反了：小的在前，例如 {hi}-{lo}。")
+            out += list(range(lo, hi + 1))
         else:
             out.append(int(part))
     return out
@@ -522,7 +575,15 @@ def cmd_decisions(a):
             r = player.ack(design, a.ack, a.note.strip())
         except ValueError as exc:  # an unknown number: a message, not a traceback
             raise UserError(str(exc) + "用 dnfmodel decisions " + row["id"] + " --all 查看编号。") from None
-        return emit(r, a.json, f"已记下：工作台决定 #{a.ack} 处理完毕。")
+        text = f"已记下：工作台决定 #{a.ack} 处理完毕。"
+        chosen = next((d for d in player.decisions(design) if d["id"] == a.ack), {})
+        if chosen.get("button") == "pilot_continue":
+            from . import plan
+            if not plan.pilot(design).get("approved"):
+                r = dict(r, pilot_not_recorded=True)
+                text += (f"注意：玩家点的是“满意继续”，但小样确认还没记下：运行 dnfmodel pilot {row['id']} approve --note "
+                         "\"玩家在工作台点了满意继续\"，status 才会往下走。")
+        return emit(r, a.json, text)
     rows = player.decisions(design, include_done=a.all)
     emit(dict(project=row["id"], decisions=rows), a.json, player.as_text(rows))
 
@@ -533,7 +594,10 @@ def cmd_issue_fix(a):
     item = next((i for i in issues.replay(design)["issues"] if i["issue"] == a.number), None)
     if item is None:
         raise UserError(f"没有 #{a.number} 号问题。用 dnfmodel issues {a.project} 查看。")
-    event = dict(op="fixed", by="codex", issue=a.number, note=a.note)
+    why = issues.fix_refusal(item, a.note)
+    if why:
+        raise UserError(why)
+    event = dict(op="fixed", by="agent", issue=a.number, note=a.note.strip())
     version = issues._unit_version(design, item["asset"], item["unit"])
     if version is not None:
         event["frames_version"] = version
@@ -650,6 +714,10 @@ def cmd_history(a):
     if a.cmd == "snapshots":
         rows = history.snapshots(resolve_project(a.project)["id"])
         return emit(rows, a.json, "\n".join(f"{r['name']}  {r['frames']} 帧" for r in rows) or "还没有快照。")
+    if a.cmd == "restore" and a.recover:
+        r = history.recover(resolve_project(a.project)["id"])
+        return emit(r, a.json, (f"已放回上次没做完的恢复移走的 {r['back']} 个文件（移除它放进去的 {r['removed']} 个），工程回到那次恢复之前的样子。"
+                                "需要的话再运行一次 restore。") if r["recovered"] else "没有没做完的恢复。")
     if a.cmd == "restore":
         r = history.restore(resolve_project(a.project)["id"], a.snapshot, a.frames_only)
         return emit(r, a.json, (r["note"] + "\n" if r.get("note") else "") + f"已恢复 {r['restored']}（放回 {r['files']} 个文件，移除之后新增的 {r['removed']} 个），"
@@ -893,6 +961,7 @@ def parser():
     sp.add_argument("--dry-run", action="store_true", help="只试切和出检查图，不写入工程")
     sp.add_argument("--grip-ok", action="store_true", help="check：看过带武器的检查图，确认 --slots 这几帧拳头握住了武器（要写 --note）")
     sp.add_argument("--note", help="check --grip-ok：看到了什么")
+    sp.add_argument("--frames", action="append", help="工作台帧号（从 1 开始，和 stage、问题单一样），如 9-12；和 --slots 二选一")
     sp.add_argument("--hand", choices=["1", "2", "both"], help="check --grip-ok：两个握点的帧要写看的是哪只手")
     sp.add_argument("--hidden", action="store_true", help="check --grip-ok：看过了，但这只手被挡住看不到握持（不算核对通过，也不算没核对）")
     sp.add_argument("--set", help="targets：登记原版握点（世界坐标），如 0:236,324|262,314;1:240,320")
@@ -939,6 +1008,7 @@ def parser():
         if name == "restore":
             sp.add_argument("snapshot", nargs="?")
             sp.add_argument("--frames-only", action="store_true")
+            sp.add_argument("--recover", action="store_true", help="上次恢复中途被关掉时：把它移走的文件放回，回到那次恢复之前")
         if name == "fork":
             sp.add_argument("new_id")
             sp.add_argument("--name")

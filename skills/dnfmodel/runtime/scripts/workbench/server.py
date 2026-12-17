@@ -337,6 +337,25 @@ def static_output(rel):
     return path
 
 
+class BodyError(ValueError):
+    pass
+
+
+def _body_text(raw):
+    """A request body as text: UTF-8 (what the page sends); else the Chinese Windows encoding a console curl uses
+    (GB18030 covers GBK). Anything else is refused with what to do instead."""
+    if not raw:
+        return "{}"
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        pass
+    try:
+        return raw.decode("gb18030")
+    except UnicodeDecodeError:
+        raise BodyError("请求内容不是 UTF-8 文本（也不是中文 Windows 的 GBK）。把 JSON 存成 UTF-8 文件，用 curl --data-binary @文件 发送。") from None
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -573,7 +592,7 @@ class Handler(BaseHTTPRequestHandler):
         if origin and urlparse(origin).hostname not in ("127.0.0.1", "localhost"):
             return self._json(dict(error="cross-site request refused"), 403)
         try:
-            payload = json.loads(self.rfile.read(length) or b"{}")
+            payload = json.loads(_body_text(self.rfile.read(length)))
             if not isinstance(payload, dict):
                 raise ValueError("expected an object")
             if parts == ["api", "shutdown"]:

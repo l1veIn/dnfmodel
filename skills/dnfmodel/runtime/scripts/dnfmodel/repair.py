@@ -1546,6 +1546,10 @@ def undo(pid, job_id, force=False):
     _save_job(design, job)
     restored = _sha(_frame_path(design, data, job["slot"]))
     reopened = followup.after_undo(design, job, f"撤销返修，第 {job['frame']} 帧", shas_before)
+    try:
+        plans.revive_approvals(design)
+    except Exception:  # noqa: BLE001 - the undo itself is what matters
+        pass
     return dict(project=row["id"], job=job_id, undone=last["candidate"], frame=job["frame"], same_as_before=restored == last["before_sha"],
                 replaced_copy=env.rel(keep), approval=protection(design, data, job["slot"]), reopened_issues=reopened)
 
@@ -1572,6 +1576,10 @@ def rollback(pid, job_id, force=False):
     job.setdefault("events", []).append(dict(op="rollback", t=now(), copy=env.rel(keep)))
     _save_job(design, job)
     reopened = followup.after_undo(design, job, f"回到返修前，第 {job['frame']} 帧", shas_before)
+    try:
+        plans.revive_approvals(design)
+    except Exception:  # noqa: BLE001 - the undo itself is what matters
+        pass
     return dict(project=row["id"], job=job_id, frame=job["frame"], changed=True,
                 same_as_prepared=_sha(_frame_path(design, data, job["slot"])) == _sha(original), replaced_copy=env.rel(keep),
                 approval=protection(design, data, job["slot"]), reopened_issues=reopened)

@@ -3,7 +3,7 @@
 玩家说“导出”“打包”“导出最新版”时：
 
 ```
-dnfmodel export <ID> [--label 名称]
+dnfmodel export <ID> [--label 名称]    名称只是导出文件夹名字的一部分：不能有 / \ ..，也不能有 : ? * < > | " 这些 Windows 不收的字符
 dnfmodel export <ID> --list          以前的导出记录
 ```
 

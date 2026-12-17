@@ -91,7 +91,7 @@ DNF 角色每个动作都是一组逐帧图片。所有转职共用一套“主�
 dnfmodel sheet plan   <ID> [--clip 动作名 ...] [--slots 13-22] [--batch 名字]   准备姿势参考和提示词
 （用会话出图：把 prompt.md 的内容和图交给出图能力，保存结果为 PNG）
 dnfmodel sheet import <ID> <生成的图> --batch 名字 [--dry-run]                   切成帧、对齐、写进工程（先快照）
-dnfmodel sheet check  <ID> [--slots 9-12]                                        检查图和数字
+dnfmodel sheet check  <ID> [--frames 10-13 | --slots 9-12] [--clip 动作名]          检查图和数字（--frames 是工作台帧号，--slots 是文件序号）
 dnfmodel patch <ID> grip-check                                                   握点检查
 dnfmodel motion <ID> [--clip 动作名]                                             动作检查（脚、头、躯干、走跑、跳跃）
 dnfmodel workbench <ID> --no-browser --verify                                    玩家看的审核页
@@ -143,7 +143,9 @@ dnfmodel sheet check <ID> --slots 9-12 --grip-ok --note "拳头包住刀柄，�
 dnfmodel sheet check <ID> --slots 20 --grip-ok --hand both --note "前拳包住拳套；后拳在胸前，也贴合"
 ```
 
-两个握点的帧必须写 `--hand 1`、`--hand 2` 或 `both`。一只手被身体挡住看不到握持时加 `--hidden`，`--note` 写明挡住它的是什么（算“看过”，不算“握对了”）。没看图不要确认。帧一改，之前的确认就作废。
+`stage` 和问题单写的是工作台帧号（从 1 开始），照抄时用 `--frames`；`--slots` 是文件序号（帧号减 1）。加 `--clip` 时帧不属于这个动作会被拒绝。`stage` 的待看提示里有可以直接复制的命令。两个握点的帧必须写 `--hand 1`、`--hand 2` 或 `both`。一只手被身体挡住看不到握持时加 `--hidden`，`--note` 写明挡住它的是什么（算“看过”，不算“握对了”）。没看图不要确认。帧一改，之前的确认就作废；恢复快照或同一张表重导、像素逐字节回到看过的样子时，那次确认自动认回。一帧都没记上时命令会报错，不会说“都核对过了”。
+
+导入被中途关掉时，`status` 和 `stage` 会说“上次导入动作表没做完”，那批帧不算画好、不能导出：重跑同一条 `sheet import` 补完。全透明、空的或读不出的帧文件也不算画好，`sheet check` 会点名。
 
 ## 工程文件（需要深入时）
 

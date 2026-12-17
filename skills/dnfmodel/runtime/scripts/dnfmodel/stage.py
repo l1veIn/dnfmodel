@@ -80,8 +80,58 @@ def candidates_dir(design):
 
 def load(design):
     data = read_json(path_of(design), {}) or {}
+    if not isinstance(data, dict):
+        data = {}
     data.setdefault("schema", SCHEMA)
-    return data
+    return _migrate(data)
+
+
+SHAPES = {"repairs": dict, "agent": dict, "grip": dict}
+
+
+def _migrate(record):
+    """Records written by older versions: parts of the wrong shape are set aside (kept under "unreadable"), and repair
+    places keyed by an older spelling of the check ("跑步|10|握持") are merged into today's key, attempts and all, so "at
+    most two automatic tries per place" survives an upgrade."""
+    for key, kind in SHAPES.items():
+        if key in record and not isinstance(record[key], kind):
+            record.setdefault("unreadable", {})[key] = record.pop(key)
+    grip = record.get("grip") or {}
+    for slot, rows in list(grip.items()):
+        if not isinstance(rows, list):
+            grip.pop(slot)
+            continue
+        grip[slot] = [o for o in rows if isinstance(o, dict) and {"sha", "weapon", "report_mtime"} <= set(o)]
+    repairs = record.get("repairs") or {}
+    for old_key, r in list(repairs.items()):
+        if not isinstance(r, dict) or not isinstance(r.get("attempts", []), list):
+            record.setdefault("unreadable", {}).setdefault("repairs", {})[old_key] = repairs.pop(old_key)
+            continue
+        parts = old_key.split("|")
+        if len(parts) != 3:
+            continue
+        check = normalize_check(r.get("check") or parts[2])
+        new_key = "|".join(parts[:2] + [check])
+        if new_key == old_key:
+            continue
+        r = repairs.pop(old_key)
+        into = repairs.get(new_key)
+        if into is None:
+            repairs[new_key] = dict(r, key=new_key, check=check)
+            continue
+        attempts = sorted((into.get("attempts") or []) + (r.get("attempts") or []), key=lambda a: str(a.get("t", "")))
+        for n, a in enumerate(attempts, 1):
+            a["n"] = n
+        into.update(attempts=attempts, extra=max(int(into.get("extra", 0)), int(r.get("extra", 0))))
+        if "escalated" in (into.get("status"), r.get("status")):
+            into["status"] = "escalated"
+        if attempts and all("score" in a for a in attempts):
+            into["best"] = max(attempts, key=lambda a: (a["score"], a["n"]))["n"]
+    for r in repairs.values():
+        tries = r.get("attempts") or []
+        if tries and r.get("best") is None and all(isinstance(a, dict) and "score" in a and "n" in a for a in tries):
+            r["best"] = max(tries, key=lambda a: (a["score"], a["n"]))["n"]
+    return record
 
 
 def save(design, record):
@@ -119,7 +169,8 @@ def _clip_names(design):
     data = read_json(env.DESIGN / design / "clips.json", {}) or {}
     out = {}
     for clip in data.get("clips", []):
-        out.setdefault(clip.get("action") or clip["name"], []).append(clip.get("name") or "")
+        if isinstance(clip, dict):
+            out.setdefault(clip.get("action") or clip.get("name") or "", []).append(clip.get("name") or "")
     return out
 
 
@@ -379,6 +430,8 @@ def _group(design, data, name, slots, phase, ctx):
         g["player"] = dict(state="approved", text="玩家已确认")
     elif pstate == "changed":
         g["player"] = dict(state="changed", text="画面和玩家确认时不同，要请玩家再看一遍")
+    elif pstate == "unrecorded":
+        g["player"] = dict(state="unrecorded", text=plans.UNRECORDED_TEXT)
     elif pstate == "missing":
         g["player"] = dict(state="missing", text="玩家确认过的帧现在缺了，重画后再请玩家看")
     else:
@@ -409,6 +462,11 @@ def _group(design, data, name, slots, phase, ctx):
                                             "Agent 看过，但不算核对通过")
     else:
         machine = dict(state="pass", text="程序检查通过" + ("（有要人看的特殊握点帧）" if gstate == "manual" else ""))
+    if mstate == "no_data":
+        mg = next((r for r in (report or {}).get("groups", []) if r.get("action") == name), None) or {}
+        if mg.get("missing_original"):
+            from .motion import missing_original_text
+            machine["text"] += "；" + missing_original_text(design, mg["missing_original"])
     machine.update(motion=mstate, grip=gstate, grip_frames={k: [s + 1 for s in v] for k, v in gframes.items()})
     g["machine"] = machine
     # agent level
@@ -425,7 +483,9 @@ def _group(design, data, name, slots, phase, ctx):
         pending.append(f"{len(open_f)} 条动作检查发现没看（dnfmodel motion 报告里的证据图，看完用 motion --review）")
     grip_todo = sorted(set(unlooked) | set(unverified))
     if grip_todo:
-        pending.append(f"第 {_frames_text(grip_todo)} 帧的握持没人看过（看检查图后 sheet check --grip-ok 记下，或用 --anchors 重导）")
+        pending.append(f"第 {_frames_text(grip_todo)} 帧的握持没人看过（看带装备的检查图后记下：dnfmodel sheet check {design} "
+                       f"--frames {_frames_text(grip_todo).replace('、', ',').replace('–', '-')} --grip-ok --hand both --note \"看到了什么\"；"
+                       "拳头不在握把上就用 --anchors 重导）")
     if (own and own.get("verdict") == "redraw") or redraw_f:
         agent = dict(state="redraw", text="Agent 看过，要重画：" + ((own or {}).get("note") or (redraw_f[0].get("review_note") if redraw_f else "")))
     elif machine["state"] == "todo":
@@ -439,6 +499,7 @@ def _group(design, data, name, slots, phase, ctx):
     else:
         agent = dict(state="todo", text="Agent 还没看过这一组（看带装备对照后 dnfmodel stage --agent-ok 记下）")
     agent["pending"] = pending
+    agent["grip_todo"] = [s + 1 for s in grip_todo]
     g["agent"] = agent
     g["done"] = agent["state"] == "ok"
     return g
@@ -453,7 +514,7 @@ def _ctx(design, data, record, have, shas, families):
     except Exception:  # noqa: BLE001 - the stage view must show even if the motion review cannot load
         motion_state, report, reviews = {}, {}, {}
     approvals = plans.approval_states(design, data)
-    again = set((plans.load(design).get("reapproval") or {}).keys())
+    again = set(plans.reapproval_pending(design, data))
     out = out_dir(design, data)
     reports = bool(out) and any((out / "qa" / "grip").glob("*/report.json"))
     unverified_all = set(plans.unverified_grips(design, data))
@@ -499,6 +560,7 @@ def _compute(design, data, limit=3):
     pilot = plans.pilot(design, data)
     sc = scope(design)
     p1a, p1b, p2, gaps = _phase_groups(design, data, groups, families, pilot)
+    gaps = plans.clip_problems(design) + gaps
     # Without action groups nothing can be checked group by group: never "drawn and checked", whatever the frame count says.
     no_clips = not groups
     grouped = {s for v in groups.values() for s in v}
@@ -662,6 +724,10 @@ def _waiting(design, c):
     by = c["by"]
     pilot = c["pilot"]
     record = c["record"]
+    unrecorded = [g["action"] for g in c["groups"] if g["player"]["state"] == "unrecorded"]
+    if unrecorded:
+        out.append(dict(kind="reapprove", blocking=True, actions=unrecorded,
+                        text=f"玩家确认{'、'.join(unrecorded)}时没有记下当时的画面（旧版本的记录），请玩家再看一眼，再记一次确认。"))
     again = [g["action"] for g in c["groups"] if g["player"]["state"] in ("asked_again", "changed")]
     if again:
         out.append(dict(kind="reapprove", blocking=True, actions=again,
@@ -1099,7 +1165,7 @@ def after_restore(design, before, snapshot):
 
 LEVEL = {"not_drawn": "未画齐", "pass": "通过", "flag": "有发现", "no_data": "缺数据", "waiting": "等程序检查", "hidden": "手被挡住",
          "ok": "看过", "redraw": "要重画", "approved": "已确认", "none": "—", "changed": "要再看", "missing": "缺帧",
-         "asked_again": "要再看"}
+         "asked_again": "要再看", "unrecorded": "确认没记画面"}
 TODO_TEXT = {"machine": "待跑", "agent": "待看"}
 
 
@@ -1110,6 +1176,8 @@ def _level(g, level):
 
 def as_text(s):
     lines = [f"阶段：{s['phase_text']}"]
+    if s.get("interrupted"):
+        lines.insert(0, "⚠ " + s["interrupted"])
     if s.get("legacy"):
         lines.append("（旧工程：没有记录过阶段和确认，按现有画稿推断。）")
     names = {"phase1a": "小样", "phase1b": "常用动作", "phase2": "其余动作"}
@@ -1166,8 +1234,19 @@ def cmd_stage(a):
             done += mark_agent(design, a.agent_ok, "ok", a.note)
         if a.agent_redraw:
             done += mark_agent(design, a.agent_redraw, "redraw", a.note)
-        return emit(dict(project=row["id"], actions=done, verdict="ok" if a.agent_ok else "redraw"), a.json,
-                    f"已记录 Agent 看过：{'、'.join(done)}（绑定当前画面，改动后要重看）。")
+        # What still keeps a group at "to look at" after this record (grips, findings): said here, not left to stage.
+        still = {}
+        if a.agent_ok:
+            try:
+                for g in summary(design).get("groups", []):
+                    if g["action"] in done and (g.get("agent") or {}).get("state") != "ok":
+                        still[g["action"]] = (g.get("agent") or {}).get("pending") or [(g.get("agent") or {}).get("text", "")]
+            except Exception:  # noqa: BLE001 - the record is written; the reminder is a courtesy
+                still = {}
+        text = f"已记录 Agent 看过：{'、'.join(done)}（绑定当前画面，改动后要重看）。"
+        if still:
+            text += "但这些组还不算看完：" + "；".join(f"{k}：{'、'.join(v)}" for k, v in still.items())
+        return emit(dict(project=row["id"], actions=done, verdict="ok" if a.agent_ok else "redraw", still_pending=still), a.json, text)
     if a.ask:
         q = ask(design, a.ask, a.note)
         return emit(q, a.json, f"已记下要单独问玩家的事（第 {q['id']} 个）：{q['note']}")
@@ -1176,6 +1255,8 @@ def cmd_stage(a):
         return emit(q, a.json, f"已记下玩家的回答（第 {q['id']} 个）：{q['answer']}")
     s = summary(design, limit=a.batches)
     s["project"] = row["id"]
+    from . import history
+    s["interrupted"] = "\n⚠ ".join(x for x in (history.pending_text(row["id"]), plans.interrupted_import_text(design)) if x)
     return emit(s, a.json, as_text(s))
 
 
