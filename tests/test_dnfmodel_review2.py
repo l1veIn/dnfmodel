@@ -725,5 +725,26 @@ class MotionOriginal(Review):
         for name in measured:
             self.assertEqual(r["after"][name], "stale", name)
 
+
+# ---------------------------------------------------------------- coordinator (b): the coarse estimate and 赤燕's 16 sheets
+
+
+class CoarseEstimate(Review):
+
+    def test_the_female_fighter_estimate_covers_what_chiyan_used(self):
+        self.run_cli("workspace")
+        self.run_cli("brief", "start", "ftchar", "--name", "测试", "--class", "女格斗家")
+        self.run_cli("brief", "set", "ftchar", "scope.preset=full")
+        r = self.json_cli("estimate", "ftchar")
+        self.assertEqual(r["rig"]["frames"], 136, r["rig"])
+        lo, hi = r["model_calls"]["sheets"]
+        self.assertLessEqual(lo, 16, "赤燕 (136 frames) took 16 sheets in all")
+        self.assertGreaterEqual(hi, 16)
+        ilo, ihi = r["model_calls"]["images"]
+        self.assertLessEqual(ilo, 16 + 1, "16 sheets and one character sheet")
+        self.assertGreaterEqual(ihi, 16)
+        self.assertIn("每张", r["model_calls"]["note"])
+
+
 if __name__ == "__main__":
     unittest.main()

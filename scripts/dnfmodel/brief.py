@@ -442,25 +442,35 @@ def estimate(ident):
     rig = _rig(target) if target else dict(frames=None, pilot=None, source="未选职业")
     frames = rig.get("frames")
     pilot = rig.get("pilot") or 12
-    phases, calls, paid = [], dict(images=[0, 0]), []
+    phases, calls, paid = [], dict(images=[0, 0], sheets=[0, 0]), []
+    # Frames per sheet: this workspace's sheet records, else the 赤燕 run (136 frames, 16 sheets) - the same numbers and
+    # the same retry rule as dnfmodel efficiency estimate (one redraw per sheet, three tries for the pilot).
+    from .efficiency import calibration, DEFAULT_CAP
+    cal = calibration()
+    lo_cap, hi_cap = sorted(cal.get("per_sheet") or DEFAULT_CAP)
 
     def add_images(lo, hi):
         calls["images"][0] += lo
         calls["images"][1] += hi
+
+    def add_sheets(frames_n, tries):
+        lo, hi = -(-frames_n // hi_cap), -(-frames_n // lo_cap)
+        calls["sheets"][0] += lo
+        calls["sheets"][1] += hi
+        add_images(lo, hi * tries)
 
     phases.append(dict(module="base_design", label="角色设定", work="整理参考和视觉设定，出一张设定图给你确认。"))
     add_images(1, 3)
     if "pilot" in chosen:
         phases.append(dict(module="pilot", label="待机和跑步小样", frames=pilot,
                            work=f"约 {pilot} 帧。按原版动作画两组，工作台左右对照。"))
-        add_images(2, 6)
+        add_sheets(pilot, 3)
     if "full_motion" in chosen:
         rest = (frames - pilot) if frames else None
-        groups = (rest // 6 + 1) if rest else None
         phases.append(dict(module="full_motion", label="全部动作", frames=rest,
                            work=f"剩余约 {rest} 帧，按动作分组绘制。" if rest else "帧数要等选定职业后确定。"))
-        if groups:
-            add_images(groups, groups * 2)
+        if rest:
+            add_sheets(rest, 2)
     if "weapon_fit" in chosen:
         phases.append(dict(module="weapon_fit", label="武器贴合", work="程序检查握点，常用动作精修。返修通常是少量局部重画。"))
     if "npk_export" in chosen or "showcase" in chosen:
@@ -490,8 +500,10 @@ def estimate(ident):
         hours = [round(0.3 + total * 0.4 / 60, 1), round(0.6 + total * 1.2 / 60, 1)]
     cap = answer(data, "budget.cap_usd")
     return dict(id=ident, target=target, rig=rig, modules=chosen, phases=phases,
-                model_calls=dict(images=calls["images"],
-                                 note="出图次数含返修余量。用 Codex 或 Claude 会话自带的出图能力时消耗订阅额度，不另外计费。"),
+                model_calls=dict(images=calls["images"], sheets=calls["sheets"], per_sheet=[lo_cap, hi_cap],
+                                 calibration=cal.get("source"),
+                                 note=f"动作表按每张 {lo_cap}–{hi_cap} 帧估（{cal.get('source')}），出图次数含返修余量（每张最多重画一次，"
+                                      "小样三次）。用 Codex 或 Claude 会话自带的出图能力时消耗订阅额度，不另外计费。"),
                 paid_services=paid, paid_policy=answer(data, "budget.paid") or "none", budget_cap_usd=cap,
                 local_compute="打包、检查和预览在本机完成，不产生费用。本地 ComfyUI 等只占用你的显卡和时间。",
                 hours=hours, hours_note=(CASE + " 实际时间取决于返修次数。") if hours else "选定职业后才能估算。")
@@ -502,7 +514,8 @@ def as_text(row):
     for p in row["phases"]:
         lines.append(f"- {p['label']}：{p['work']}")
     lo, hi = row["model_calls"]["images"]
-    lines.append(f"预计出图 {lo}–{hi} 次。{row['model_calls']['note']}")
+    sheets = row["model_calls"].get("sheets") or [0, 0]
+    lines.append((f"预计动作表 {sheets[0]}–{sheets[1]} 张，" if sheets[1] else "") + f"预计出图 {lo}–{hi} 次。{row['model_calls']['note']}")
     for p in row["paid_services"]:
         lines.append(f"- 可能另付费：{p['service']}。{p['note']}")
     if row["hours"]:

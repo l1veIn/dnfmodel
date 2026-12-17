@@ -555,8 +555,8 @@ def estimate(pid=None, cls=None, cap=None, dupes=None):
         extra = sum(1 for m in mods if m in ("custom_weapon", "awakening_art", "buff", "awakening_video"))
         align = dict(comparable=True, estimate_images=[lo_b, hi_b], here=here, scope=scope, other_modules=extra,
                      overlap=here[0] <= hi_b and lo_b <= here[1],
-                     note="dnfmodel estimate 按剩余帧每 6 帧一组粗估（每组 1–2 次），小样 2–6 次、设定图 1–3 次；这里按整组动作拼表、"
-                          f"每张 {lo_cap}–{hi_cap} 帧细算，上限用同一规则（每张最多重画一次，小样三次）。"
+                     note=f"dnfmodel estimate 只按总帧数、每张 {lo_cap}–{hi_cap} 帧粗估，设定图 1–3 次；这里按整组动作拼表细算"
+                          "（整组不拆，所以张数可能多一些），上限用同一规则（每张最多重画一次，小样三次）。"
                           + ("dnfmodel estimate 里还含武器、Buff、觉醒等其他模块的出图，这里不算。" if extra else ""))
     return dict(who=who, calibration=cal, cap=[lo_cap, hi_cap], phases=out, total=total, design_images=design_images,
                 gaps=gaps, saving=saving, align=align,
