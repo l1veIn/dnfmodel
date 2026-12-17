@@ -222,6 +222,9 @@ class PaidServiceTests(Base):
         """with_retries: retryable errors retried, others not, Retry-After honoured; sleep is injectable."""
         self.in_process()
         from dnfmodel import secrets
+        # A paid call allowed by an earlier in-process test (test_dnfmodel_media) but never made leaves its attempt budget
+        # behind; it belongs to that call, not to this one.
+        secrets._ATTEMPT_BUDGET["left"] = None
         waits, calls = [], []
 
         def flaky(timeout):
