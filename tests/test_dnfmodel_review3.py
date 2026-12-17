@@ -238,7 +238,8 @@ class OldPackage(Review):
         paint(self.native / "0005.png")
         m = self.npk_module()
         self.assertNotEqual(m["status"], "done", m)
-        self.assertIn("改动之前", m["detail"])
+        self.assertIn("和现在不一样", m["detail"])
+        self.assertIn("第 6 帧", m["detail"])
         self.assertIn("NPK", self.run_cli("status", PID).stdout)
 
     def test_skip_build_with_changed_frames_is_refused_and_leaves_no_folder(self):

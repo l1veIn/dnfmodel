@@ -66,8 +66,8 @@ def package_state(design, data=None):
 def old_package_text(info):
     """One sentence on a package that is not the frames now, for status, stage and export."""
     if info["state"] == "old":
-        return (f"{info['npk']} 是画面改动之前打的包" + (f"（之后改过第 {_frames(info['changed'])} 帧）" if info.get("changed") else "")
-                + "，不是现在的样子")
+        return (f"{info['npk']} 打包时的画面和现在不一样" + (f"（第 {_frames(info['changed'])} 帧不同）" if info.get("changed") else "")
+                + "，包里不是现在的样子")
     if info["state"] == "unknown":
         return f"不知道 {info['npk']} 是哪一版画面打的包（不是 dnfmodel export 打的，或打包后文件变了）"
     return ""
@@ -157,7 +157,7 @@ def export(pid, label="", skip_grip=False, skip_build=False, allow_old=False):
         # A package its validation.json does not describe is refused further down with that reason.
         if recorded and recorded == old_package.get("sha256") and old_package["state"] in ("old", "unknown") and not allow_old:
             raise UserError(f"--skip-build：{old_package_text(old_package)}，导出去的"
-                            + ("会是旧画面" if old_package["state"] == "old" else "可能不是现在的画面")
+                            + ("不是现在的画面" if old_package["state"] == "old" else "可能不是现在的画面")
                             + "，已停止，没有生成导出文件夹。"
                             f"去掉 --skip-build 重新打包后导出（dnfmodel export {row['id']}）。"
                             "确实要导出这个旧包时加 --allow-old-package，导出文件夹名会带“旧画面”。")
