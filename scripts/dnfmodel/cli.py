@@ -323,8 +323,10 @@ def cmd_sheet(a):
     slots = [x for part in (a.slots or []) for x in _slots(part)]
     if a.action == "plan":
         r = sheet.plan(a.project, a.clip or (), slots, a.batch, a.cols, record_pilot=a.pilot)
-        return emit(r, a.json, f"动作表参考已准备（{'、'.join(r['actions']) or '指定帧'}，{len(r['slots'])} 帧）：\n"
-                               f"  给模型的姿势图 {r['pose']}\n  带帧号的对照 {r['key']}\n  提示词 {r['prompt']}")
+        text = (f"动作表参考已准备（{'、'.join(r['actions']) or '指定帧'}，第 {r.get('frames_text') or len(r['slots'])} 帧）：\n"
+                f"  给模型的姿势图 {r['pose']}\n  带帧号的对照 {r['key']}\n  提示词 {r['prompt']}")
+        text += "".join(f"\n注意：{w}" for w in r.get("warnings") or []) + "".join(f"\n说明：{n}" for n in r.get("notes") or [])
+        return emit(r, a.json, text)
     if a.action == "import":
         if not a.image:
             raise UserError("sheet import 需要图片路径。")

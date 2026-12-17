@@ -65,7 +65,8 @@ KIT_DOCS = ["acceptance", "costume_layers", "effects", "motion_review", "patch_j
 OTHER = {"requirements-workbench.txt": "requirements-workbench.txt",
          "licenses/ExtractorSharp-LICENSE.txt": "licenses/ExtractorSharp-LICENSE.txt"}
 # Hand-written files of the skill folder (everything else there is generated above). Keep in step with git: a test compares.
-HAND_WRITTEN = ("SKILL.md", "agents/openai.yaml", "bin/dnfmodel.cjs", "references/*.md")
+HAND_WRITTEN = ("SKILL.md", "agents/openai.yaml", "bin/dnfmodel.cjs", "references/*.md", "references/professions/*.md",
+                "references/actions/*.md")
 # Never in the skill folder or the npm package, whatever their content: game data, local settings and credentials.
 REFUSED_NAMES = ("*.npk", "*.img", "*.bk2", "*.ogg", "*.env", ".env*", "*.pem", "*.key", "*.p12", "*.pfx", "*secret*", "*credential*",
                  "*token*", "*password*", "*settings*.json", "*config*.json", "providers.json", "dnf.json", "id_rsa*", ".npmrc")

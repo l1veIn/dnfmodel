@@ -95,6 +95,36 @@ class Hands(Base):
         self.json_cli("sheet", "check", "flowchar", "--slots", "6", "--grip-ok", "--hand", "1", "--note", "前手看过")
         self.assertEqual(self.json_cli("status", "flowchar")["grip_unverified"], [7, 8], "hand 2 of frame 7 is still open")
 
+    def test_a_hand_covered_by_the_body_is_looked_at_but_not_passed(self):
+        """R-2: one fist of two hidden behind the body: the agent records it as hidden, not as held and not as unchecked."""
+        _, native = self.fighter()
+        image = self.sheet("hidden.png")
+        self.json_cli("sheet", "import", "flowchar", str(image), "--order", "4,5,6,7", "--anchors", "4:100,330")
+        self.assertIn(5, self.json_cli("status", "flowchar")["grip_unverified"], "hand 2 of frame 5 is open")
+        r = self.json_cli("sheet", "check", "flowchar", "--slots", "4", "--grip-ok", "--hand", "2", "--hidden",
+                          "--note", "第二只拳头被身体挡住，看不到握持")
+        self.assertEqual((r["state"], r["hidden_hands"]), ("hidden", {"5": [2]}))
+        self.assertNotIn(5, self.json_cli("status", "flowchar")["grip_unverified"], "looked at: not a missing check")
+        c = self.json_cli("sheet", "check", "flowchar", "--slots", "4")
+        f = c["frames"][0]
+        self.assertEqual((f["grip_review"], f["grip_hidden_hands"], f["grip_open_hands"]), ("looked", [2], None))
+        self.assertFalse([x for x in f["flags"] if "握点" in x], f["flags"])
+        self.assertIn("被挡住", " ".join(f["notes"]), "said, not passed")
+        self.assertIn("握点 1：导入时拳头按握点对齐", f["grip_hands"])
+        self.assertIn("握点 2：Agent 看过：这只手被挡住", f["grip_hands"])
+        self.assertEqual(c["grip_hidden"], {"5": [2]})
+        prod = json.loads((self.work / "design" / "flowchar" / "production.json").read_text("utf-8"))
+        self.assertEqual(prod["grip_review"]["4"]["hands"], ["anchored", "hidden"])
+        # A redraw makes the hidden hand unverified again, like any other review.
+        arr = np.array(Image.open(native / "0004.png"))
+        arr[300:304, 250:254] = (255, 255, 255, 255)
+        Image.fromarray(arr).save(native / "0004.png")
+        self.assertIn(5, self.json_cli("status", "flowchar")["grip_unverified"])
+        self.assertIsNone(self.json_cli("sheet", "check", "flowchar", "--slots", "4")["frames"][0]["grip_hidden_hands"])
+        # The label reads the same everywhere.
+        from kit import grips as kgrips
+        self.assertIn("不算核对通过", kgrips.hand_label("hidden"))
+
     def test_two_fists_one_translation_and_the_rest_is_reported(self):
         self.fighter()
         image = self.sheet("apart.png")
@@ -181,19 +211,38 @@ class Order(Base):
     def plan(self, slots):
         return self.json_cli("sheet", "plan", "flowchar", "--slots", ",".join(map(str, slots)), "--batch", "fall")
 
-    def test_lying_and_standing_in_one_row_keep_the_planned_order(self):
+    def standing_then_lying_sheet(self, name):
+        """Drawn the way plan lays it out now: row one the five standing figures, row two the three lying ones."""
+        im = Image.new("RGBA", (1900, 900), (128, 128, 128, 255))
+        for x in (40, 420, 800, 1180, 1560):
+            im.alpha_composite(figure(300, 120, (60, 90, 200, 255)), (x, 380 - 304))
+        for x in (20, 420, 820):
+            fig = lying(300, 120, (60, 90, 200, 255))
+            im.alpha_composite(fig, (x, 860 - fig.height))
+        path = self.base / name
+        im.save(path)
+        return path
+
+    def test_plan_never_mixes_lying_and_standing_in_one_row(self):
         r = self.plan([0, 1, 2, 3, 12, 13, 14, 15])
-        self.assertEqual(json.loads((self.work / r["folder"] / "batch.json").read_text("utf-8"))["rows"], 2)
-        image = self.fall_sheet("fall.png")
+        record = json.loads((self.work / r["folder"] / "batch.json").read_text("utf-8"))
+        self.assertEqual(record["rows"], 2)
+        self.assertEqual(record["slots"], [0, 1, 2, 3, 15, 12, 13, 14], "standing poses in row one, lying poses in row two")
+        poses = {}
+        for c in record["cells"]:
+            poses.setdefault(c["row"], set()).add(c["pose"])
+        self.assertEqual(poses, {1: {"upright"}, 2: {"lying"}})
+        image = self.standing_then_lying_sheet("fall.png")
         out = self.json_cli("sheet", "import", "flowchar", str(image), "--batch", "fall", "--dry-run")
         boxes = {f["slot"]: f["sheet_box"] for f in out["frames"]}
-        self.assertGreater(boxes[15][0], 1200, "the standing figure on the right is slot 15, not the fifth one read")
+        self.assertGreater(boxes[15][0], 1500, "the fifth standing figure of row one is slot 15")
         self.assertLess(boxes[12][0], 300)
+        self.assertGreater(boxes[12][1], 500, "the lying figures are read from row two")
         self.assertIsNone(out["suggested_order"])
 
     def test_a_cut_that_does_not_match_the_poses_is_refused_with_a_suggestion(self):
-        self.plan([0, 1, 2, 3, 15, 12, 13, 14])  # planned: standing first in row two
-        image = self.fall_sheet("fall-swapped.png")  # drawn: standing last
+        self.plan([0, 1, 2, 3, 15, 12, 13, 14])  # planned: standing row, then the lying row
+        image = self.fall_sheet("fall-swapped.png")  # drawn the old way: the standing figure last in row two
         bad = self.run_cli("sheet", "import", "flowchar", str(image), "--batch", "fall", ok=False)
         self.assertIn("轮廓和原版姿势对不上", bad.stderr)
         self.assertIn("--order 0,1,2,3,12,13,14,15", bad.stderr)
