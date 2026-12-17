@@ -397,5 +397,30 @@ class RelativeReference(Review):
         self.assertIn(str(self.base / "没有这张图.png"), out)
 
 
+# ---------------------------------------------------------------- M2. adjacent pieces of one action are not "duplicate names"
+
+class AdjacentPieces(Review):
+
+    def clips(self, rows):
+        (self.work / "design" / PID / "clips.json").write_text(json.dumps(dict(clips=[
+            dict(name=n, action=n, start=a, end=b) for n, a, b in rows]), ensure_ascii=False), "utf-8")
+
+    def test_the_female_fighter_preset_has_no_gaps_for_its_split_actions(self):
+        self.project(frames=136, drawn=[])
+        preset = json.loads((ROOT / ".claude/skills/dnf-character-patch/assets/character_motions.json").read_text("utf-8"))["ft"]
+        (self.work / "design" / PID / "clips.json").write_text(json.dumps(dict(clips=preset["clips"]), ensure_ascii=False), "utf-8")
+        gaps = self.json_cli("stage", PID)["gaps"]
+        self.assertEqual([g for g in gaps if "重名" in g], [])
+        self.assertEqual(self.json_cli("stage", PID)["groups"][0]["action"], "休闲待机")
+        jump = next(g for g in self.json_cli("stage", PID)["groups"] if g["action"] == "跳跃")
+        self.assertEqual(jump["slots"], list(range(42, 49)))
+
+    def test_a_name_used_again_further_on_is_still_asked_about(self):
+        self.project(drawn=[])
+        self.clips([("待机", 0, 3), ("跑步", 4, 7), ("待机", 8, 11), ("走路", 12, 19)])
+        gaps = self.json_cli("stage", PID)["gaps"]
+        self.assertTrue([g for g in gaps if "重名" in g], gaps)
+
+
 if __name__ == "__main__":
     unittest.main()

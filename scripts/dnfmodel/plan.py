@@ -147,7 +147,7 @@ def _checked_clips(design):
         total = int((patch_data(design) or {}).get("frames") or 0)
     except (TypeError, ValueError, UserError):
         total = 0
-    groups, problems, owner, names = {}, [], {}, {}
+    groups, problems, owner, names, last = {}, [], {}, {}, {}
     rows = data.get("clips", []) if isinstance(data, dict) else []
     for k, clip in enumerate(rows if isinstance(rows, list) else []):
         if not isinstance(clip, dict):
@@ -163,9 +163,12 @@ def _checked_clips(design):
         if start > end:
             problems.append(f"clips.json 的“{label}”起止写反了（start {start} 大于 end {end}），没用这一段。改成 start {end}、end {start}。")
             continue
-        if label in names:
+        # A piece that continues the same-named piece right before it is one action split in the class preset (the female
+        # fighter's 跳跃 42–47 + 48): merged without a question. Only a name used again elsewhere is asked about (review3 M2).
+        if label in names and last.get(label) != start - 1:
             problems.append(f"clips.json 里有两段重名的“{label}”（文件序号 {names[label]} 和 {start}–{end}），合成了一组：确认是不是同一个动作。")
         names.setdefault(label, f"{start}–{end}")
+        last[label] = end
         frames = list(range(start, end + 1))
         outside = [s for s in frames if s < 0 or (total and s >= total)]
         if outside:
