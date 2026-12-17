@@ -1,0 +1,115 @@
+"""Regression tests for the third independent review (output/night-2026-12-18/agents/review3.md): one class per finding,
+each test written to fail before its fix.
+
+Fixtures are synthetic (tests/test_dnfmodel_flow.Base: reference frames and "drawings" are figures, no game client, no
+network, no paid service). A killed process is stood in for by what it leaves on disk, as the review's own scripts did.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import textwrap
+import unittest
+
+from PIL import Image, ImageDraw
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from test_dnfmodel import ROOT  # noqa: E402
+from test_dnfmodel_flow import Base  # noqa: E402
+
+SCRIPTS = ROOT / "scripts"
+PID = "flowchar"
+
+
+def paint(path, colour=(0, 255, 0, 255), box=(240, 300, 260, 320)):
+    im = Image.open(path).convert("RGBA")
+    ImageDraw.Draw(im).rectangle(box, fill=colour)
+    im.save(path)
+
+
+class Review(Base):
+
+    def py(self, code, ok=True):
+        """Python in the test workspace (environment set before dnfmodel_env is imported); returns the last JSON line."""
+        head = "import sys, json\nsys.path[:0] = [sys.argv[1], sys.argv[1] + '/workbench']\n"
+        r = subprocess.run([sys.executable, "-X", "utf8", "-c", head + textwrap.dedent(code), str(SCRIPTS)], capture_output=True,
+                           text=True, encoding="utf-8", env=self.env, cwd=self.base, timeout=600)
+        if not ok:
+            return r
+        if r.returncode:
+            self.fail(f"python -> {r.returncode}\n{r.stdout}\n{r.stderr}")
+        lines = [line for line in r.stdout.strip().splitlines() if line.strip()]
+        return json.loads(lines[-1]) if lines else None
+
+    def issue(self, number, slot, marks, note):
+        path = self.work / "design" / PID / "workbench" / "issues.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        row = dict(t="2026-12-18 00:00:00", op="open", by="user", issue=number, frames=[slot], asset="character", note=note,
+                   marks=[dict(frame=slot, x=x, y=y, r=5) for x, y in marks])
+        with path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+
+# ---------------------------------------------------------------- H1. 后手 on a frame with one grip point
+
+class OneGripPoint(Review):
+    """The synthetic project records one grip point per frame, (262, 330): which hand it is cannot be told."""
+
+    SLOT = 9
+    GRIP = (262, 330)
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=list(range(0, 12)))
+
+    def prepare(self, *extra, ok=True):
+        args = ("repair", "prepare", PID, "--frame", str(self.SLOT + 1), *extra)
+        if ok:
+            return self.json_cli(*args)
+        r = self.run_cli(*args, ok=False)
+        r.stderr = (r.stderr or "") + (r.stdout or "")
+        return r
+
+    def test_back_hand_without_its_own_point_is_refused_and_names_how_to_mark_it(self):
+        r = self.prepare("--part", "后手", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("motion", r.stderr)
+        self.assertIn("--points", r.stderr)
+        self.assertIn(f"{self.SLOT}:back_hand=", r.stderr)          # file number, not the workbench frame number
+        self.assertFalse((self.design / "repair").exists() and any((self.design / "repair").glob("r*")), "no job for a guess")
+
+    def test_front_hand_with_a_single_unnamed_point_is_not_guessed_either(self):
+        r = self.prepare("--part", "前手", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("front_hand", r.stderr)
+
+    def test_back_hand_with_a_player_mark_uses_the_mark_and_never_the_grip_point(self):
+        self.issue(1, self.SLOT, [(236, 330)], "后面那只手好像甩到前面去了")
+        job = self.prepare("--part", "后手", "--issue", "1")
+        prompt = (self.work / job["folder"] / "prompt.md").read_text("utf-8")
+        saved = json.loads((self.work / job["folder"] / "job.json").read_text("utf-8"))
+        self.assertIsNone(saved["hand"])
+        self.assertNotIn("original grip point", prompt)
+        self.assertNotIn("原版握点", prompt)
+        self.assertTrue(any("没有用" in n or "分不出" in n for n in job["scope"]), job["scope"])
+
+    def test_a_back_hand_the_agent_marked_is_used(self):
+        self.run_cli("motion", PID, "--points", f"{self.SLOT}:back_hand=240,328")
+        job = self.prepare("--part", "后手")
+        saved = json.loads((self.work / job["folder"] / "job.json").read_text("utf-8"))
+        self.assertEqual(saved["hand"], [240, 328])
+        self.assertTrue(any("motion --points" in n for n in job["scope"]), job["scope"])
+
+    def test_two_points_still_pick_by_side(self):
+        data = json.loads((self.design / "patch.json").read_text("utf-8"))
+        data["review_frames"][str(self.SLOT)]["grip"] = [[230, 330], [290, 300]]
+        (self.design / "patch.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        job = self.prepare("--part", "后手")
+        saved = json.loads((self.work / job["folder"] / "job.json").read_text("utf-8"))
+        self.assertEqual(saved["hand"], [230, 330])
+
+
+if __name__ == "__main__":
+    unittest.main()

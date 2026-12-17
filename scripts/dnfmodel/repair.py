@@ -368,11 +368,38 @@ def _region_counts(labels, mask):
     return {ZH[REGIONS[k]]: int(n) for k, n in sorted(enumerate(counts), key=lambda kv: -kv[1]) if n}
 
 
-def _pick_hands(hands, choice, marks):
+AGENT_HAND_KEYS = {"front": "front_hand", "back": "back_hand"}
+SIDE_WORDS = {"front": "前手", "back": "后手", "left": "左手", "right": "右手"}
+
+
+def _agent_hands(design, slot):
+    """Hands the agent marked on this frame with `dnfmodel motion --points <file number>:back_hand=x,y` (or front_hand,
+    or hands=x,y|x,y): {"front_hand": [x, y], "back_hand": [x, y], "hands": [[x, y], ...]} as far as given."""
+    saved = read_json(env.DESIGN / design / "motion" / "points.json", {}) or {}
+    entry = saved.get(str(slot)) or {}
+    out = {}
+    for key in ("front_hand", "back_hand", "hands"):
+        pts = [[int(round(float(v[0]))), int(round(float(v[1])))] for v in (entry.get(key) or [])
+               if isinstance(v, (list, tuple)) and len(v) == 2]
+        if pts:
+            out[key] = pts[0] if key != "hands" else pts
+    return out
+
+
+def _pick_hands(hands, choice, marks, agent=None):
     """Which hand point(s) a word means. DNF sprites face right (inferred from the class sheets): the front hand is the one
-    further right on screen."""
+    further right on screen. Front, back, left and right are only told apart when two hands are known: one recorded grip
+    point may be either hand, so it is never handed out as "the back hand" (review3 H1)."""
+    agent = agent or {}
+    if choice in AGENT_HAND_KEYS and agent.get(AGENT_HAND_KEYS[choice]):
+        return [agent[AGENT_HAND_KEYS[choice]]], f"{SIDE_WORDS[choice]}用 Agent 标的点（dnfmodel motion --points）"
+    if choice in SIDE_WORDS and len(agent.get("hands") or []) >= 2:
+        hands = agent["hands"]
     if not hands:
         return [], "这一帧没有手的位置（没有握点记录，也读不到原版武器图层）"
+    if choice in SIDE_WORDS and len(hands) < 2:
+        x, y = hands[0]
+        return [], (f"这一帧只记了一个握点 ({x},{y})，分不出它是前手还是后手，没有用它定{SIDE_WORDS[choice]}的位置")
     if choice in ("front", "right"):
         return [max(hands, key=lambda p: p[0])], ("前手按画面上更靠右的手（推断：角色面朝右）" if choice == "front" else "右手按画面右侧理解")
     if choice in ("back", "left"):
@@ -383,6 +410,13 @@ def _pick_hands(hands, choice, marks):
     if len(hands) == 1:
         return hands, "这一帧只有一只手有握点"
     return hands, "没说哪只手，两只手都在范围内"
+
+
+def _mark_hand_hint(slot, choice):
+    key = AGENT_HAND_KEYS.get(choice, "back_hand")
+    return (f"先看 context 图找到{SIDE_WORDS.get(choice, '这只手')}，再用 dnfmodel motion <工程> --points {slot}:{key}=x,y 标出来"
+            f"（{slot} 是文件序号，即第 {slot + 1} 帧；x,y 是世界坐标），或用 --region x,y,w,h 给出范围、--issue 带上玩家标记。"
+            "不要拿另一只手的握点代替。")
 
 
 def scope_mask(design, data, slot, labels, info, before, part=None, region=None, marks=()):
@@ -407,20 +441,26 @@ def scope_mask(design, data, slot, labels, info, before, part=None, region=None,
         classes, choice, radius = PARTS[key]
         hand_points = []
         if choice:
-            hand_points, why = _pick_hands(info["hands"], choice, mark_points)
+            hand_points, why = _pick_hands(info["hands"], choice, mark_points, _agent_hands(design, slot))
             notes.append(why)
         if radius:
             if not hand_points:
                 if not mark_points:
+                    if choice in SIDE_WORDS:
+                        raise UserError(f"第 {slot + 1} 帧找不到{SIDE_WORDS[choice]}的位置：{why}。" + _mark_hand_hint(slot, choice))
                     raise UserError(f"第 {slot + 1} 帧找不到手的位置：用 --region x,y,w,h 给出范围（Agent 看图决定），或用 --issue 带上玩家的标记。")
                 hand_points = mark_points
+                notes.append(f"{key}：按玩家标记 {mark_points} 定范围")
             disk = _disk(hand_points, radius)
             # Where the hand is drawn now (it may be the wrong place) belongs to the edit too.
             drawn = figure & (labels == IDX["hand"]) & _dilate(disk, 6)
             part_mask = disk | _dilate(drawn, 2)
             if mark_points:
                 part_mask |= _disk(mark_points, 8)
-            notes.append(f"{key}：以 {hand_points} 为中心半径 {radius} px（手的位置来自{('原版武器图层' if info['source'] == 'layers' else '握点记录')}）")
+            if not (choice in SIDE_WORDS and hand_points is mark_points):
+                origin = ("Agent 标的点" if "motion --points" in (why if choice else "") else
+                          "原版武器图层" if info["source"] == "layers" else "握点记录")
+                notes.append(f"{key}：以 {hand_points} 为中心半径 {radius} px（手的位置来自{origin}）")
         else:
             part_mask = figure & np.isin(labels, [IDX[c] for c in classes])
             if hand_points:
@@ -1144,7 +1184,7 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
     if part:
         key = max((k for k in PARTS if k in part), key=len, default=None)
         if key and PARTS[key][1]:
-            picked, _ = _pick_hands(info["hands"], PARTS[key][1], [(m["x"], m["y"]) for m in marks])
+            picked, _ = _pick_hands(info["hands"], PARTS[key][1], [(m["x"], m["y"]) for m in marks], _agent_hands(design, slot))
             if picked:
                 hand_pick = picked[0]
                 target_point = [(hand_pick[0] - crop[0]) * zoom + zoom // 2, (hand_pick[1] - crop[1]) * zoom + zoom // 2]
