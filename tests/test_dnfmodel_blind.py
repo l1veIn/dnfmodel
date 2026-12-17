@@ -190,6 +190,33 @@ class NeedInfo(Blind):
         self.assertFalse(any("不在人物身上" in w for w in r2["warnings"]), r2["warnings"])
 
 
+# ---------------------------------------------------------------- 3. resume without a name, two look-alike projects
+
+
+class ResumeTwins(Blind):
+
+    def test_resume_without_a_name_lists_look_alike_projects(self):
+        self.project("fullset", frames=20, drawn=range(20))
+        self.project(PID, frames=20, drawn=[0, 1, 2, 3])       # newer: the pilot of a second try, same name and class
+        r = self.json_cli("resume")
+        self.assertEqual(r["id"], PID)
+        self.assertTrue(r["ambiguous"])
+        self.assertEqual(r["picked"]["by"], "最近修改")
+        self.assertEqual(sorted(c["id"] for c in r["picked"]["candidates"]), ["flowchar", "fullset"])
+        full = next(c for c in r["picked"]["candidates"] if c["id"] == "fullset")
+        self.assertEqual((full["frames_done"], full["frames_total"]), (20, 20))
+        text = self.run_cli("resume").stdout
+        self.assertIn("fullset", text.splitlines()[0])
+        self.assertIn("先问玩家", text)
+
+    def test_resume_with_one_project_is_not_ambiguous(self):
+        self.project(PID, frames=20, drawn=[0, 1])
+        r = self.json_cli("resume")
+        self.assertFalse(r["ambiguous"])
+        self.assertNotIn("先问玩家", self.run_cli("resume").stdout)
+        self.assertNotIn("ambiguous", self.json_cli("resume", PID))
+
+
 # ---------------------------------------------------------------- small: the plain view before the pilot is approved
 
 

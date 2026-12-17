@@ -263,11 +263,41 @@ def _decision_text(d):
     return lines
 
 
+def _same_name(row, rows):
+    """Other projects a player could mean by the same words: same project name, or same character and class."""
+    def key(r):
+        return (r.get("character") or "", r.get("class") or "")
+    return [r for r in rows if r["id"] != row["id"]
+            and ((r.get("name") and r.get("name") == row.get("name")) or (r.get("character") and key(r) == key(row)))]
+
+
 def cmd_resume(a):
     from . import status
     import issues
-    row = resolve_project(a.project)
+    picked = None
+    if not a.project:
+        # No name: the most recently changed project, but never silently when another one looks the same to the player.
+        rows = sorted(projects(), key=last_activity, reverse=True)
+        if not rows:
+            raise UserError("工作区里还没有工程。")
+        twins = _same_name(rows[0], rows)
+        picked = dict(by="最近修改", ambiguous=bool(twins), candidates=[])
+        for r in [rows[0]] + twins:
+            try:
+                st = status.project_status(r)
+            except Exception:  # noqa: BLE001 - a broken project is still a candidate the player may mean
+                st = dict(frames={}, stage="无法读取")
+            fr = st.get("frames") or {}
+            picked["candidates"].append(dict(id=r["id"], name=r.get("name"), character=r.get("character"), cls=r.get("class"),
+                                             frames_done=fr.get("done"), frames_total=fr.get("total"), stage=st.get("stage"),
+                                             last_activity=last_activity(r)))
+        row = rows[0]
+    else:
+        row = resolve_project(a.project)
     s = status.project_status(row)
+    if picked:
+        s["picked"] = picked
+        s["ambiguous"] = picked["ambiguous"]
     state = issues.replay(s["design"]) if (env.DESIGN / s["design"] / "patch.json").exists() else {"issues": []}
     def detail(i):
         return dict(issue=i["issue"], unit=i["unit"], frames=[f + 1 for f in i.get("frames", [])], slots=i.get("frames", []),
@@ -281,13 +311,23 @@ def cmd_resume(a):
     snaps, outs = history.snapshots(row["id"]), export.exports(row["id"])
     s["last_snapshot"] = snaps[0] if snaps else None
     s["last_export"] = outs[0] if outs else None
+    if s["last_export"] and s["last_export"].get("folder") and not (env.WORK / s["last_export"]["folder"]).exists():
+        s["last_export"] = dict(s["last_export"], missing_here=True)
     lines = [status.as_text(s)] + _decision_text(s["decisions"])
+    if picked and picked["ambiguous"]:
+        def cand(c):
+            done = f"{c['frames_done']}/{c['frames_total']} 帧" if c.get("frames_total") else "还没建工程"
+            return f"{c['name']}（{c['id']}，{done}，{c.get('stage') or ''}）"
+        lines.insert(0, "注意：有 " + str(len(picked["candidates"])) + " 个看起来一样的工程：" + "；".join(cand(c) for c in picked["candidates"])
+                     + f"。没给名字，按最近修改选了 {row['id']}。先问玩家说的是哪一个（例如“全套那个还是小样那个？”），"
+                     "再用 dnfmodel resume <工程ID> 接着做。")
     if s.get("references"):
         lines.append("参考图：" + "、".join(s["references"]))
     if s["last_snapshot"]:
         lines.append(f"最近快照：{s['last_snapshot']['name']}")
     if s["last_export"]:
-        lines.append(f"最近导出：{s['last_export'].get('folder')}")
+        lines.append(f"最近导出：{s['last_export'].get('folder')}"
+                     + ("（这台电脑上没有这个文件夹：导出记录是随备份带过来的，需要时重新导出）" if s["last_export"].get("missing_here") else ""))
     for i in s["open_issue_details"]:
         lines.append(f"  待修 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧（文件序号 {i['slots']}）：{i['note']}")
     for i in s["review_issue_details"]:
