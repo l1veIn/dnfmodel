@@ -590,8 +590,9 @@ class LowFindings(Review):
                                        frames=[9], marks=[dict(frame=9, x=262, y=330, r=5)], note="手不对",
                                        context=dict(mode="simple", frame=9, weapon="tonfa")), ensure_ascii=False) + "\n", "utf-8")
         out = self.run_cli("patch", PID, "issues").stdout
-        line = next(l for l in out.splitlines() if "/review#" in l)
-        self.assertIn("简洁视图", line)
+        lines = out.splitlines()
+        at = next(n for n, l in enumerate(lines) if "复现：/review#" in l)   # the link stays alone after 复现：
+        self.assertIn("简洁视图", lines[at + 1])
 
     def test_l3_grip_wording_does_not_assume_a_sword(self):
         for name in ("scripts/dnfmodel/cli.py", "scripts/dnfmodel/status.py", "scripts/dnfmodel/sheet.py", "scripts/workbench/issues.py"):

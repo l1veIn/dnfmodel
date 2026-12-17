@@ -301,7 +301,9 @@ def cmd_list(ident, show_all=False):
             # The link opens the professional view: only it can land on one frame and weapon. Say so when the player
             # used the plain view, so nobody thinks the link is the page the player saw (review3 L11).
             plain = (i.get("context") or {}).get("mode") == "simple"
-            print(f"    复现{'（专业视图里的同一帧、同一件装备；玩家当时用的是简洁视图）' if plain else ''}：{repro(ident, i)}")
+            print(f"    复现：{repro(ident, i)}")
+            if plain:
+                print("    （玩家当时用的是简洁视图；这个链接打开专业视图里的同一帧、同一件装备）")
         for h in i["history"]:
             if h.get("note"):
                 print(f"    {h['t']} {WHO.get(h['by'], h['by'])} {OP_TEXT.get(h['op'], h['op'])}：{h['note']}")
