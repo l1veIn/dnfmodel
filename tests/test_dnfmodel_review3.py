@@ -43,10 +43,10 @@ class Review(Base):
         lines = [line for line in r.stdout.strip().splitlines() if line.strip()]
         return json.loads(lines[-1]) if lines else None
 
-    def issue(self, number, slot, marks, note):
+    def issue(self, number, slot, marks, note, unit="跑步"):
         path = self.work / "design" / PID / "workbench" / "issues.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
-        row = dict(t="2026-12-18 00:00:00", op="open", by="user", issue=number, frames=[slot], asset="character", note=note,
+        row = dict(t="2026-12-18 00:00:00", op="open", by="user", issue=number, frames=[slot], asset="character", unit=unit, note=note,
                    marks=[dict(frame=slot, x=x, y=y, r=5) for x, y in marks])
         with path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -420,6 +420,105 @@ class AdjacentPieces(Review):
         self.clips([("待机", 0, 3), ("跑步", 4, 7), ("待机", 8, 11), ("走路", 12, 19)])
         gaps = self.json_cli("stage", PID)["gaps"]
         self.assertTrue([g for g in gaps if "重名" in g], gaps)
+
+
+# ---------------------------------------------------------------- M5. an old finished project imported into this version
+
+class OldFinishedProject(Review):
+    """The whole set drawn, the pilot approved by an older tool that kept no picture of what was approved."""
+
+    def setUp(self):
+        super().setUp()
+        self.run_cli("workspace")
+        self.run_cli("brief", "start", PID, "--name", "流程角色", "--class", "女格斗家")
+        self.design, self.native = self.project(drawn=range(20))
+        self.run_cli("brief", "set", PID, "scope.preset=quick", "scope.after_pilot=full", "--source", "user")
+        old = dict(t="2026-12-01 10:00:00", source="user", note="小样可以")
+        (self.design / "production.json").write_text(json.dumps(dict(
+            pilot=dict(actions=["待机", "跑步"], slots=[0, 1, 2, 3, 8, 9, 10, 11], source="agent"),
+            pilot_approved=old, approved_actions={"待机": old, "跑步": old}), ensure_ascii=False), "utf-8")
+
+    def test_it_is_not_sent_back_to_the_pilot(self):
+        st = self.json_cli("stage", PID)
+        self.assertNotEqual(st["phase"], "phase1a", st["phase_text"])
+        self.assertTrue(any(w["kind"] == "reapprove" for w in st["waiting"]), st["waiting"])
+        self.assertFalse(any(w["kind"] == "approve_pilot" for w in st["waiting"]), st["waiting"])
+        s = self.json_cli("status", PID)
+        npk = next(m for m in s["modules"] if m["id"] == "npk_export")
+        self.assertNotEqual(npk["status"], "waiting", npk)
+        self.assertNotIn("第一步", self.run_cli("resume", PID).stdout)
+
+    def test_resume_and_stage_name_the_same_next_step(self):
+        self.issue(1, 18, [(250, 300)], "跑步手不对")
+        self.run_cli("issue-fix", PID, "1", "改了手")
+        nxt = [self.json_cli("status", PID)["next"], self.json_cli("stage", PID)["next"], self.json_cli("resume", PID)["next"]]
+        self.assertEqual(len(set(nxt)), 1, nxt)
+        self.assertIn("复核", nxt[0])
+
+
+# ---------------------------------------------------------------- M6. vague feedback has a way in the Skill
+
+class VagueFeedbackDocs(unittest.TestCase):
+
+    def test_the_skill_says_what_to_do_with_hands_look_odd(self):
+        skill = (ROOT / "skills/dnfmodel/SKILL.md").read_text("utf-8")
+        review = (ROOT / "skills/dnfmodel/references/review.md").read_text("utf-8")
+        self.assertIn("手看着怪怪的", skill)
+        self.assertIn("### 说不清哪里的反馈", review)
+        section = review.split("### 说不清哪里的反馈", 1)[1].split("###", 1)[0]
+        for words in ("--kind hands --weapon all", "grip-check", "motion", "不要让玩家报帧号"):
+            self.assertIn(words, section)
+
+
+# ---------------------------------------------------------------- low findings
+
+class LowFindings(Review):
+
+    def test_l2_stage_names_the_dnfmodel_command_not_the_kit_script(self):
+        self.project(drawn=[0, 1, 2, 3, 8, 9, 10, 11])
+        self.run_cli("pilot", PID, "set", "--clip", "待机", "--clip", "跑步")
+        st = self.json_cli("stage", PID)
+        self.assertIn("grip-check", st["next"])
+        self.assertNotIn("patch.py", st["next"])
+        self.assertIn("dnfmodel patch flowchar grip-check", st["next"])
+
+    def test_l4_the_workbench_speaks_to_the_player(self):
+        self.project(drawn=[0, 1, 2, 3, 8, 9, 10, 11])
+        self.run_cli("pilot", PID, "set", "--clip", "待机", "--clip", "跑步")
+        view = self.py("""
+            import player
+            print(json.dumps(player.overview('flowchar')['questions'], ensure_ascii=False))
+        """)
+        self.assertTrue(view, "the pilot is drawn: something waits for the player")
+        for q in view:
+            self.assertNotIn("Agent", q["text"], q)
+            self.assertNotIn("请玩家", q["text"], q)
+
+    def test_l5_resume_shows_what_the_player_added(self):
+        self.project(drawn=range(20))
+        self.issue(2, 2, [(330, 200)], "这里颜色不对", unit="待机")
+        log = self.work / "design" / PID / "workbench" / "issues.jsonl"
+        with log.open("a", encoding="utf-8") as f:
+            for e in (dict(op="need_info", by="agent", issue=2, note="你是想说哪一块的颜色？"),
+                      dict(op="note", by="user", issue=2, note="我是说夹克的红色太暗了")):
+                f.write(json.dumps(dict(t="2026-12-18 01:00:00", **e), ensure_ascii=False) + "\n")
+        r = self.json_cli("resume", PID)
+        item = next(i for i in r["open_issue_details"] if i["issue"] == 2)
+        self.assertEqual(item["player_added"], ["我是说夹克的红色太暗了"])
+        self.assertIn("夹克的红色太暗了", self.run_cli("resume", PID).stdout)
+
+    def test_l6_the_last_restore_line_goes_once_its_groups_were_looked_at_again(self):
+        self.project(drawn=range(20))
+        (self.work / "design" / PID / "stage.json").write_text(json.dumps(dict(schema=1, events=[dict(
+            op="restore", t="2026-12-18 06:49:37", snapshot="20261218-064937_修前", changed=["待机"], missing=[])]),
+            ensure_ascii=False), "utf-8")
+        self.assertIn("上次恢复快照", self.run_cli("stage", PID).stdout)
+        self.run_cli("stage", PID, "--agent-ok", "待机", "--note", "恢复后重看了待机整组")
+        self.assertNotIn("上次恢复快照", self.run_cli("stage", PID).stdout)
+
+    def test_l3_grip_wording_does_not_assume_a_sword(self):
+        for name in ("scripts/dnfmodel/cli.py", "scripts/dnfmodel/status.py", "scripts/dnfmodel/sheet.py", "scripts/workbench/issues.py"):
+            self.assertFalse("刀柄" in (ROOT / name).read_text("utf-8"), name)
 
 
 if __name__ == "__main__":

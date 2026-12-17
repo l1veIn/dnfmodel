@@ -1233,7 +1233,7 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
     if not slots:
         raise UserError("要写明确认的是哪几帧：--slots 9-12（文件序号）。")
     if not (note or "").strip():
-        raise UserError("确认握点要写一句看到了什么，例如 --note \"检查图第 10 帧拳头包住刀柄，肘部连贯\"。没看图就不要确认。")
+        raise UserError("确认握点要写一句看到了什么，例如 --note \"检查图第 10 帧拳头包住武器握点，肘部连贯\"。没看图就不要确认。")
     have = plans.drawn(design, data)
     missing = [s for s in slots if s not in have]
     if missing:

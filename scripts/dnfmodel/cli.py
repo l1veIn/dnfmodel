@@ -387,8 +387,14 @@ def cmd_resume(a):
         s["ambiguous"] = picked["ambiguous"]
     state = issues.replay(s["design"]) if (env.DESIGN / s["design"] / "patch.json").exists() else {"issues": []}
     def detail(i):
+        # What the player wrote after opening the issue (an answer to issue-ask, a note in the professional view): the
+        # original words alone are not the request any more (review3 L5).
+        added = [h.get("note", "") for h in i.get("history", [])[1:] if h.get("by") == "user" and h.get("op") == "note" and h.get("note")]
         return dict(issue=i["issue"], unit=i["unit"], frames=[f + 1 for f in i.get("frames", [])], slots=i.get("frames", []),
-                    marks=i.get("marks", []), note=i.get("note", ""), status=i["status"])
+                    marks=i.get("marks", []), note=i.get("note", ""), player_added=added, status=i["status"])
+
+    def said(i):
+        return i["note"] + ("（玩家补充：" + "；".join(i["player_added"]) + "）" if i.get("player_added") else "")
     s["open_issue_details"] = [detail(i) for i in state["issues"] if i["status"] == "open"]
     s["review_issue_details"] = [detail(i) for i in state["issues"] if i["status"] == "fixed"]
     s["need_info_issue_details"] = [dict(detail(i), asked=next((h.get("note", "") for h in reversed(i["history"]) if h["op"] == "need_info"), ""))
@@ -414,9 +420,9 @@ def cmd_resume(a):
         lines.append(f"最近导出：{s['last_export'].get('folder')}"
                      + ("（这台电脑上没有这个文件夹：导出记录是随备份带过来的，需要时重新导出）" if s["last_export"].get("missing_here") else ""))
     for i in s["open_issue_details"]:
-        lines.append(f"  待修 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧（文件序号 {i['slots']}）：{i['note']}")
+        lines.append(f"  待修 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧（文件序号 {i['slots']}）：{said(i)}")
     for i in s["review_issue_details"]:
-        lines.append(f"  待复核 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧：{i['note']}")
+        lines.append(f"  待复核 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧：{said(i)}")
     for i in s["need_info_issue_details"]:
         lines.append(f"  等玩家说明 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧：{i['note']}（Agent 回复：{i['asked']}）")
     emit(s, a.json, "\n".join(lines))
@@ -514,9 +520,9 @@ def cmd_sheet(a):
                 lines.append("还没画齐、暂不检查的动作：" + "、".join(m["waiting"]))
             if r["grip_unverified"]:
                 partial = {f: h for f, h in r["grip_unverified_hands"].items() if len(h) == 1}
-                lines.append(f"第 {_frames_text(r['grip_unverified'])} 帧有拳头没对位，工具没有核对这些手的握持（握点检查也看不出围巾、袖子挡住刀柄）。"
+                lines.append(f"第 {_frames_text(r['grip_unverified'])} 帧有拳头没对位，工具没有核对这些手的握持（握点检查也看不出围巾、袖子挡住了握住武器的地方）。"
                              + (f"其中只差一只手的：" + "，".join(f"第 {f} 帧握点 {h[0]}" for f, h in list(partial.items())[:8]) + "。" if partial else "")
-                             + "看检查图的握点放大：拳头不在握把上就用 --anchors 重新导入（两只拳头用 | 隔开）；看过没问题再运行 "
+                             + "看检查图的握点放大：拳头不在握点上就用 --anchors 重新导入（两只拳头用 | 隔开）；看过没问题再运行 "
                              f"sheet check {a.project} --slots <文件序号> --grip-ok --hand 1|2|both --note \"看到了什么\"。")
         return emit(r, a.json, "\n".join(lines))
     if a.action == "targets":

@@ -343,7 +343,7 @@ def fix_refusal(item, note):
     if item["status"] == "fixed":
         return f"#{n} 已经标为已修，正等玩家复核。要补充说明用 issue-note。"
     if not (note or "").strip():
-        return "要写一句改了什么，例如 \"第 10 帧手重画，拳头包住刀柄\"，玩家复核时会看到。"
+        return "要写一句改了什么，例如 \"第 10 帧手重画，拳头包住武器握点\"，玩家复核时会看到。"
     return ""
 
 
