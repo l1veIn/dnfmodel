@@ -472,12 +472,15 @@ def overview(ident):
     state = issues.replay(ident)
     fixed = [i for i in state["issues"] if i["status"] == "fixed"]
     open_ = [i for i in state["issues"] if i["status"] == "open"]
+    asked = [i for i in state["issues"] if i["status"] == "need_info"]
     stage = stage_checks(ident, data)
     found = repairs(ident)
     rows = decisions(ident)
     # Which part of the plain view comes first. The stage module decides when it can; otherwise the files do.
     guess = "pilot"
-    if fixed or found:
+    # The player's own fixed issues wait for the player's look. Repairs the agent made on its own before the player approved
+    # the pilot are not a stage of their own: the pilot (with its buttons) stays in front, with a link to the before/after.
+    if fixed or (found and (pilot["approved"] or not pilot["slots"])):
         guess = "repair"
     elif pilot["approved"] or (data.get("frames") and len(have) > len(pilot["slots"] or [])) or not pilot["slots"]:
         guess = "full"
@@ -502,13 +505,18 @@ def overview(ident):
         questions.append(dict(kind="stage", what="repair", text=f"{r.get('action', '')} 第 {r.get('frames_text') or frames} 帧自动修了"
                               f" {r.get('attempts', '?')} 次还不理想，请你看一眼选哪个", unit=r.get("action"),
                               frame=frames[0] - 1 if frames and type(frames[0]) is int else None))
+    for i in asked:
+        reply = next((h.get("note", "") for h in reversed(i["history"]) if h["op"] == "need_info"), "")
+        questions.append(dict(kind="need_info", issue=i["issue"], unit=i["unit"], asset=i["asset"],
+                              frame=(i["marks"][0]["frame"] if i["marks"] else i["frames"][0] if i["frames"] else None),
+                              text=f"第 {i['issue']} 号问题 Agent 看过，没有改：{reply or '（没有文字）'} 请在聊天里或专业视图里说明一下。"))
     for i in fixed:
         questions.append(dict(kind="review", issue=i["issue"], unit=i["unit"], asset=i["asset"],
                               frame=(i["marks"][0]["frame"] if i["marks"] else i["frames"][0] if i["frames"] else None),
                               text=f"第 {i['issue']} 号问题 Agent 说已改好，请你看一眼：" + (i.get("note") or "（没有文字）")))
     return dict(design=ident, project=_project_id(ident), title=data.get("title", ident), stage=current, stage_guess=guess,
                 stage_text=STAGE_TEXT[current], pilot=pilot, frames=dict(total=data.get("frames"), drawn=len(have)),
-                issues=dict(open=len(open_), fixed=len(fixed)),
+                issues=dict(open=len(open_), fixed=len(fixed), need_info=len(asked)),
                 checks=dict(stage=stage, motion=motion_checks(ident, data), grip=grip_checks(ident, data)),
                 questions=questions[:5], more_questions=max(0, len(questions) - 5),
                 repairs=found, fixed_issues=[dict(issue=i["issue"], asset=i["asset"], unit=i["unit"], frames=i["frames"],

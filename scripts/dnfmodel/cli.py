@@ -274,6 +274,8 @@ def cmd_resume(a):
                     marks=i.get("marks", []), note=i.get("note", ""), status=i["status"])
     s["open_issue_details"] = [detail(i) for i in state["issues"] if i["status"] == "open"]
     s["review_issue_details"] = [detail(i) for i in state["issues"] if i["status"] == "fixed"]
+    s["need_info_issue_details"] = [dict(detail(i), asked=next((h.get("note", "") for h in reversed(i["history"]) if h["op"] == "need_info"), ""))
+                                    for i in state["issues"] if i["status"] == "need_info"]
     s["decisions"] = _decisions(s["design"])
     from . import history, export
     snaps, outs = history.snapshots(row["id"]), export.exports(row["id"])
@@ -290,6 +292,8 @@ def cmd_resume(a):
         lines.append(f"  待修 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧（文件序号 {i['slots']}）：{i['note']}")
     for i in s["review_issue_details"]:
         lines.append(f"  待复核 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧：{i['note']}")
+    for i in s["need_info_issue_details"]:
+        lines.append(f"  等玩家说明 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧：{i['note']}（Agent 回复：{i['asked']}）")
     emit(s, a.json, "\n".join(lines))
 
 
@@ -460,6 +464,11 @@ def cmd_issue_fix(a):
     version = issues._unit_version(design, item["asset"], item["unit"])
     if version is not None:
         event["frames_version"] = version
+    from . import followup
+    slots = followup.slots_of(item)
+    if slots and item.get("asset", "character") == "character":
+        # The pixels the fix is about: an undo or restore that brings other pixels back reopens the issue (dnfmodel followup).
+        event["frames_sha"] = followup.current_shas(design, slots)
     issues.append(design, event)
     frames = "、".join(str(f + 1) for f in item.get("frames", []))
     print(f"#{a.number}（{item['unit']}" + (f" 第 {frames} 帧" if frames else "") + "）已标为已修，等玩家在工作台复核。")
@@ -952,7 +961,7 @@ def parser():
 
 
 # Modules that register their own subcommands (each owns its parser block and command function).
-COMMAND_MODULES = ("stage", "repair", "classdb", "boards", "efficiency", "media")
+COMMAND_MODULES = ("stage", "repair", "classdb", "boards", "efficiency", "media", "followup")
 
 
 def main(argv=None):

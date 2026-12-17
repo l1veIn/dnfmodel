@@ -3,8 +3,8 @@
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const STATUS = {"": "未审", pass: "通过", open: "待修", fixed: "待复核", recheck: "需复核"};
-const ISSUE = {open: "待修", fixed: "已修，待你复核", verified: "已复核", withdrawn: "已撤回"};
-const OPS = {open: "提出", fixed: "已修", reopen: "退回", verify: "复核通过", withdraw: "撤回", note: "备注"};
+const ISSUE = {open: "待修", fixed: "已修，待你复核", need_info: "Agent 看过没改，请你说明", verified: "已复核", withdrawn: "已撤回"};
+const OPS = {open: "提出", fixed: "已修", reopen: "退回", verify: "复核通过", withdraw: "撤回", note: "备注", need_info: "看过没改，请你说明"};
 const S = {projects: [], pid: null, data: null, asset: null, unit: null, k: 0, playing: true, timer: null, images: new Map(), zoom: 1,
            gripFocus: false, motionScope: "all", draft: {frames: [], marks: []}, mode: "simple", wantStage: null};
 // Players start in the plain view (simple.js); whoever switches to the professional view keeps it on this browser.
@@ -637,7 +637,7 @@ function issueCard(i, withPlace) {
     li.append(el("div", {className: "hist"}, `现场：${sceneText(i) || "已记录"} `, again));
   }
   for (const h of i.history.slice(1)) {
-    const author = h.by === "claude" ? "Claude" : h.by === "codex" ? "Codex" : "你";
+    const author = h.by === "claude" ? "Claude" : h.by === "codex" ? "Codex" : h.by === "agent" ? "Agent" : "你";
     li.append(el("div", {className: "hist"}, el("b", {textContent: `${author} ${OPS[h.op] || h.op}`}), ` ${h.t.slice(5, 16)}${h.note ? "：" + h.note : ""}`));
   }
   if (!withPlace) {
@@ -651,14 +651,16 @@ function issueCard(i, withPlace) {
     if (i.status === "fixed") { add("复核通过", "verify", true); add("退回", "reopen"); }
     if (i.status === "verified") add("退回", "reopen");
     if (i.status === "open") add("撤回", "withdraw");
-    add("只加备注", "note");
+    if (i.status === "need_info") { add("回复并交回 Agent", "note", true); add("撤回", "withdraw"); }
+    else add("只加备注", "note");
     li.append(reply, row);
   }
   return li;
 }
 
 function renderIssues() {
-  const list = unitIssues().sort((a, b) => (a.status === "open" || a.status === "fixed" ? 0 : 1) - (b.status === "open" || b.status === "fixed" ? 0 : 1) || b.issue - a.issue);
+  const live = s => s === "open" || s === "fixed" || s === "need_info";
+  const list = unitIssues().sort((a, b) => (live(a.status) ? 0 : 1) - (live(b.status) ? 0 : 1) || b.issue - a.issue);
   $("issuesTitle").textContent = `问题（${list.length}）`;
   $("issues").replaceChildren(...(list.length ? list.map(i => issueCard(i, false)) : [el("li", {className: "muted small", textContent: "这个单元没有问题记录"})]));
 }
@@ -681,7 +683,7 @@ async function submitDraft() {
 
 function renderOverlay() {
   const active = $("overlayFilter").value === "active";
-  const list = S.data.issues.filter(i => !active || i.status === "open" || i.status === "fixed").sort((a, b) => b.issue - a.issue);
+  const list = S.data.issues.filter(i => !active || i.status === "open" || i.status === "fixed" || i.status === "need_info").sort((a, b) => b.issue - a.issue);
   $("overlayList").replaceChildren(...(list.length ? list.map(i => issueCard(i, true)) : [el("li", {className: "muted", textContent: "没有问题"})]));
 }
 

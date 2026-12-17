@@ -25,8 +25,10 @@ NOTE_LIMIT = 5000
 MARK_LIMIT = 40
 # The page records the user's verdicts. Assistants record fixes and notes.
 USER_OPS = {"open", "reopen", "verify", "withdraw", "pass", "clear", "note"}
-CLAUDE_OPS = {"fixed", "note"}
-STATUS_TEXT = {"open": "待修", "fixed": "已修待复核", "verified": "已复核", "withdrawn": "已撤回"}
+CLAUDE_OPS = {"fixed", "note", "need_info", "reopen"}
+# need_info: the agent looked, changed nothing and asks the player to explain (dnfmodel issue-ask); the player's note or
+# reopen sends it back to the agent.
+STATUS_TEXT = {"open": "待修", "fixed": "已修待复核", "need_info": "看过没改，等玩家说明", "verified": "已复核", "withdrawn": "已撤回"}
 # The scene the player was looking at when they opened an issue, so a later session can show exactly the same picture.
 # Older issues have none of this and stay readable.
 CONTEXT_TEXT = {"mode": 20, "weapon": 60, "weapon_label": 60, "weapon_kind": 60, "equipment": 120, "view": 20, "backdrop": 20,
@@ -192,6 +194,10 @@ def replay(ident):
                 item.update(status="fixed", fixed_version=e.get("frames_version"))
             elif op == "reopen":
                 item["status"] = "open"
+            elif op == "need_info":
+                item["status"] = "need_info"
+            elif op == "note" and e.get("by") == "user" and item["status"] == "need_info":
+                item["status"] = "open"  # the player explained: back to the agent
             elif op == "verify":
                 item["status"] = "verified"
             elif op == "withdraw":
@@ -273,7 +279,7 @@ def validate(event, units, by="user"):
 
 def cmd_list(ident, show_all=False):
     state = replay(ident)
-    rows = [i for i in state["issues"] if show_all or i["status"] in ("open", "fixed")]
+    rows = [i for i in state["issues"] if show_all or i["status"] in ("open", "fixed", "need_info")]
     if not rows:
         print("no open issues" if not show_all else "no issues")
     for i in rows:

@@ -43,7 +43,7 @@ SCRIPTS = [
     "dnfmodel/motion.py",
     # Command modules registered by cli.COMMAND_MODULES (an uncommitted draft must never ship just because it exists).
     "dnfmodel/stage.py", "dnfmodel/repair.py", "dnfmodel/classdb.py", "dnfmodel/boards.py", "dnfmodel/efficiency.py",
-    "dnfmodel/media.py",
+    "dnfmodel/media.py", "dnfmodel/followup.py",
     "dnfmodel/data/interview.json", "dnfmodel/data/modules.json", "dnfmodel/data/classes.json",
     *(f"workbench/{n}.py" for n in ("addons", "ani", "bootstrap", "buff", "categories", "character_preview", "customize",
                                      "frame_edit", "game", "illustration_drafts", "issues", "open_workbench", "progress",

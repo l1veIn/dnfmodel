@@ -354,6 +354,7 @@ def restore(pid, name=None, only_frames=False):
                       any(f["path"].startswith(FRAME_EDITS) for f in manifest["files"])))
     plan = _plan(source, manifest, roots)
     stage_before = _stage_hook("before_restore", design)
+    fixes_before = _fixes_hook(design)
     raw = any(prefix.startswith("output/parts/") for prefix, _, _ in roots)
     before = snapshot(pid, "before_restore", raw=raw, quiet=True, design=design)
     staging = Path(tempfile.mkdtemp(prefix=".restore-", dir=env.BACKUPS / row["id"]))
@@ -391,8 +392,12 @@ def restore(pid, name=None, only_frames=False):
                 + "用同一个项目 ID 运行 dnfmodel new 会重新建立职业工程" + ("并接着用它们。" if kept else "。"))
     if staged.get("text"):
         note = (note + "\n" if note else "") + staged["text"]
+    reopened = _fixes_hook(design, fixes_before, pick)
+    if reopened:
+        note = (note + "\n" if note else "") + ("问题单 " + "、".join(f"#{n}" for n in reopened)
+                                              + " 的修改随恢复撤回了，已自动退回“待修”（原因记在问题单里）。")
     return dict(restored=pick, files=written, removed=removed, before=before["name"], design=design, note=note,
-                stage=dict(changed=staged.get("affected", []), missing=staged.get("missing", [])))
+                stage=dict(changed=staged.get("affected", []), missing=staged.get("missing", [])), reopened_issues=reopened)
 
 
 def _stage_hook(name, design, *args):
@@ -402,6 +407,17 @@ def _stage_hook(name, design, *args):
         return getattr(stage, name)(design, *args)
     except Exception:  # noqa: BLE001 - the restore itself is what matters; the stage view recomputes from the pixels anyway
         return None
+
+
+def _fixes_hook(design, before=None, pick=None):
+    """Around a restore: the frames of fixed issues before it (before is None), then reopen the fixes it took back."""
+    try:
+        from . import followup
+        if before is None:
+            return followup.fixed_frames_now(design)
+        return followup.reopen_changed(design, f"恢复快照 {pick}", before=before)
+    except Exception:  # noqa: BLE001 - the restore itself is what matters; `dnfmodel issues` still shows every issue
+        return {} if before is None else []
 
 
 def _prune_roots(roots):
