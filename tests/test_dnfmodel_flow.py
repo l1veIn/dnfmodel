@@ -379,9 +379,10 @@ class Sheet(Base):
         self.assertEqual(s["grip_unverified"], [])
         self.assertIn("确认", s["next"])
         self.assertNotIn("握持还没人核对", s["next"])
-        # A new import of a frame replaces what was confirmed about the old drawing.
+        # A new import replaces what was confirmed about the old drawing: frame 5 is placed differently now (no fist
+        # position), so it is unchecked again; frames 6-8 come out byte for byte the same and keep the look (review2 #15).
         self.run_cli("sheet", "import", "flowchar", str(image), "--order", "4,5,6,7")
-        self.assertEqual(self.json_cli("status", "flowchar")["grip_unverified"], [5, 6, 7, 8])
+        self.assertEqual(self.json_cli("status", "flowchar")["grip_unverified"], [5])
 
     def test_check_flags_faint_noise_that_inflates_height(self):
         _, native = self.project(drawn=[4])
