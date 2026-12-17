@@ -1056,11 +1056,19 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     native.mkdir(parents=True, exist_ok=True)
     kept = target / "sources"
     kept.mkdir(exist_ok=True)
-    source_copy = kept / f"{stamp()}_{image.name}"
-    shutil.copy2(image, source_copy)
+    from .common import sha256
+    digest = sha256(image)
+    # The same generated sheet imported again (a retry with other anchors) is kept once: earlier copy, same content.
+    source_copy = next((p for p in sorted(kept.glob("*")) if p.is_file() and p.stat().st_size == Path(image).stat().st_size
+                        and sha256(p) == digest), None)
+    if source_copy is None:
+        source_copy = kept / f"{stamp()}_{image.name}"
+        shutil.copy2(image, source_copy)
     for slot, world in frames:
         world.save(native / f"{slot:04d}.png")
-    result.update(snapshot_before=snap["name"], source_copy=env.rel(source_copy))
+    for f in report:  # the written pixels, as plan.frame_sha names them: a later change of the frame is visible
+        f["sha"] = plans.frame_sha(design, data, f["slot"])
+    result.update(snapshot_before=snap["name"], source_copy=env.rel(source_copy), source_sha256=digest)
     record_path = target / "placement.json"
     history_rows = read_json(record_path, {"imports": []}) if record_path.is_file() else {"imports": []}
     history_rows["imports"].append(dict({k: v for k, v in result.items() if k != "frames"}, t=now(),

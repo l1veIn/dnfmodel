@@ -164,6 +164,58 @@ class Workspace(unittest.TestCase):
         return root / "output" / f"{designs[-1]}_v01" / "native_frames"
 
 
+class StoreSnapshotTests(Workspace):
+    """Schema 3: snapshot contents live once in store/sha256; schema 2 snapshots (full copies) still restore."""
+
+    def test_unchanged_files_are_stored_once_and_old_snapshots_still_restore(self):
+        import hashlib
+        native = self.make_project(drawn=[0, 1, 2])
+        design = self.work / "design" / "snowtest"
+        sheet = design / "sheets" / "walk" / "sources" / "sheet.png"
+        sheet.parent.mkdir(parents=True)
+        sheet.write_bytes(os.urandom(300_000))
+        first = self.json_cli("snapshot", "snowtest", "--label", "一")
+        second = self.json_cli("snapshot", "snowtest", "--label", "二")
+        store = self.work / "store" / "sha256"
+        objects = [p for p in store.rglob("*") if p.is_file()]
+        self.assertEqual(sum(p.stat().st_size == 300_000 for p in objects), 1, "the raw sheet is stored once for two snapshots")
+        snap = self.work / "backups" / "snowtest" / second["name"]
+        self.assertFalse((snap / "design").exists(), "design files are not copied into the snapshot folder")
+        self.assertTrue((snap / "output" / "native_frames" / "0000.png").is_file(), "finished frames stay readable in place")
+        # Change things, restore the store-based snapshot: exact files back, writable, with their old file times.
+        patch = design / "patch.json"
+        old_patch, old_mtime = patch.read_bytes(), patch.stat().st_mtime_ns
+        patch.write_text("{}", "utf-8")
+        (design / "later.txt").write_text("后来的", "utf-8")
+        self.json_cli("restore", "snowtest", "一")
+        self.assertEqual(patch.read_bytes(), old_patch)
+        self.assertEqual(patch.stat().st_mtime_ns, old_mtime)
+        self.assertTrue(os.access(patch, os.W_OK))
+        self.assertFalse((design / "later.txt").exists())
+        # A schema 2 snapshot made by an earlier version: files copied into the folder, no store key.
+        legacy = self.work / "backups" / "snowtest" / "20200101-000000_旧版"
+        files = []
+        for rel, data in (("design/patch.json", old_patch), ("output/native_frames/0000.png", (native / "0000.png").read_bytes())):
+            (legacy / rel).parent.mkdir(parents=True, exist_ok=True)
+            (legacy / rel).write_bytes(data)
+            files.append(dict(path=rel, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data)))
+        (legacy / "manifest.json").write_text(json.dumps(dict(schema=2, project="snowtest", design="snowtest", label="旧版",
+                                                              created="2020-01-01T00:00:00+08:00", out="snowtest_v01",
+                                                              files=files)), "utf-8")
+        self.json_cli("restore", "snowtest", "旧版")
+        self.assertEqual(patch.read_bytes(), old_patch)
+        self.assertEqual(sorted(p.name for p in native.glob("*.png")), ["0000.png"])
+        # A store object that went missing is reported, nothing is changed.
+        entry = next(f for f in json.loads((self.work / "backups" / "snowtest" / first["name"] / "manifest.json")
+                                          .read_text("utf-8"))["files"] if f["path"] == "design/clips.json")
+        obj = store / entry["sha256"][:2] / entry["sha256"]
+        os.chmod(obj, 0o666)
+        obj.unlink()
+        r = self.run_cli("restore", "snowtest", "一", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("内容库", r.stdout + r.stderr)
+
+
 class RestoreTests(Workspace):
     def test_restore_removes_later_frame_edits_and_frames(self):
         native = self.make_project(drawn=[0, 1, 2])
@@ -198,7 +250,9 @@ class RestoreTests(Workspace):
         self.assertEqual((self.work / "随手笔记.txt").read_text("utf-8"), "不要动")
         # What was undone is kept in the automatic snapshot and can be brought back.
         before = self.work / "backups" / "snowtest" / result["before"]
-        self.assertTrue((before / "design" / "workbench" / "frame_edits" / "0001.json").exists())
+        kept = {f["path"]: f for f in json.loads((before / "manifest.json").read_text("utf-8"))["files"]}
+        edit = kept["design/workbench/frame_edits/0001.json"]  # in the content store since schema 3, by its hash
+        self.assertTrue((self.work / "store" / "sha256" / edit["sha256"][:2] / edit["sha256"]).is_file())
         self.assertTrue((before / "output" / "native_frames" / "0003.png").exists())
         self.json_cli("restore", "snowtest", result["before"])
         self.assertTrue((design / "workbench" / "frame_edits" / "0001.json").exists())
