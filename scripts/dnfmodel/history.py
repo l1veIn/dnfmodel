@@ -820,6 +820,12 @@ def _import_zip(path, rebuild=True):
         if row["id"].casefold() in {p["id"].casefold() for p in reg["projects"]}:
             raise UserError(f"当前工作区已有工程 {row['id']}，未导入。")
         sums = {f["path"]: f["sha256"] for f in meta.get("files", [])}
+        # Every file the backup's list names must be in it: a member lost in copying is named before anything is written.
+        names = {info.filename for info in archive.infolist() if not info.is_dir()}
+        lost = sorted(set(sums) - names)
+        if lost:
+            raise UserError(f"备份 {path.name} 少了 {len(lost)} 个文件（如 {lost[0]}），可能复制时没拷全。没有导入，什么都没改。"
+                            "重新复制备份文件后再导入。")
 
         def digest(info):
             h = hashlib.sha256()

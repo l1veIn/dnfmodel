@@ -124,7 +124,7 @@ def _explicit(value, source):
     if not isinstance(value, str) or not (value := value.strip().strip('"').strip()):
         raise GamePathError(f"{source}没有有效路径。{HINT}")
     try:
-        base = Path(os.path.expandvars(value)).expanduser()
+        base = Path(value) if "%" in value and Path(value).exists() else Path(os.path.expandvars(value)).expanduser()
         if base.name.casefold() == "dnf.exe" and base.is_file():
             base = base.parent
         if base.name.casefold() == "imagepacks2":

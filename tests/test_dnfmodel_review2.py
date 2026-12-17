@@ -14,6 +14,7 @@ import subprocess
 import sys
 import textwrap
 import unittest
+import zipfile
 
 import numpy as np
 from PIL import Image, ImageDraw
@@ -744,6 +745,103 @@ class CoarseEstimate(Review):
         self.assertLessEqual(ilo, 16 + 1, "16 sheets and one character sheet")
         self.assertGreaterEqual(ihi, 16)
         self.assertIn("每张", r["model_calls"]["note"])
+
+
+# ---------------------------------------------------------------- 18-28: smaller findings
+
+
+class SmallerFindings(Review):
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=range(20))
+
+    def test_18_a_backup_missing_a_member_is_refused(self):
+        full = self.json_cli("backup", PID)
+        cut = self.base / "缺一帧.dnfmodel.zip"
+        with zipfile.ZipFile(full["path"]) as src, zipfile.ZipFile(cut, "w") as dst:
+            for info in src.infolist():
+                if not info.filename.endswith("native_frames/0005.png"):
+                    dst.writestr(info, src.read(info))
+        other = self.base / "另一台"
+        r = self.run_cli("import", str(cut), ok=False, env=dict(DNFMODEL_HOME=str(other)))
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("少了 1 个文件", r.stdout + r.stderr)
+        self.assertIn("0005.png", r.stdout + r.stderr)
+
+    def test_19_old_repair_keys_keep_their_attempts(self):
+        stage = self.design / "stage.json"
+        stage.write_text(json.dumps(dict(schema=1, repairs={"跑步|10|握持": dict(
+            key="跑步|10|握持", action="跑步", frames=[10], frames_text="10", check="握持", status="open", extra=0,
+            attempts=[dict(n=1, t="2026-12-18 01:00:00", score=0.2), dict(n=2, t="2026-12-18 01:10:00", score=0.3)])}),
+            ensure_ascii=False), "utf-8")
+        r = self.run_cli("stage", PID, "--attempt", "跑步", "--frames", "10", "--check", "握持", "--score", "0.4", ok=False)
+        self.assertIn("不再自动重试", r.stdout + r.stderr)
+        repairs = json.loads(stage.read_text("utf-8"))["repairs"]
+        self.assertEqual(list(repairs), ["跑步|10|grip"])
+
+    def test_20_a_killed_export_leaves_no_finished_looking_folder(self):
+        r = self.py("""
+            from dnfmodel import export, common
+            def fake(design, *args, check=True):
+                if args and args[0] == "build":
+                    npk = common.out_dir(design, common.patch_data(design)) / "A_flowchar_v01.NPK"
+                    npk.write_bytes(b"package")
+                    (npk.parent / "validation.json").write_text(json.dumps(dict(sha256=common.sha256(npk))), "utf-8")
+            export.run_kit = fake
+            real = export.write_json
+            def killed(path, data):
+                if str(path).endswith("manifest.json"):
+                    raise KeyboardInterrupt
+                return real(path, data)
+            export.write_json = killed
+            try:
+                export.export("flowchar", skip_grip=True, label="半截")
+            except KeyboardInterrupt:
+                pass
+            print(json.dumps(True))
+        """)
+        folders = [p.name for p in (self.work / "exports" / PID).iterdir() if not p.name.startswith(".")]
+        self.assertEqual(folders, [], "nothing that looks like an export")
+
+    def test_23_agent_ok_says_what_is_still_missing(self):
+        text = self.run_cli("stage", PID, "--agent-ok", "跑步", "--note", "看过").stdout
+        self.assertIn("还不算看完", text)
+
+    def test_24_frames_written_as_text_and_frames_missing(self):
+        data = json.loads((self.design / "patch.json").read_text("utf-8"))
+        data["frames"] = "20"
+        (self.design / "patch.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        for args in (("status", PID), ("stage", PID), ("resume", PID)):
+            r = self.run_cli(*args, ok=False)
+            self.assertEqual(r.returncode, 0, (args, r.stderr))
+        data.pop("frames")
+        (self.design / "patch.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        r = self.py("""
+            from dnfmodel import export, common
+            try:
+                export.export("flowchar", skip_grip=True)
+            except common.UserError as exc:
+                print(json.dumps(str(exc), ensure_ascii=False))
+        """)
+        self.assertIn("frames", r)
+
+    def test_27_a_decision_is_acknowledged_once(self):
+        log = self.design / "workbench" / "decisions.jsonl"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text(json.dumps(dict(op="decide", id=1, button="pilot_continue", t="2026-12-18 03:00:00"), ensure_ascii=False)
+                       + "\n", "utf-8")
+        first = self.run_cli("decisions", PID, "--ack", "1", "--note", "开始画全套").stdout
+        self.assertIn("小样确认还没记下", first)
+        again = self.run_cli("decisions", PID, "--ack", "1", "--note", "又记一次", ok=False)
+        self.assertNotEqual(again.returncode, 0)
+        self.assertIn("已经记过处理", again.stdout + again.stderr)
+
+    def test_28_a_workspace_named_with_percent_signs_is_that_folder(self):
+        odd = self.base / "ws %PATH% 测试"
+        odd.mkdir(exist_ok=True)
+        r = self.run_cli("workspace", "--json", env=dict(DNFMODEL_HOME=str(odd)))
+        self.assertIn("%PATH%", r.stdout)
 
 
 # ---------------------------------------------------------------- coordinator (c): Chinese sent by curl in the console's encoding

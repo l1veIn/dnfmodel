@@ -119,7 +119,17 @@ def design_dir(design):
 
 def patch_data(design):
     path = design_dir(design) / "patch.json"
-    return read_json(path) if path.exists() else None
+    if not path.exists():
+        return None
+    data = read_json(path)
+    if not isinstance(data, dict):
+        raise UserError(f"{env.rel(path)} 不是工程设置（应该是一个 JSON 对象）。从快照恢复这个文件，或用 dnfmodel new 重新建。")
+    if "frames" in data and not isinstance(data["frames"], int):
+        try:
+            data["frames"] = int(str(data["frames"]).strip())   # "20" written by hand: the number it says
+        except ValueError:
+            raise UserError(f"{env.rel(path)} 里的 frames 要写帧数（数字），现在是 {data['frames']!r}。") from None
+    return data
 
 
 def out_dir(design, data=None):

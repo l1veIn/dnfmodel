@@ -80,8 +80,58 @@ def candidates_dir(design):
 
 def load(design):
     data = read_json(path_of(design), {}) or {}
+    if not isinstance(data, dict):
+        data = {}
     data.setdefault("schema", SCHEMA)
-    return data
+    return _migrate(data)
+
+
+SHAPES = {"repairs": dict, "agent": dict, "grip": dict}
+
+
+def _migrate(record):
+    """Records written by older versions: parts of the wrong shape are set aside (kept under "unreadable"), and repair
+    places keyed by an older spelling of the check ("跑步|10|握持") are merged into today's key, attempts and all, so "at
+    most two automatic tries per place" survives an upgrade."""
+    for key, kind in SHAPES.items():
+        if key in record and not isinstance(record[key], kind):
+            record.setdefault("unreadable", {})[key] = record.pop(key)
+    grip = record.get("grip") or {}
+    for slot, rows in list(grip.items()):
+        if not isinstance(rows, list):
+            grip.pop(slot)
+            continue
+        grip[slot] = [o for o in rows if isinstance(o, dict) and {"sha", "weapon", "report_mtime"} <= set(o)]
+    repairs = record.get("repairs") or {}
+    for old_key, r in list(repairs.items()):
+        if not isinstance(r, dict) or not isinstance(r.get("attempts", []), list):
+            record.setdefault("unreadable", {}).setdefault("repairs", {})[old_key] = repairs.pop(old_key)
+            continue
+        parts = old_key.split("|")
+        if len(parts) != 3:
+            continue
+        check = normalize_check(r.get("check") or parts[2])
+        new_key = "|".join(parts[:2] + [check])
+        if new_key == old_key:
+            continue
+        r = repairs.pop(old_key)
+        into = repairs.get(new_key)
+        if into is None:
+            repairs[new_key] = dict(r, key=new_key, check=check)
+            continue
+        attempts = sorted((into.get("attempts") or []) + (r.get("attempts") or []), key=lambda a: str(a.get("t", "")))
+        for n, a in enumerate(attempts, 1):
+            a["n"] = n
+        into.update(attempts=attempts, extra=max(int(into.get("extra", 0)), int(r.get("extra", 0))))
+        if "escalated" in (into.get("status"), r.get("status")):
+            into["status"] = "escalated"
+        if attempts and all("score" in a for a in attempts):
+            into["best"] = max(attempts, key=lambda a: (a["score"], a["n"]))["n"]
+    for r in repairs.values():
+        tries = r.get("attempts") or []
+        if tries and r.get("best") is None and all(isinstance(a, dict) and "score" in a and "n" in a for a in tries):
+            r["best"] = max(tries, key=lambda a: (a["score"], a["n"]))["n"]
+    return record
 
 
 def save(design, record):
@@ -1184,8 +1234,19 @@ def cmd_stage(a):
             done += mark_agent(design, a.agent_ok, "ok", a.note)
         if a.agent_redraw:
             done += mark_agent(design, a.agent_redraw, "redraw", a.note)
-        return emit(dict(project=row["id"], actions=done, verdict="ok" if a.agent_ok else "redraw"), a.json,
-                    f"已记录 Agent 看过：{'、'.join(done)}（绑定当前画面，改动后要重看）。")
+        # What still keeps a group at "to look at" after this record (grips, findings): said here, not left to stage.
+        still = {}
+        if a.agent_ok:
+            try:
+                for g in summary(design).get("groups", []):
+                    if g["action"] in done and (g.get("agent") or {}).get("state") != "ok":
+                        still[g["action"]] = (g.get("agent") or {}).get("pending") or [(g.get("agent") or {}).get("text", "")]
+            except Exception:  # noqa: BLE001 - the record is written; the reminder is a courtesy
+                still = {}
+        text = f"已记录 Agent 看过：{'、'.join(done)}（绑定当前画面，改动后要重看）。"
+        if still:
+            text += "但这些组还不算看完：" + "；".join(f"{k}：{'、'.join(v)}" for k, v in still.items())
+        return emit(dict(project=row["id"], actions=done, verdict="ok" if a.agent_ok else "redraw", still_pending=still), a.json, text)
     if a.ask:
         q = ask(design, a.ask, a.note)
         return emit(q, a.json, f"已记下要单独问玩家的事（第 {q['id']} 个）：{q['note']}")

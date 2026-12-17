@@ -92,6 +92,8 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     data = patch_data(design)
     if not data:
         raise UserError("这个工程还没有建立职业工程，无法导出。")
+    if not isinstance(data.get("frames"), int) or data["frames"] <= 0:
+        raise UserError(f"design/{design}/patch.json 里没有写帧数（frames），不知道一共要画多少帧，无法导出。按职业补上 frames 再导出。")
     out, have, missing, newest = _frames_state(design, data)
     from . import plan as plans
     if plans.import_in_progress(design):
@@ -197,6 +199,12 @@ def export(pid, label="", skip_grip=False, skip_build=False):
     target = home / f"{stamp()}_{(label or 'v%02d' % int(data['version']))[:40]}"
     if target.resolve().parent != home.resolve():  # belt and braces after check_label
         raise UserError(f"导出位置不在 {env.rel(home)} 里，已停止。")
+    # Written in a hidden folder and renamed at the end: an export killed halfway leaves no folder that looks finished
+    # (the player opens the newest one). Leftovers of earlier killed exports are removed.
+    home.mkdir(parents=True, exist_ok=True)
+    for old in home.glob(".*.partial"):
+        shutil.rmtree(old, ignore_errors=True)
+    final, target = target, home / f".{target.name}.partial"
     target.mkdir(parents=True)
     files = []
     for path in (npk, out / "validation.json", out / "安装说明.txt", out / "preview" / "hero_compare.gif", out / "preview" / "index.html"):
@@ -242,6 +250,8 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         + "\n".join(player) + ("\n" if player else "")
         + ("注意：本版包含测试用的模拟素材，不要分享。\n" if mock else "")
         + "离线校验通过，游戏内效果请自己确认。\n", "utf-8", newline="\r\n")
+    os.replace(target, final)
+    target = final
     append_jsonl(env.DESIGN / design / "exports.jsonl", dict(op="export", folder=env.rel(target), npk=npk.name, sha256=sha256(npk), label=label,
                                                             frames_digest=digest))
     return dict(folder=str(target), files=files, notes=notes, player_notes=player, npk=npk.name, contains_mock=mock)

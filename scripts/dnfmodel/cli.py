@@ -575,7 +575,15 @@ def cmd_decisions(a):
             r = player.ack(design, a.ack, a.note.strip())
         except ValueError as exc:  # an unknown number: a message, not a traceback
             raise UserError(str(exc) + "用 dnfmodel decisions " + row["id"] + " --all 查看编号。") from None
-        return emit(r, a.json, f"已记下：工作台决定 #{a.ack} 处理完毕。")
+        text = f"已记下：工作台决定 #{a.ack} 处理完毕。"
+        chosen = next((d for d in player.decisions(design) if d["id"] == a.ack), {})
+        if chosen.get("button") == "pilot_continue":
+            from . import plan
+            if not plan.pilot(design).get("approved"):
+                r = dict(r, pilot_not_recorded=True)
+                text += (f"注意：玩家点的是“满意继续”，但小样确认还没记下：运行 dnfmodel pilot {row['id']} approve --note "
+                         "\"玩家在工作台点了满意继续\"，status 才会往下走。")
+        return emit(r, a.json, text)
     rows = player.decisions(design, include_done=a.all)
     emit(dict(project=row["id"], decisions=rows), a.json, player.as_text(rows))
 
