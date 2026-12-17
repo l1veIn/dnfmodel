@@ -103,6 +103,14 @@ def _builds(row):
         return []
 
 
+def _package(design, data):
+    try:
+        from .export import package_state
+        return package_state(design, data)
+    except Exception:  # noqa: BLE001 - a status must still be shown; the package is then just not judged
+        return dict(state="none")
+
+
 def project_status(row):
     design = row.get("current") or (row.get("designs") or [row["id"]])[0]
     data = patch_data(design) or {}
@@ -131,7 +139,10 @@ def project_status(row):
     mods = {}
 
     def put(module, status, detail):
-        if module in enabled and module in AFTER_PILOT and status == "todo" and data and not pilot_info["approved"] and pilot:
+        # An approval given earlier that only has to be seen again (older record, changed pixels) does not put the modules
+        # after the pilot back to "waiting for the pilot" (review3 M5): the player is asked to look again instead.
+        if (module in enabled and module in AFTER_PILOT and status == "todo" and data and not pilot_info["approved"]
+                and not pilot_info.get("approved_record") and pilot):
             status, detail = "waiting", "玩家确认小样后开始。" + (detail or "")
         mods[module] = dict(status=status if module in enabled else ("skipped" if status != "done" else "done"), detail=detail)
 
@@ -182,7 +193,13 @@ def project_status(row):
             f"缺帧 {len(latest['missing'])}。" + again + hold + covered)
     else:
         put("weapon_fit", "todo" if not have else "check", ("还没做握点检查。" + hold) if have else "")
-    if builds:
+    package = _package(design, data) if builds and data else dict(state="none")
+    if builds and package["state"] in ("old", "unknown"):
+        # The frames changed after the build (review3 M4): the package on disk is not what the workbench shows.
+        from .export import old_package_text
+        put("npk_export", "check", f"已打包 {len(builds)} 个版本，但{old_package_text(package)}。"
+            f"要给玩家现在的样子就重新导出：dnfmodel export {row['id']}（不加 --skip-build）。")
+    elif builds:
         put("npk_export", "done", f"已打包 {len(builds)} 个版本，最新 {builds[0]['name']}。")
     else:
         put("npk_export", "todo", "动作补齐后打包。" if total and len(have) < total else "可以打包。" if total else "")
@@ -278,22 +295,40 @@ def plans_again(design):
     return plans.awaiting_reapproval(design, patch_data(design) or {})
 
 
-def next_step(mods, issues, pending, data, pilot=None, design=None, production=None, decisions=None):
-    by = {m["id"]: m for m in mods}
-    pilot = pilot or {}
-    production = production or {}
+def urgent_next(design, issues=None, decisions=None):
+    """The next step that comes before any drawing or phase work, the same in status, resume and stage (review3 M5): the
+    player's workbench decisions, an unfinished sheet import, open issues, fixed issues waiting for the player. None
+    otherwise."""
+    issues = issues if issues is not None else _issues(design)
+    decisions = decisions if decisions is not None else _decisions(design)
     if decisions:
         what = "；".join(_decision_text(d) for d in decisions[:3])
         return (f"工作台里玩家点了 {len(decisions)} 个决定，等待 Agent 读取：{what}。先按这些决定处理"
                 "（dnfmodel decisions <工程ID> 看详情，做完用 dnfmodel decisions <工程ID> --ack <编号> --note \"做了什么\" 标记已读）。")
-    if not data:
-        return "继续需求访谈：dnfmodel brief next" if pending else "建立职业工程：dnfmodel new"
+    from . import plan as plans
+    finish = plans.interrupted_import_command(design) if design else None
+    if finish:   # the same story as the ⚠ line: finish the import, never draw the sheet again (review3 M3)
+        return f"先补完上次没做完的动作表导入：{finish}。图片已经有了，不用重新出图。"
     if issues["open"]:
         where = "；".join(_issue_where(i) for i in issues.get("open_rows", [])[:3])
         return f"处理工作台里的 {len(issues['open'])} 个待修问题（{where or 'dnfmodel issues'}），只改相关动作。"
     if issues["fixed"]:
         where = "；".join(_issue_where(i) for i in issues.get("fixed_rows", [])[:3])
         return f"{len(issues['fixed'])} 个问题已修，请玩家在工作台复核（{where or 'dnfmodel issues'}）。不要重画其他动作。"
+    return None
+
+
+def next_step(mods, issues, pending, data, pilot=None, design=None, production=None, decisions=None):
+    by = {m["id"]: m for m in mods}
+    pilot = pilot or {}
+    production = production or {}
+    if decisions or not data:
+        if decisions:
+            return urgent_next(design, issues, decisions)
+        return "继续需求访谈：dnfmodel brief next" if pending else "建立职业工程：dnfmodel new"
+    urgent = urgent_next(design, issues, decisions)
+    if urgent:
+        return urgent
     if production.get("no_clips"):
         return production.get("next") or "这个工程没有动作分段（clips.json），没法按动作检查：先整理 clips.json。"
     again = plans_again(design)
@@ -316,8 +351,8 @@ def next_step(mods, issues, pending, data, pilot=None, design=None, production=N
         follow = {"stop": "玩家只要小样，确认后即可导出小样或结束。"}.get(after, "确认后问玩家要不要做全套。")
     if pilot.get("grip_unverified") and not pilot.get("approved") and not finished:
         frames = "、".join(str(s + 1) for s in pilot["grip_unverified"])
-        return (f"小样第 {frames} 帧的握持还没人核对（导入时没给拳头位置，握点检查看不出围巾或袖子挡住刀柄）。"
-                "先看 sheet check 的检查图：拳头不在握把上就按图里拳头位置用 --anchors 重新导入；"
+        return (f"小样第 {frames} 帧的握持还没人核对（导入时没给拳头位置，握点检查看不出围巾或袖子挡住了握住武器的地方）。"
+                "先看 sheet check 的检查图：拳头不在握点上就按图里拳头位置用 --anchors 重新导入；"
                 "看过没问题用 sheet check <工程> --slots <文件序号> --grip-ok --note \"看到了什么\" 记下，再请玩家确认小样。" + follow)
     if pilot.get("slots") and not pilot.get("approved") and not finished:
         again = (pilot.get("approval_note") + "。") if pilot.get("approval_note") else ""

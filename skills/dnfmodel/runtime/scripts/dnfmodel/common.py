@@ -171,8 +171,9 @@ def last_activity(row):
     return newest
 
 
-def find_projects(text):
-    """Projects matching an ID, name, character, class or design folder, best first."""
+def _scored_projects(text):
+    """[(score, last_activity, row)] of the projects matching an ID, name, character, class or design folder, best first.
+    3 = a field is exactly the text, 2 = one contains the other."""
     key = norm(text)
     scored = []
     for row in projects():
@@ -190,28 +191,46 @@ def find_projects(text):
         if score:
             scored.append((score, last_activity(row), row))
     scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
-    return [row for _, _, row in scored]
+    return scored
+
+
+def find_projects(text):
+    """Projects matching an ID, name, character, class or design folder, best first."""
+    return [row for _, _, row in _scored_projects(text)]
+
+
+def pick_project(text):
+    """(row, picked) for a free-text reference. picked says how the row was chosen: by="ID" for an exact project ID (never
+    ambiguous), else by="最近修改" with ambiguous=True and every equally good match in candidates when more than one
+    project fits the words (review3 H2: "resume 赤燕" with two 赤燕 projects must not pick one silently)."""
+    try:
+        row = project(text)
+        if norm(row["id"]) == norm(text):
+            return row, dict(query=text, by="ID", ambiguous=False, candidates=[])
+    except UserError:
+        pass
+    scored = _scored_projects(text)
+    if not scored:
+        raise UserError(f"没有找到与“{text}”对应的工程。用 dnfmodel projects 查看已有工程。")
+    best = [row for score, _, row in scored if score == scored[0][0]]
+    return best[0], dict(query=text, by="最近修改", ambiguous=len(best) > 1, candidates=[dict(id=r["id"]) for r in best])
 
 
 def resolve_project(text):
-    """One project for a free-text reference. Raises with the candidates when ambiguous."""
+    """One project for a free-text reference. When several fit equally well, the most recently changed one, with a warning
+    that names the others on stderr."""
     if not text:
         rows = sorted(projects(), key=last_activity, reverse=True)
         if not rows:
             raise UserError("工作区里还没有工程。")
         return rows[0]
-    try:
-        return project(text)
-    except UserError:
-        pass
-    rows = find_projects(text)
-    if not rows:
-        raise UserError(f"没有找到与“{text}”对应的工程。用 dnfmodel projects 查看已有工程。")
-    if len(rows) > 1 and norm(rows[0].get("character")) != norm(text) and norm(rows[0]["id"]) != norm(text):
-        best = rows[0]
-        others = "、".join(f"{r['name']}（{r['id']}）" for r in rows[1:4])
-        print(f"按最近修改选择了 {best['name']}（{best['id']}）。其他候选：{others}", file=sys.stderr)
-    return rows[0]
+    row, picked = pick_project(text)
+    if picked["ambiguous"]:
+        by_id = {r["id"]: r for r in projects()}
+        others = "、".join(f"{by_id[c['id']].get('name')}（{c['id']}）" for c in picked["candidates"][1:4] if c["id"] in by_id)
+        print(f"注意：“{text}”对应 {len(picked['candidates'])} 个工程，按最近修改选择了 {row.get('name')}（{row['id']}）。"
+              f"其他候选：{others}。不确定时先问玩家，再用工程 ID。", file=sys.stderr)
+    return row
 
 
 # ---------------------------------------------------------------- output

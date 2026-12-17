@@ -368,11 +368,38 @@ def _region_counts(labels, mask):
     return {ZH[REGIONS[k]]: int(n) for k, n in sorted(enumerate(counts), key=lambda kv: -kv[1]) if n}
 
 
-def _pick_hands(hands, choice, marks):
+AGENT_HAND_KEYS = {"front": "front_hand", "back": "back_hand"}
+SIDE_WORDS = {"front": "前手", "back": "后手", "left": "左手", "right": "右手"}
+
+
+def _agent_hands(design, slot):
+    """Hands the agent marked on this frame with `dnfmodel motion --points <file number>:back_hand=x,y` (or front_hand,
+    or hands=x,y|x,y): {"front_hand": [x, y], "back_hand": [x, y], "hands": [[x, y], ...]} as far as given."""
+    saved = read_json(env.DESIGN / design / "motion" / "points.json", {}) or {}
+    entry = saved.get(str(slot)) or {}
+    out = {}
+    for key in ("front_hand", "back_hand", "hands"):
+        pts = [[int(round(float(v[0]))), int(round(float(v[1])))] for v in (entry.get(key) or [])
+               if isinstance(v, (list, tuple)) and len(v) == 2]
+        if pts:
+            out[key] = pts[0] if key != "hands" else pts
+    return out
+
+
+def _pick_hands(hands, choice, marks, agent=None):
     """Which hand point(s) a word means. DNF sprites face right (inferred from the class sheets): the front hand is the one
-    further right on screen."""
+    further right on screen. Front, back, left and right are only told apart when two hands are known: one recorded grip
+    point may be either hand, so it is never handed out as "the back hand" (review3 H1)."""
+    agent = agent or {}
+    if choice in AGENT_HAND_KEYS and agent.get(AGENT_HAND_KEYS[choice]):
+        return [agent[AGENT_HAND_KEYS[choice]]], f"{SIDE_WORDS[choice]}用 Agent 标的点（dnfmodel motion --points）"
+    if choice in SIDE_WORDS and len(agent.get("hands") or []) >= 2:
+        hands = agent["hands"]
     if not hands:
         return [], "这一帧没有手的位置（没有握点记录，也读不到原版武器图层）"
+    if choice in SIDE_WORDS and len(hands) < 2:
+        x, y = hands[0]
+        return [], (f"这一帧只记了一个握点 ({x},{y})，分不出它是前手还是后手，没有用它定{SIDE_WORDS[choice]}的位置")
     if choice in ("front", "right"):
         return [max(hands, key=lambda p: p[0])], ("前手按画面上更靠右的手（推断：角色面朝右）" if choice == "front" else "右手按画面右侧理解")
     if choice in ("back", "left"):
@@ -383,6 +410,13 @@ def _pick_hands(hands, choice, marks):
     if len(hands) == 1:
         return hands, "这一帧只有一只手有握点"
     return hands, "没说哪只手，两只手都在范围内"
+
+
+def _mark_hand_hint(slot, choice):
+    key = AGENT_HAND_KEYS.get(choice, "back_hand")
+    return (f"先看 context 图找到{SIDE_WORDS.get(choice, '这只手')}，再用 dnfmodel motion <工程> --points {slot}:{key}=x,y 标出来"
+            f"（{slot} 是文件序号，即第 {slot + 1} 帧；x,y 是世界坐标），或用 --region x,y,w,h 给出范围、--issue 带上玩家标记。"
+            "不要拿另一只手的握点代替。")
 
 
 def scope_mask(design, data, slot, labels, info, before, part=None, region=None, marks=()):
@@ -407,20 +441,26 @@ def scope_mask(design, data, slot, labels, info, before, part=None, region=None,
         classes, choice, radius = PARTS[key]
         hand_points = []
         if choice:
-            hand_points, why = _pick_hands(info["hands"], choice, mark_points)
+            hand_points, why = _pick_hands(info["hands"], choice, mark_points, _agent_hands(design, slot))
             notes.append(why)
         if radius:
             if not hand_points:
                 if not mark_points:
+                    if choice in SIDE_WORDS:
+                        raise UserError(f"第 {slot + 1} 帧找不到{SIDE_WORDS[choice]}的位置：{why}。" + _mark_hand_hint(slot, choice))
                     raise UserError(f"第 {slot + 1} 帧找不到手的位置：用 --region x,y,w,h 给出范围（Agent 看图决定），或用 --issue 带上玩家的标记。")
                 hand_points = mark_points
+                notes.append(f"{key}：按玩家标记 {mark_points} 定范围")
             disk = _disk(hand_points, radius)
             # Where the hand is drawn now (it may be the wrong place) belongs to the edit too.
             drawn = figure & (labels == IDX["hand"]) & _dilate(disk, 6)
             part_mask = disk | _dilate(drawn, 2)
             if mark_points:
                 part_mask |= _disk(mark_points, 8)
-            notes.append(f"{key}：以 {hand_points} 为中心半径 {radius} px（手的位置来自{('原版武器图层' if info['source'] == 'layers' else '握点记录')}）")
+            if not (choice in SIDE_WORDS and hand_points is mark_points):
+                origin = ("Agent 标的点" if "motion --points" in (why if choice else "") else
+                          "原版武器图层" if info["source"] == "layers" else "握点记录")
+                notes.append(f"{key}：以 {hand_points} 为中心半径 {radius} px（手的位置来自{origin}）")
         else:
             part_mask = figure & np.isin(labels, [IDX[c] for c in classes])
             if hand_points:
@@ -1144,7 +1184,7 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
     if part:
         key = max((k for k in PARTS if k in part), key=len, default=None)
         if key and PARTS[key][1]:
-            picked, _ = _pick_hands(info["hands"], PARTS[key][1], [(m["x"], m["y"]) for m in marks])
+            picked, _ = _pick_hands(info["hands"], PARTS[key][1], [(m["x"], m["y"]) for m in marks], _agent_hands(design, slot))
             if picked:
                 hand_pick = picked[0]
                 target_point = [(hand_pick[0] - crop[0]) * zoom + zoom // 2, (hand_pick[1] - crop[1]) * zoom + zoom // 2]
@@ -1172,7 +1212,12 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
     return dict(project=row["id"], job=job_id, folder=env.rel(folder), frame=slot + 1, slot=slot, level=level, scope=notes,
                 scope_box=job["scope_box"], inside_regions=inside_regions, crop=crop, zoom=zoom, regions=info["how"],
                 files=[f for f in files if f], references=refs, protection=protection(design, data, slot), warnings=mark_notes,
-                next=f"把 {env.rel(folder / 'context.png')} 和 prompt.md 交给出图工具，生成后 dnfmodel repair apply {row['id']} {job_id} --candidate <图>")
+                next=(f"先别出图：看 {env.rel(folder / 'context_marked.png')} 和工作台里的画面，核对玩家标的位置（见上面的 ⚠）。"
+                      + (f"看不出玩家指哪里就用 dnfmodel issue-ask {row['id']} {issue} \"想问的话\" 问玩家，" if issue is not None else "")
+                      + f"这张返修单用不上就 dnfmodel repair drop {row['id']} {job_id} --reason \"原因\" 作废；"
+                      f"确认就是这一处后，再按 prompt.md 生成候选，dnfmodel repair apply {row['id']} {job_id} --candidate <图>")
+                if mark_notes else
+                f"把 {env.rel(folder / 'context.png')} 和 prompt.md 交给出图工具，生成后 dnfmodel repair apply {row['id']} {job_id} --candidate <图>")
 
 
 MARK_NEAR = 6   # px: a player's mark this far or less from the drawn figure counts as on the figure
@@ -1277,9 +1322,32 @@ def _report_text(report, job):
     return "\n".join(lines) + "\n"
 
 
-def apply(pid, job_id, candidate, whole=False, scale=None, offset=None):
+def _live(job):
+    """A job that was dropped (repair drop) takes no candidates and adopts nothing."""
+    if job.get("status") == "dropped":
+        why = (job.get("dropped") or {}).get("reason") or ""
+        raise UserError(f"返修单 {job['id']} 已作废{('（' + why + '）') if why else ''}，不能再用。需要时重新 dnfmodel repair prepare 一张。")
+    return job
+
+
+def drop(pid, job_id, reason=""):
+    """Mark a prepared job as not to be used (a guess at what the player meant, a mark off the figure): it stays on disk and in
+    the list as 作废, takes no candidates, and nothing in the frames changes (review3 L1)."""
     row, design, data = _design(pid)
     job = _load_job(design, job_id)
+    if job.get("status") in ("adopted", "adopting"):
+        raise UserError(f"返修单 {job_id} 的候选已经采用到画面里，不能直接作废：先 dnfmodel repair undo {row['id']} {job_id}，再作废。")
+    if job.get("status") == "dropped":
+        return dict(project=row["id"], job=job_id, status="dropped", already=True)
+    job["status"] = "dropped"
+    job["dropped"] = dict(t=now(), reason=(reason or "").strip())
+    _save_job(design, job)
+    return dict(project=row["id"], job=job_id, status="dropped", reason=job["dropped"]["reason"])
+
+
+def apply(pid, job_id, candidate, whole=False, scale=None, offset=None):
+    row, design, data = _design(pid)
+    job = _live(_load_job(design, job_id))
     _weapon_from(job)
     path = _frame_path(design, data, job["slot"])
     if not path.is_file():
@@ -1373,7 +1441,7 @@ def shift(pid, slot=None, job_id=None, dx=0, dy=0, scale=1.0, auto=False):
 
 def compare(pid, job_id, ids=()):
     row, design, data = _design(pid)
-    job = _load_job(design, job_id)
+    job = _live(_load_job(design, job_id))
     _weapon_from(job)
     cands = [c for c in job["candidates"] if not ids or c["id"] in ids]
     if not cands:
@@ -1439,7 +1507,7 @@ def _restore_plan_entries(design, action, saved):
 
 def adopt(pid, job_id, cid, allow_approved=False, reason=None, accept_warnings=None):
     row, design, data = _design(pid)
-    job = _load_job(design, job_id)
+    job = _live(_load_job(design, job_id))
     cand = next((c for c in job["candidates"] if c["id"] == cid), None)
     if cand is None:
         raise UserError(f"返修单 {job_id} 没有候选 {cid}。可选：{'、'.join(c['id'] for c in job['candidates']) or '无'}。")
@@ -1838,8 +1906,11 @@ def _text(action, r):
     if action == "list":
         if "jobs" not in r:
             return json.dumps(r, ensure_ascii=False, indent=2)
-        return "\n".join(f"{j['job']} 第 {j['frame']} 帧 {j['level']} 级 {j.get('part') or ''} {j['status']} 候选 {j['candidates']} 采用 {j['adopted']}"
+        return "\n".join(f"{j['job']} 第 {j['frame']} 帧 {j['level']} 级 {j.get('part') or ''} "
+                         f"{'作废' if j['status'] == 'dropped' else j['status']} 候选 {j['candidates']} 采用 {j['adopted']}"
                          for j in r["jobs"]) or "还没有返修单。"
+    if action == "drop":
+        return f"返修单 {r['job']} 已作废" + (f"（{r.get('reason')}）" if r.get("reason") else "") + "，画面没有改动。"
     return json.dumps(r, ensure_ascii=False, indent=2)
 
 
@@ -1869,6 +1940,8 @@ def cmd_repair(a):
             if len(rest) < 2:
                 raise UserError("要说明采用哪个候选：dnfmodel repair adopt <项目> <返修单> <候选，如 c1>。")
             r = adopt(a.project, rest[0], rest[1], a.allow_approved, a.reason, a.accept_warnings)
+        elif action == "drop":
+            r = drop(a.project, rest[0], a.reason or "")
         elif action == "undo":
             r = undo(a.project, rest[0], a.force)
         elif action == "rollback":
@@ -1885,9 +1958,9 @@ def cmd_repair(a):
 
 def register(add):
     sp = add("repair", cmd_repair, "返修一帧（一级整体微调、二级局部、三级整帧候选）和检查改动的影响范围")
-    sp.add_argument("action", choices=["prepare", "shift", "apply", "compare", "adopt", "undo", "rollback", "impact", "list"],
+    sp.add_argument("action", choices=["prepare", "shift", "apply", "compare", "adopt", "undo", "rollback", "impact", "list", "drop"],
                     help="prepare 局部/整帧返修包；shift 一级平移缩放；apply 导入候选；compare 比较候选；adopt 采用；undo 撤销上次采用；"
-                         "rollback 回到返修前；impact 影响范围；list 返修单")
+                         "rollback 回到返修前；impact 影响范围；list 返修单；drop 作废用不上的返修单（--reason 写原因）")
     sp.add_argument("project")
     sp.add_argument("rest", nargs="*", help="返修单号（r001）和候选（c1 c2 ...）")
     sp.add_argument("--frame", help="工作台帧号（从 1 开始，玩家说的“第 19 帧”）；impact 可写多个：19,20")
@@ -1905,7 +1978,7 @@ def register(add):
     sp.add_argument("--dy", type=int, default=0, help="shift：垂直移动像素")
     sp.add_argument("--auto", action="store_true", help="shift：脚底对齐原版")
     sp.add_argument("--allow-approved", action="store_true", help="adopt：玩家明确要求改已确认动作里的这一帧")
-    sp.add_argument("--reason", help="adopt：玩家要求改这一帧的原话（配合 --allow-approved）")
+    sp.add_argument("--reason", help="adopt：玩家要求改这一帧的原话（配合 --allow-approved）；drop：作废的原因")
     sp.add_argument("--accept-warnings", help="adopt：看过拼图后接受告警的说明")
     sp.add_argument("--force", action="store_true", help="undo/rollback：画面在采用后被别的操作改过也写回")
     sp.add_argument("--weapon", help="拼图里画哪件装备（工作台的装备名或 id，如 东方棍、tonfa）；默认用返修单记下的或工程默认装备")

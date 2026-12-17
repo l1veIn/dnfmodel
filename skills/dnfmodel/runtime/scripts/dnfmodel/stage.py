@@ -580,13 +580,17 @@ def _compute(design, data, limit=3):
     legacy = sc["by"] == "unknown" and not sc["brief"] and bool(beyond)
     total = data.get("frames")
     full = bool(total) and len(have) >= total
+    # The player approved the pilot once (an older record without its pixels, or pixels changed since) and the work went on
+    # past it: they are asked to look again (waiting "reapprove"), the project is not sent back to step one (review3 M5).
+    look_again = (not pilot["approved"] and bool(pilot.get("approved_record")) and bool(beyond)
+                  and all(s in have for s in pilot["slots"]))   # pilot frames missing (an earlier snapshot): draw them first
     if not data:
         phase = "setup"
-    elif not pilot["approved"] and not legacy:
+    elif not pilot["approved"] and not legacy and not look_again:
         phase = "phase1a"
     elif not legacy and sc["after"] == "stop":
         phase = "stopped"
-    elif not legacy and (sc["after"] != "full" or sc["by"] != "player"):
+    elif not legacy and not (look_again and full) and (sc["after"] != "full" or sc["by"] != "player"):
         phase = "await_scope"
     elif no_clips:
         phase = "phase2"
@@ -600,7 +604,7 @@ def _compute(design, data, limit=3):
         phase = "final"
     if dirty:
         _save_observations(design, record)
-    return dict(record=record, groups=rows, by=by, p1a=p1a, p1b=p1b, p2=p2, gaps=gaps, pilot=pilot, scope=sc, legacy=legacy,
+    return dict(record=record, design=design, groups=rows, by=by, p1a=p1a, p1b=p1b, p2=p2, gaps=gaps, pilot=pilot, scope=sc, legacy=legacy,
                 phase=phase, have=have, full=full, families=families, poses=poses, no_clips=no_clips, ungrouped=ungrouped)
 
 
@@ -727,49 +731,60 @@ def _waiting(design, c):
     unrecorded = [g["action"] for g in c["groups"] if g["player"]["state"] == "unrecorded"]
     if unrecorded:
         out.append(dict(kind="reapprove", blocking=True, actions=unrecorded,
-                        text=f"玩家确认{'、'.join(unrecorded)}时没有记下当时的画面（旧版本的记录），请玩家再看一眼，再记一次确认。"))
+                        text=f"玩家确认{'、'.join(unrecorded)}时没有记下当时的画面（旧版本的记录），请玩家再看一眼，再记一次确认。",
+                        player=f"你之前确认过{'、'.join(unrecorded)}，这一版要你再看一眼才算数：满意就点“满意”或在聊天里说一声。"))
     again = [g["action"] for g in c["groups"] if g["player"]["state"] in ("asked_again", "changed")]
     if again:
         out.append(dict(kind="reapprove", blocking=True, actions=again,
-                        text=f"玩家确认过的{'、'.join(again)}画面变了，请玩家再看一遍。"))
+                        text=f"玩家确认过的{'、'.join(again)}画面变了，请玩家再看一遍。",
+                        player=f"你确认过的{'、'.join(again)}改过了，请再看一遍。"))
     if c["phase"] == "phase1a" and pilot["slots"] and all(s in c["have"] for s in pilot["slots"]):
         ready = all(by[a]["done"] for a in c["p1a"]) if c["p1a"] else not c.get("no_clips")
         out.append(dict(kind="approve_pilot", blocking=True, actions=pilot["actions"], ready=ready,
                         text="请玩家在工作台看待机和跑步（左原版右新版，带装备），满意就确认。" if ready else
-                        "小样画好了，Agent 自查完就请玩家在工作台看待机和跑步并确认。"))
+                        "小样画好了，Agent 自查完就请玩家在工作台看待机和跑步并确认。",
+                        player="待机和跑步画好了：左边原版，右边你的角色。满意就点“满意，继续全套”。" if ready else
+                        "待机和跑步画好了，还在自查，查完会请你看。"))
     if c["phase"] == "await_scope":
         rec = c["scope"]["after"] == "full" and c["scope"]["by"] == "recommended"
         out.append(dict(kind="scope", blocking=True, actions=[],
                         text="访谈里推荐小样后接着做全套，但这不是玩家亲口说的：问一句要不要继续全套。" if rec else
-                        "小样已确认，问玩家要不要继续做全部动作。"))
+                        "小样已确认，问玩家要不要继续做全部动作。",
+                        player="小样确认了。要不要接着做全部动作？在聊天里说一声就行。"))
     looked = [a for a in c["p1b"] if by[a]["done"] and by[a]["player"]["state"] not in ("approved",)]
     if looked and c["phase"] in ("phase1b", "phase2", "final"):
         out.append(dict(kind="review_batch", blocking=False, actions=looked,
-                        text=f"常用动作{'、'.join(looked)} Agent 已自查自修，请玩家有空时集中看一次（不用逐个批准）。"))
+                        text=f"常用动作{'、'.join(looked)} Agent 已自查自修，请玩家有空时集中看一次（不用逐个批准）。",
+                        player=f"{'、'.join(looked)}画好也自查过了，有空时一起看一次就行，不用逐个确认。"))
     stuck = [r for r in (record.get("repairs") or {}).values() if r.get("status") == "escalated"]
     if stuck:
         out.append(dict(kind="repairs", blocking=False, actions=sorted({r["action"] for r in stuck}),
                         keys=[r["key"] for r in stuck],
                         text="这些地方自动修了两次还不理想，已各留最好的一版，请玩家一起看一次：" +
-                        "；".join(f"{r['action']} 第 {r['frames_text']} 帧（{r['check']}）" for r in stuck)))
+                        "；".join(f"{r['action']} 第 {r['frames_text']} 帧（{r['check']}）" for r in stuck),
+                        player="这些地方修了两次还不太理想，各留了最好的一版，请你一起看一次：" +
+                        "；".join(f"{r['action']} 第 {r['frames_text']} 帧" for r in stuck)))
     for q in record.get("requests") or []:
         if q.get("status") == "open":
             out.append(dict(kind="request_" + q["kind"], blocking=True, id=q["id"], actions=[],
                             text={"paid": "要用收费服务，需要玩家单独同意：", "auth": "需要玩家单独授权：",
-                                  "scope": "要扩大范围，需要玩家同意："}[q["kind"]] + q.get("note", "")))
+                                  "scope": "要扩大范围，需要玩家同意："}[q["kind"]] + q.get("note", ""),
+                            player={"paid": "要用收费服务，需要你单独同意：", "auth": "需要你单独同意：",
+                                    "scope": "要多做一些，需要你同意："}[q["kind"]] + q.get("note", "")))
     if c["phase"] == "final":
         out.append(dict(kind="final_review", blocking=True, actions=[],
-                        text="全部动作画完并自查过：请玩家在工作台集中看一次全套，满意就导出。"))
+                        text="全部动作画完并自查过：请玩家在工作台集中看一次全套，满意就导出。",
+                        player="全部动作画完也自查过了，请集中看一次全套，满意就点“满意，导出补丁”。"))
     return out
 
 
 def self_check_text(c):
     """What the agent still has to check itself in the current phase, in plain words ('' when nothing)."""
     names = {"phase1a": c["p1a"], "phase1b": c["p1b"], "phase2": c["p2"]}.get(c["phase"], [])
-    return _self_check(c["by"], names)
+    return _self_check(c["by"], names, c.get("design"))
 
 
-def _self_check(by, names):
+def _self_check(by, names, design=None):
     todo = [a for a in names if by[a]["drawn"]["state"] == "complete" and not by[a]["done"]]
     if not todo:
         return ""
@@ -778,7 +793,8 @@ def _self_check(by, names):
     look = [a for a in todo if a not in run and a not in redraw]
     parts = []
     if run:
-        parts.append(f"给{'、'.join(run)}跑握点检查和动作检查（patch.py grip-check、dnfmodel motion）")
+        pid = design or "<工程>"
+        parts.append(f"给{'、'.join(run)}跑握点检查和动作检查（dnfmodel patch {pid} grip-check、dnfmodel motion {pid}）")
     if look:
         parts.append(f"看{'、'.join(look)}的带装备对照和检查证据图，没问题用 dnfmodel stage --agent-ok 记下，有问题局部重画"
                      "（同一处最多自动重试两次）")
@@ -796,7 +812,7 @@ def _next(c, waiting, batches):
         return NO_CLIPS
 
     def self_check(names):
-        return _self_check(by, names)
+        return _self_check(by, names, c.get("design"))
 
     if phase == "phase1a":
         if batches:
@@ -854,6 +870,10 @@ def summary(design, data=None, limit=3):
                     drawn=sum(c["by"][a]["drawn"]["state"] == "complete" for a in names), total=len(names))
 
     events = [e for e in c["record"].get("events") or [] if e.get("op") == "restore"]
+    if events:  # which groups the last restore touched still wait for a look (review3 L6: the line used to stay forever)
+        e = events[0]
+        events[0] = dict(e, still=[a for a in (e.get("changed") or []) + (e.get("missing") or [])
+                                   if not _looked_since(design, data, c, a, e.get("t") or "")])
     return dict(schema=SCHEMA, design=design, phase=c["phase"],
                 phase_text=NO_CLIPS_TEXT if c["no_clips"] else PHASE_TEXT[c["phase"]],
                 no_clips=c["no_clips"], ungrouped=[s + 1 for s in c["ungrouped"]],
@@ -870,7 +890,18 @@ def summary(design, data=None, limit=3):
                             machine=sum(g["machine"]["state"] in ("pass", "flag", "no_data", "hidden") for g in groups),
                             agent=sum(g["agent"]["state"] == "ok" for g in groups),
                             player=sum(g["player"]["state"] == "approved" for g in groups)),
-                self_check=self_check_text(c), next=_next(c, waiting, batches))
+                self_check=self_check_text(c),
+                next=_urgent_next(design) or _next(c, waiting, batches))
+
+
+def _urgent_next(design):
+    """Decisions, an unfinished import and workbench issues come first, said the same way as status and resume (review3 M3, M5)."""
+    try:
+        from . import status
+        return status.urgent_next(design)
+    except Exception:  # noqa: BLE001 - an unreadable review log must not hide the stage view
+        finish = plans.interrupted_import_command(design)
+        return f"先补完上次没做完的动作表导入：{finish}。图片已经有了，不用重新出图。" if finish else None
 
 
 def next_batches(design, data=None, limit=3):
@@ -883,6 +914,20 @@ def next_batches(design, data=None, limit=3):
 
 
 # ---------------------------------------------------------------- agent records
+
+
+def _looked_since(design, data, c, action, t):
+    """True when a group touched by a restore at time t has been dealt with: gone from clips.json, done, or looked at by the
+    agent after t on the pixels it has now."""
+    if action not in c["by"]:
+        return True
+    if c["by"][action]["done"]:
+        return True
+    rows = (c["record"].get("agent") or {}).get(action) or []
+    if not rows or (rows[0].get("t") or "") <= t:
+        return False
+    frames = rows[0].get("frames") or {}
+    return all(plans.frame_sha(design, data, int(s)) == sha for s, sha in frames.items())
 
 
 def mark_agent(design, actions, verdict, note, data=None):
@@ -1197,9 +1242,9 @@ def as_text(s):
         lines.append(("等玩家：" if w["blocking"] else "请玩家有空看：") + w["text"])
     for b in s.get("next_batches") or []:
         lines.append(f"下一批：{'、'.join(b['actions'])}（第 {b['frames_text']} 帧）— {b['reason']}")
-    if s.get("last_restore"):
+    if s.get("last_restore") and s["last_restore"].get("still", True):
         e = s["last_restore"]
-        lines.append(f"上次恢复快照 {e['snapshot']}：" + ("、".join(e["changed"] + e["missing"]) + " 受影响。" if e["changed"] or e["missing"] else "动作帧没变。"))
+        lines.append(f"上次恢复快照 {e['snapshot']}：{'、'.join(e.get('still') or e['changed'] + e['missing'])} 受影响，还没重新看过。")
     lines.append("下一步：" + s["next"])
     return "\n".join(lines)
 

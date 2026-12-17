@@ -502,7 +502,7 @@ def overview(ident):
     for w in stage.get("waiting") or []:
         acts = w.get("actions") if isinstance(w.get("actions"), list) else []
         questions.append(dict(kind="stage", what=w.get("kind"), blocking=bool(w.get("blocking")),
-                              text=_label(w) or json.dumps(w, ensure_ascii=False)[:200],
+                              text=w.get("player") or _label(w) or json.dumps(w, ensure_ascii=False)[:200],   # player words (review3 L4)
                               unit=w.get("unit") or w.get("action") or (acts[0] if acts else None),
                               frame=w.get("frame") if type(w.get("frame")) is int else None))
     for r in stage.get("escalated") or []:
@@ -514,11 +514,11 @@ def overview(ident):
         reply = next((h.get("note", "") for h in reversed(i["history"]) if h["op"] == "need_info"), "")
         questions.append(dict(kind="need_info", issue=i["issue"], unit=i["unit"], asset=i["asset"],
                               frame=(i["marks"][0]["frame"] if i["marks"] else i["frames"][0] if i["frames"] else None),
-                              text=f"第 {i['issue']} 号问题 Agent 看过，没有改：{reply or '（没有文字）'} 请在聊天里或专业视图里说明一下。"))
+                              text=f"第 {i['issue']} 号问题看过了，还没改，想先问你：{reply or '（没有文字）'} 请在聊天里或专业视图里说明一下。"))
     for i in fixed:
         questions.append(dict(kind="review", issue=i["issue"], unit=i["unit"], asset=i["asset"],
                               frame=(i["marks"][0]["frame"] if i["marks"] else i["frames"][0] if i["frames"] else None),
-                              text=f"第 {i['issue']} 号问题 Agent 说已改好，请你看一眼：" + (i.get("note") or "（没有文字）")))
+                              text=f"第 {i['issue']} 号问题已经改好，请你看一眼：" + (i.get("note") or "（没有文字）")))
     return dict(design=ident, project=_project_id(ident), title=data.get("title", ident), stage=current, stage_guess=guess,
                 stage_text=STAGE_TEXT[current], pilot=pilot, frames=dict(total=data.get("frames"), drawn=len(have)),
                 issues=dict(open=len(open_), fixed=len(fixed), need_info=len(asked)),

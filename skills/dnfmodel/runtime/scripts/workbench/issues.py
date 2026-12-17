@@ -298,7 +298,10 @@ def cmd_list(ident, show_all=False):
         if scene:
             print(f"    现场：{scene}")
         if i["status"] in ("open", "fixed"):
-            print(f"    复现：{repro(ident, i)}")
+            # The link opens the professional view: only it can land on one frame and weapon. Say so when the player
+            # used the plain view, so nobody thinks the link is the page the player saw (review3 L11).
+            plain = (i.get("context") or {}).get("mode") == "simple"
+            print(f"    复现{'（专业视图里的同一帧、同一件装备；玩家当时用的是简洁视图）' if plain else ''}：{repro(ident, i)}")
         for h in i["history"]:
             if h.get("note"):
                 print(f"    {h['t']} {WHO.get(h['by'], h['by'])} {OP_TEXT.get(h['op'], h['op'])}：{h['note']}")
@@ -343,7 +346,7 @@ def fix_refusal(item, note):
     if item["status"] == "fixed":
         return f"#{n} 已经标为已修，正等玩家复核。要补充说明用 issue-note。"
     if not (note or "").strip():
-        return "要写一句改了什么，例如 \"第 10 帧手重画，拳头包住刀柄\"，玩家复核时会看到。"
+        return "要写一句改了什么，例如 \"第 10 帧手重画，拳头包住武器握点\"，玩家复核时会看到。"
     return ""
 
 

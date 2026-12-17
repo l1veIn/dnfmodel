@@ -201,8 +201,7 @@ Keep the same face, hair, costume, colors and body proportions as Image 1 in eve
 Image 2 shows {count} poses of a game sprite in a grid of {cols} columns and {rows} rows. It decides only the pose, never the
 costume.{layout} Redraw every cell with the character from Image 1, in the same cell, in the same order, at the same size:
 - Same head position and tilt, same torso lean, same facing (facing right unless the pose clearly faces left).
-- Each arm exactly as in that cell, shoulder to elbow to hand; each hand where the sprite's hand is. A magenta dot marks where a
-  closed bare fist goes (the game draws the weapon into that fist): put the centre of the fist on the dot. No weapon, no props.
+- Each arm exactly as in that cell, shoulder to elbow to hand; each hand where the sprite's hand is.{fist_line}
 - Feet exactly where the sprite's feet are. Every cell shares one scale: the character is the same height in every cell
   of this sheet, measured standing.
 - Long hair, scarves, sleeves and hems follow the motion: they trail behind and lag a little, never lead.
@@ -273,18 +272,26 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
     boards = {k: Image.new("RGBA", (width, height), GRAY + (255,)) for k in ("pose", "pose_grip", "key")}
     action_of = {s: name for name, group in groups.items() for s in group}
     cells = []
+    guessed_sources = _kit().GUESSED
     for k, (slot, image) in enumerate(zip(chosen, frames)):
         prow, pcol = places[k]
         x, y = pcol * (cw * zoom + gap), prow * (ch * zoom + gap)
         crop = image.crop((left, top, right, bottom)).resize((cw * zoom, ch * zoom), Image.Resampling.NEAREST)
         grips, _ = _grips(data, slot)
+        # Points only a tool estimated (no guide for the class, detected from layers) may sit on a knee or a skirt: they go
+        # on the Agent's key board as open "?" circles and never on the sheet the image model is told to follow (review3 H3).
+        estimated = bool(grips) and _grip_info(data, slot)["source"] in guessed_sources
         for name, board in boards.items():
             board.alpha_composite(crop, (x, y))
             draw = ImageDraw.Draw(board)
-            if name in ("pose_grip", "key"):
+            if name == "key" or (name == "pose_grip" and not estimated):
                 for n, (gx, gy) in enumerate(grips, 1):
                     cx, cy = x + (gx - left) * zoom, y + (gy - top) * zoom
                     r = max(3, zoom * 2)
+                    if estimated:
+                        draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(255, 0, 255, 255), width=max(1, zoom // 2))
+                        draw.text((cx + r + 2, cy - r - 2), f"{n}?" if len(grips) > 1 else "?", fill=(255, 0, 255, 255))
+                        continue
                     draw.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(255, 0, 255, 255))
                     if name == "key" and len(grips) > 1:
                         draw.text((cx + r + 2, cy - r - 2), str(n), fill=(255, 0, 255, 255))
@@ -293,7 +300,8 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
                 draw.text((x + 4, y + 4), f"{k + 1}: #{slot + 1} f{slot:04d}", fill=(255, 255, 255, 255))
         info = _grip_info(data, slot)
         cells.append(dict(index=k + 1, row=prow + 1, col=pcol + 1, slot=slot, frame=slot + 1, action=action_of.get(slot), pose=kinds[k],
-                          cell=[x, y, x + cw * zoom, y + ch * zoom], grips=grips, grip_source=info["source"], grip_kind=info["kind"]))
+                          cell=[x, y, x + cw * zoom, y + ch * zoom], grips=grips, grip_source=info["source"], grip_kind=info["kind"],
+                          grip_estimated=estimated))
     for name, board in boards.items():
         board.convert("RGB").save(target / f"{name}.png")
     anchor = None if is_pilot else _anchor_board(design, data, target / "anchor.png")
@@ -312,6 +320,21 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
         warnings.append("小样参考图（pilot/index.json）是建工程时的旧分段：" + "；".join(
             f"「{n}」当时是第 {frames_text([s + 1 for s in old])} 帧，现在 clips.json " + (f"是第 {frames_text([s + 1 for s in new])} 帧" if new else "没有这一组")
             for n, (old, new) in stale.items()) + "。这次按 clips.json 出表，别再拿旧的 clean/gear 参考图对照。")
+    estimated = [c["slot"] for c in cells if c["grip_estimated"]]
+    if estimated:
+        warnings.append(f"第 {frames_text(sorted(s + 1 for s in estimated))} 帧的握点是工具估计的，没人在原版上核对过，可能落在膝盖、裙摆上。"
+                        "交给出图模型的姿势图没画这些点，提示词也不让模型把拳头放上去，这几格的手照原版姿势画。"
+                        "先看 key.png 上带“?”的空心圈和原版：点确实在原版的手上，就用 dnfmodel sheet targets "
+                        f"{row['id']} --set <文件序号>:x,y 登记后重新 plan；这一帧手里没拿东西就用 --none <文件序号>。")
+    dotted = [c for c in cells if c["grips"] and not c["grip_estimated"]]
+    if dotted and len(dotted) < len(cells):
+        fist_line = (" A magenta dot marks where a\n  closed bare fist goes (the game draws the weapon into that fist): put the centre of the fist on"
+                     " the dot. Cells without a dot:\n  keep both hands exactly where the sprite's hands are. No weapon, no props.")
+    elif dotted:
+        fist_line = (" A magenta dot marks where a\n  closed bare fist goes (the game draws the weapon into that fist): put the centre of the fist on"
+                     " the dot. No weapon, no props.")
+    else:
+        fist_line = " No weapon, no props."
     motion, rules_text, rule_rows = _motion_lines(data, cells, groups)
     refs = [p for p in (env.DESIGN / design).glob("front.*")]
     alerts = "".join(f"\n> 注意：{w}\n" for w in warnings) + "".join(f"\n> 说明：{n}\n" for n in notes)
@@ -319,7 +342,7 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
                            count=len(chosen), cols=cols, rows=rows, pose_file=env.rel(target / "pose_grip.png"),
                            key_file=env.rel(target / "key.png"), project=row["id"], batch=batch,
                            identity_source=env.rel(refs[0]) if refs else "玩家给的参考图或已确认的小样",
-                           alerts=alerts, layout=_layout_line(cells), index=_index_table(cells), rules=rules_text)
+                           alerts=alerts, layout=_layout_line(cells), index=_index_table(cells), rules=rules_text, fist_line=fist_line)
     if anchor:
         prompt = prompt.replace("Image 1 is the only authority for the character:",
                                 "Image 3 shows frames of this character the player already approved: match their size, palette, "
@@ -334,6 +357,7 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
                 frames_text=frames_text([s + 1 for s in chosen]), warnings=warnings, notes=notes,
                 cells=[{k: c[k] for k in ("index", "row", "col", "frame", "action", "pose")} for c in cells],
                 targets_detected=[s + 1 for s in detected],
+                targets_estimated=sorted(s + 1 for s in estimated),
                 no_target=[c["slot"] + 1 for c in cells if c["grip_kind"] == "unknown"] if data.get("weapon") else [],
                 anchor=env.rel(anchor) if anchor else None,
                 pose_plain=env.rel(target / "pose.png"), key=env.rel(target / "key.png"), prompt=env.rel(target / "prompt.md"),
@@ -1085,7 +1109,13 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         result["check"] = check(pid, [s for s, _ in frames], batch=batch, frames_dir=preview)["board"]
         return result
     from . import history
-    snap = history.snapshot(row["id"], f"导入前_{batch}", quiet=True)
+    unfinished = plans.import_in_progress(design)
+    if unfinished and unfinished.get("snapshot"):
+        # Finishing a killed import: "before the import" is the snapshot that import took, not the half-written frames now
+        # (review3 L8: a new snapshot here would hold them, and restoring it would bring the broken frames back).
+        snap = dict(name=unfinished["snapshot"])
+    else:
+        snap = history.snapshot(row["id"], f"导入前_{batch}", quiet=True)
     redrawn = sorted({protected[s] for s in slots if s in protected})
     native = out_dir(design, data) / "native_frames"
     native.mkdir(parents=True, exist_ok=True)
@@ -1103,7 +1133,7 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     # the same import again. Each frame is written whole (temporary file, then replace).
     journal = env.DESIGN / design / "sheet_import.json"
     write_json(journal, dict(state="writing", batch=batch, slots=[s for s, _ in frames], image=str(image),
-                             snapshot=snap["name"], t=now()))
+                             source_copy=env.rel(source_copy), snapshot=snap["name"], t=now()))
     for slot, world in frames:
         tmp = native / f".{slot:04d}.png.tmp"
         world.save(tmp, format="PNG")
@@ -1129,12 +1159,16 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         how = (f"握点 {'、'.join(map(str, f['hands_anchored']))} 按拳头位置对齐" if f["hands_anchored"] else f"没给拳头位置（{f['align']}）")
         states[f["slot"]] = (hands, f"导入时{how}（批次 {batch}）")
     plans.mark_grips(design, states, data=data)
-    write_json(journal, dict(state="done", batch=batch, slots=[s for s, _ in frames], snapshot=snap["name"], t=now()))
+    # checked=False until the check board and the motion review below are written: a process killed in between leaves
+    # finished frames without their check, and status says to run sheet check (review3 L7).
+    done = dict(state="done", batch=batch, slots=[s for s, _ in frames], snapshot=snap["name"], t=now(), checked=False)
+    write_json(journal, done)
     result["grip_unverified"] = [f["frame"] for f in report if f["grips"] and len(f["hands_anchored"]) < len(f["grips"])]
     result["grip_unverified_hands"] = {f["frame"]: [k + 1 for k in range(len(f["grips"])) if k + 1 not in f["hands_anchored"]]
                                        for f in report if f["grips"] and len(f["hands_anchored"]) < len(f["grips"])}
     result["check"] = check(pid, [s for s, _ in frames], batch=batch)["board"]
     result["motion"] = motion_after(row["id"], design, data, [s for s, _ in frames])
+    write_json(journal, dict(done, checked=True))
     return result
 
 
@@ -1199,7 +1233,7 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
     if not slots:
         raise UserError("要写明确认的是哪几帧：--slots 9-12（文件序号）。")
     if not (note or "").strip():
-        raise UserError("确认握点要写一句看到了什么，例如 --note \"检查图第 10 帧拳头包住刀柄，肘部连贯\"。没看图就不要确认。")
+        raise UserError("确认握点要写一句看到了什么，例如 --note \"检查图第 10 帧拳头包住武器握点，肘部连贯\"。没看图就不要确认。")
     have = plans.drawn(design, data)
     missing = [s for s in slots if s not in have]
     if missing:
@@ -1268,11 +1302,21 @@ def _still_to_look(design, data):
     return sorted(left)
 
 
-def unreadable_text(slots):
-    """For frames whose file is there but is no drawing (cut, empty, fully transparent, or left by an unfinished import)."""
-    files = "、".join(f"{s:04d}.png（第 {s + 1} 帧）" for s in slots[:8]) + (" 等" if len(slots) > 8 else "")
-    return (f"{files} 文件在，但读不出画面（文件不完整、是空的、全透明，或上次导入没做完），不算画好、没有检查。"
-            "用 dnfmodel snapshots 找到画好时的快照、restore --frames-only 恢复，或重画这一帧。")
+def unreadable_text(slots, design=None, pid=None):
+    """For frames whose file is there but is no drawing. Frames of an unfinished sheet import are told apart: their files
+    may be whole, they only wait for the same import to finish (review3 M3); the rest are cut, empty or fully transparent."""
+    pending = set((plans.import_in_progress(design) or {}).get("slots") or []) if design else set()
+    waiting = [s for s in slots if s in pending]
+    broken = [s for s in slots if s not in pending]
+    parts = []
+    if waiting:
+        parts.append(f"第 {frames_text([s + 1 for s in waiting])} 帧是上次没做完的导入写的（文件本身可能是完整的），还不算画好、没有检查。"
+                     f"不用重画也不用恢复快照：重新运行同一条导入补完：{plans.interrupted_import_command(design, pid)}。")
+    if broken:
+        files = "、".join(f"{s:04d}.png（第 {s + 1} 帧）" for s in broken[:8]) + (" 等" if len(broken) > 8 else "")
+        parts.append(f"{files} 文件在，但读不出画面（文件不完整、是空的或全透明），不算画好、没有检查。"
+                     "用 dnfmodel snapshots 找到画好时的快照、restore --frames-only 恢复，或重画这一帧。")
+    return "".join(parts)
 
 
 def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
@@ -1288,7 +1332,7 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
     missing = [s for s in wanted if s not in files]
     slots = [s for s in wanted if s in have]
     if not slots:
-        raise UserError("还没有画好的帧可以检查。" + (unreadable_text(unreadable) if unreadable else ""))
+        raise UserError("还没有画好的帧可以检查。" + (unreadable_text(unreadable, design, row["id"]) if unreadable else ""))
     armed, why = _armed(design)
     rows, cells = [], []
     groups = {s: name for name, frames in plans.clips(design).items() for s in frames}
@@ -1342,9 +1386,11 @@ def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):
             if "height_vs_original" in r and abs(r["height_vs_original"] / mid - 1) > 0.10:
                 r["flags"].append(f"身高比本批中位数{'高' if r['height_vs_original'] > mid else '矮'} {abs(round((r['height_vs_original'] / mid - 1) * 100))}%")
     board = _check_board(design, data, cells, armed, batch, board_name)
+    if not frames_dir:
+        plans.import_checked(design, slots)
     return dict(project=row["id"], batch=batch, board=env.rel(board), weapon=None if armed is None else "default",
                 weapon_note=why, frames=rows, missing=missing, unreadable=[s + 1 for s in unreadable],
-                unreadable_note=unreadable_text(unreadable) if unreadable else "", flagged=[r["frame"] for r in rows if r["flags"]],
+                unreadable_note=unreadable_text(unreadable, design, row["id"]) if unreadable else "", flagged=[r["frame"] for r in rows if r["flags"]],
                 grip_unverified=[r["frame"] for r in rows if r.get("grip_review") == "unverified"],
                 grip_hidden={str(r["frame"]): r["grip_hidden_hands"] for r in rows if r.get("grip_hidden_hands")},
                 no_target=[r["frame"] for r in rows if r.get("grip_target") == "没有登记握点"],

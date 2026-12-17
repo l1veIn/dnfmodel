@@ -8,10 +8,11 @@ import argparse
 import importlib
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
 
-from .common import UserError, configure_stdio, emit, env, find_projects, last_activity, projects, resolve_project
+from .common import UserError, configure_stdio, emit, env, find_projects, last_activity, pick_project, projects, resolve_project
 
 
 def _kv(pairs):
@@ -142,8 +143,10 @@ def cmd_brief(a):
         s = brief.summary(a.id)
         text = [f"{a.id} 的需求"] + [f"- {v['ask']} {v['value']}{('（沿用' + v['from'] + '）') if v.get('from') else '（推荐值）' if v['source'] == 'default' else ''}" for v in s["answers"].values()]
         text.append("模块：" + "、".join(m["label"] for m in s["modules"]))
-        if s["pending"]:
-            text.append(f"还有 {len(s['pending'])} 项没问。")
+        if s.get("pending_required"):
+            text.append(f"还有 {len(s['pending_required'])} 项没问。")
+        elif s["pending"]:
+            text.append(f"可选的还有 {len(s['pending'])} 项（玩家没提就不用问）。")
         return emit(s, a.json, "\n".join(text))
 
 
@@ -193,7 +196,13 @@ def cmd_new(a):
     script = env.HERE / "new_character.py"
     args = [sys.executable, "-X", "utf8", str(script), a.id, "--role", a.role, "--name", a.name]
     if a.reference:
-        args += ["--reference", a.reference]
+        # A relative path means the folder the command was run in (as sheet import reads it), not the workspace the
+        # child process runs in (review3 M1).
+        reference = Path(a.reference).expanduser()
+        reference = reference if reference.is_absolute() else Path.cwd() / reference
+        if not reference.is_file():
+            raise UserError(f"找不到参考图 {reference}。确认图片已经保存到这个位置（相对路径按运行命令的文件夹算），再运行同一条 new。")
+        args += ["--reference", str(reference.resolve())]
     if a.weapon:
         args += ["--weapon", a.weapon]
     env.ensure_workspace()  # a new --home / DNFMODEL_HOME folder: the child runs inside it ("目录名称无效" otherwise)
@@ -254,10 +263,54 @@ def cmd_find(a):
          "\n".join(f"{r['name']}（{r['id']}）" for r in rows) or "没有找到。")
 
 
+def _candidates(rows):
+    """What a player would recognise of each project they may mean: frames done, stage, last change."""
+    from . import status
+    out = []
+    for r in rows:
+        try:
+            st = status.project_status(r)
+        except Exception:  # noqa: BLE001 - a broken project is still a candidate the player may mean
+            st = dict(frames={}, stage="无法读取")
+        fr = st.get("frames") or {}
+        out.append(dict(id=r["id"], name=r.get("name"), character=r.get("character"), cls=r.get("class"),
+                        frames_done=fr.get("done"), frames_total=fr.get("total"), stage=st.get("stage"),
+                        last_activity=last_activity(r)))
+    return out
+
+
+def _named_pick(text):
+    """(row, picked) for a name given to resume/status: picked["ambiguous"] when several projects fit the words."""
+    row, picked = pick_project(text)
+    if picked["ambiguous"]:
+        by_id = {r["id"]: r for r in projects()}
+        picked["candidates"] = _candidates([by_id[c["id"]] for c in picked["candidates"] if c["id"] in by_id])
+    return row, picked
+
+
+def _ambiguity_line(picked, row):
+    def cand(c):
+        done = f"{c['frames_done']}/{c['frames_total']} 帧" if c.get("frames_total") else "还没建工程"
+        return f"{c['name']}（{c['id']}，{done}，{c.get('stage') or ''}）"
+    how = (f"“{picked['query']}”对应好几个工程，按最近修改选了 {row['id']}" if picked.get("query")
+           else f"没给名字，按最近修改选了 {row['id']}")
+    return ("注意：有 " + str(len(picked["candidates"])) + " 个看起来一样的工程：" + "；".join(cand(c) for c in picked["candidates"])
+            + f"。{how}。先问玩家说的是哪一个（例如“全套那个还是小样那个？”），再用 dnfmodel resume <工程ID> 接着做。")
+
+
 def cmd_status(a):
     from . import status
-    s = status.project_status(resolve_project(a.project))
-    emit(s, a.json, status.as_text(s))
+    if a.project:
+        row, picked = _named_pick(a.project)
+    else:
+        row, picked = resolve_project(None), None
+    s = status.project_status(row)
+    if picked and picked["by"] != "ID":   # an exact project ID is what the agent meant: nothing to report
+        s["picked"], s["ambiguous"] = picked, picked["ambiguous"]
+    text = status.as_text(s)
+    if picked and picked["ambiguous"]:
+        text = _ambiguity_line(picked, row) + "\n" + text
+    emit(s, a.json, text)
 
 
 def _decisions(design):
@@ -325,28 +378,25 @@ def cmd_resume(a):
         if not rows:
             raise UserError("工作区里的工程都无法读取：" + "；".join(f"{b['id']}：{b['why']}" for b in broken))
         twins = _same_name(rows[0], rows)
-        picked = dict(by="最近修改", ambiguous=bool(twins), candidates=[])
-        for r in [rows[0]] + twins:
-            try:
-                st = status.project_status(r)
-            except Exception:  # noqa: BLE001 - a broken project is still a candidate the player may mean
-                st = dict(frames={}, stage="无法读取")
-            fr = st.get("frames") or {}
-            picked["candidates"].append(dict(id=r["id"], name=r.get("name"), character=r.get("character"), cls=r.get("class"),
-                                             frames_done=fr.get("done"), frames_total=fr.get("total"), stage=st.get("stage"),
-                                             last_activity=last_activity(r)))
+        picked = dict(query=None, by="最近修改", ambiguous=bool(twins), candidates=_candidates([rows[0]] + twins))
         picked["unreadable"] = broken
         row = rows[0]
     else:
-        row = resolve_project(a.project)
+        row, picked = _named_pick(a.project)
     s = status.project_status(row)
-    if picked:
+    if picked and picked["by"] != "ID":
         s["picked"] = picked
         s["ambiguous"] = picked["ambiguous"]
     state = issues.replay(s["design"]) if (env.DESIGN / s["design"] / "patch.json").exists() else {"issues": []}
     def detail(i):
+        # What the player wrote after opening the issue (an answer to issue-ask, a note in the professional view): the
+        # original words alone are not the request any more (review3 L5).
+        added = [h.get("note", "") for h in i.get("history", [])[1:] if h.get("by") == "user" and h.get("op") == "note" and h.get("note")]
         return dict(issue=i["issue"], unit=i["unit"], frames=[f + 1 for f in i.get("frames", [])], slots=i.get("frames", []),
-                    marks=i.get("marks", []), note=i.get("note", ""), status=i["status"])
+                    marks=i.get("marks", []), note=i.get("note", ""), player_added=added, status=i["status"])
+
+    def said(i):
+        return i["note"] + ("（玩家补充：" + "；".join(i["player_added"]) + "）" if i.get("player_added") else "")
     s["open_issue_details"] = [detail(i) for i in state["issues"] if i["status"] == "open"]
     s["review_issue_details"] = [detail(i) for i in state["issues"] if i["status"] == "fixed"]
     s["need_info_issue_details"] = [dict(detail(i), asked=next((h.get("note", "") for h in reversed(i["history"]) if h["op"] == "need_info"), ""))
@@ -363,12 +413,7 @@ def cmd_resume(a):
         lines.insert(0, f"注意：最近修改的工程 {b['id']} 无法读取（{b['why']}），没有选它，接着做的是 {row['id']}。"
                         f"先看坏的文件（可以用 dnfmodel snapshots {b['id']} 找快照再 restore）。")
     if picked and picked["ambiguous"]:
-        def cand(c):
-            done = f"{c['frames_done']}/{c['frames_total']} 帧" if c.get("frames_total") else "还没建工程"
-            return f"{c['name']}（{c['id']}，{done}，{c.get('stage') or ''}）"
-        lines.insert(0, "注意：有 " + str(len(picked["candidates"])) + " 个看起来一样的工程：" + "；".join(cand(c) for c in picked["candidates"])
-                     + f"。没给名字，按最近修改选了 {row['id']}。先问玩家说的是哪一个（例如“全套那个还是小样那个？”），"
-                     "再用 dnfmodel resume <工程ID> 接着做。")
+        lines.insert(0, _ambiguity_line(picked, row))
     if s.get("references"):
         lines.append("参考图：" + "、".join(s["references"]))
     if s["last_snapshot"]:
@@ -377,9 +422,9 @@ def cmd_resume(a):
         lines.append(f"最近导出：{s['last_export'].get('folder')}"
                      + ("（这台电脑上没有这个文件夹：导出记录是随备份带过来的，需要时重新导出）" if s["last_export"].get("missing_here") else ""))
     for i in s["open_issue_details"]:
-        lines.append(f"  待修 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧（文件序号 {i['slots']}）：{i['note']}")
+        lines.append(f"  待修 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧（文件序号 {i['slots']}）：{said(i)}")
     for i in s["review_issue_details"]:
-        lines.append(f"  待复核 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧：{i['note']}")
+        lines.append(f"  待复核 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧：{said(i)}")
     for i in s["need_info_issue_details"]:
         lines.append(f"  等玩家说明 #{i['issue']} {i['unit']} 工作台第 {i['frames']} 帧：{i['note']}（Agent 回复：{i['asked']}）")
     emit(s, a.json, "\n".join(lines))
@@ -477,9 +522,9 @@ def cmd_sheet(a):
                 lines.append("还没画齐、暂不检查的动作：" + "、".join(m["waiting"]))
             if r["grip_unverified"]:
                 partial = {f: h for f, h in r["grip_unverified_hands"].items() if len(h) == 1}
-                lines.append(f"第 {_frames_text(r['grip_unverified'])} 帧有拳头没对位，工具没有核对这些手的握持（握点检查也看不出围巾、袖子挡住刀柄）。"
+                lines.append(f"第 {_frames_text(r['grip_unverified'])} 帧有拳头没对位，工具没有核对这些手的握持（握点检查也看不出围巾、袖子挡住了握住武器的地方）。"
                              + (f"其中只差一只手的：" + "，".join(f"第 {f} 帧握点 {h[0]}" for f, h in list(partial.items())[:8]) + "。" if partial else "")
-                             + "看检查图的握点放大：拳头不在握把上就用 --anchors 重新导入（两只拳头用 | 隔开）；看过没问题再运行 "
+                             + "看检查图的握点放大：拳头不在握点上就用 --anchors 重新导入（两只拳头用 | 隔开）；看过没问题再运行 "
                              f"sheet check {a.project} --slots <文件序号> --grip-ok --hand 1|2|both --note \"看到了什么\"。")
         return emit(r, a.json, "\n".join(lines))
     if a.action == "targets":
@@ -740,9 +785,9 @@ def cmd_history(a):
 def cmd_export(a):
     from . import export
     if a.list:
-        rows = export.exports(resolve_project(a.project)["id"])
-        return emit(rows, a.json, "\n".join(f"{r['t']} {r['npk']} {r['folder']}" for r in rows) or "还没有导出记录。")
-    r = export.export(resolve_project(a.project)["id"], a.label or "", a.skip_grip, a.skip_build)
+        rows = export.export_list(resolve_project(a.project)["id"])
+        return emit(rows, a.json, export.export_list_text(rows))
+    r = export.export(resolve_project(a.project)["id"], a.label or "", a.skip_grip, a.skip_build, a.allow_old_package)
     emit(r, a.json, f"已导出到 {r['folder']}\n" + "\n".join(r["notes"]))
 
 
@@ -975,7 +1020,8 @@ def parser():
     sp.add_argument("--verdict", choices=["ok", "redraw"], help="--review：ok 看过没问题，redraw 要重画")
     sp.add_argument("--note", help="--review：看到了什么")
     sp.add_argument("--points", help="新画稿的关键点（世界坐标）：9:head=250,283;feet=232,385|257,380，多帧用 / 隔开；"
-                                     "还可写 hands=、soles=、shoulders=、elbows=（多个点用 | 隔开）")
+                                     "还可写 hands=、soles=、shoulders=、elbows=（多个点用 | 隔开）；"
+                                     "返修时分清前后手用 front_hand=x,y、back_hand=x,y（序号是文件序号）")
     sp = add("decisions", cmd_decisions, "玩家在工作台点的按钮（满意继续、这里要改、还是上一个好…），处理完用 --ack 编号 --note 记下")
     sp.add_argument("project")
     sp.add_argument("--all", action="store_true", help="包括已处理的")
@@ -1026,7 +1072,9 @@ def parser():
     sp.add_argument("project")
     sp.add_argument("--label")
     sp.add_argument("--skip-grip", action="store_true")
-    sp.add_argument("--skip-build", action="store_true")
+    sp.add_argument("--skip-build", action="store_true", help="不重新打包，用 output 里现有的 NPK（必须是现在的画面打的包）")
+    sp.add_argument("--allow-old-package", action="store_true",
+                    help="--skip-build 时，即使现有 NPK 不是现在的画面也导出（文件夹名带“旧画面”）。一般不要用")
     sp.add_argument("--list", action="store_true")
 
     sp = add("audio", cmd_audio, "配音和音效")

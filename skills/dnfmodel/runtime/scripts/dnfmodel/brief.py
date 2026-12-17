@@ -325,6 +325,16 @@ def describe(q, data=None):
         row["recommend"] = q["recommend"]
     if q["key"] == "target.class":
         row["how"] = "结合角色的战斗方式、武器和体型，用 dnfmodel recommend-class --text \"...\" 给出两三个推荐并说明共享影响。"
+    if q["key"] == "audio.provider" and data is not None and answer(data, "budget.paid") == "none":
+        # The player said no paid services: the free ways first, ElevenLabs last and marked; a voice the player asked for
+        # is recommended from their own recording or files, not "later" (review3 L12).
+        opts = [o for o in row["options"] if o["value"] != "elevenlabs"] + [
+            dict(o, detail=o.get("detail", "") + "你说过不用付费服务，不会用它。") for o in row["options"] if o["value"] == "elevenlabs"]
+        row["options"] = opts
+        row["hint"] = "不花钱也能做：你自己录一句（手机录音就行），或者用你有使用权的音频文件，我来裁剪、调音量、转格式。"
+        wanted = any((data.get("module_overrides") or {}).get(m) for m in ("voice", "sfx"))
+        if wanted:
+            row["recommend"] = "local_files"
     if q["key"] == "scope.modules" and data is not None:
         row["current"] = modules(data)
         row["options"] = [{"value": m["id"], "label": m["label"], "detail": m["detail"], "support": m["support"]}
@@ -346,6 +356,9 @@ def next_questions(ident, count=2):
                 questions=[describe(q, data) for q in chosen])
 
 
+DEFAULT_WORDS = {"auto": "按职业默认", "none": "没有", "default": "默认那一套", "preset": "按推荐的范围"}
+
+
 def summary(ident):
     data = load(ident)
     labels = {}
@@ -357,12 +370,15 @@ def summary(ident):
         if q.get("options"):
             names = {o["value"]: o["label"] for o in q["options"]}
             value = [names.get(v, v) for v in value] if isinstance(value, list) else names.get(value, value)
+        elif item.get("source") == "default" and value in DEFAULT_WORDS:  # a recommended free-text value, in words (review3 L10)
+            value = DEFAULT_WORDS[value]
         labels[q["key"]] = {"ask": q["ask"], "value": value, "raw": item["value"], "source": item["source"],
                             **({"from": item["from"]} if item.get("from") else {})}
     catalog = {m["id"]: m for m in module_catalog()}
     return dict(id=ident, answers=labels, modules=[dict(id=m, label=catalog[m]["label"], support=catalog[m]["support"])
                                                    for m in modules(data) if m in catalog],
-                pending=[q["key"] for q in pending(data)], notes=data.get("notes", []))
+                pending=[q["key"] for q in pending(data)],
+                pending_required=[q["key"] for q in pending(data, include_optional=False)], notes=data.get("notes", []))
 
 
 # ---------------------------------------------------------------- target class
@@ -459,8 +475,13 @@ def estimate(ident):
         calls["sheets"][1] += hi
         add_images(lo, hi * tries)
 
-    phases.append(dict(module="base_design", label="角色设定", work="整理参考和视觉设定，出一张设定图给你确认。"))
-    add_images(1, 3)
+    if answer(data, "refs.kind") in ("upload", "existing"):
+        # The player's picture is the design: interview.md asks for a design image only from words (review3 L10).
+        phases.append(dict(module="base_design", label="角色设定",
+                           work="按你给的图整理视觉设定，不另外出设定图；图上看不到的角度按设定推断，做小样时一起给你看。"))
+    else:
+        phases.append(dict(module="base_design", label="角色设定", work="整理参考和视觉设定，出一张设定图给你确认。"))
+        add_images(1, 3)
     if "pilot" in chosen:
         phases.append(dict(module="pilot", label="待机和跑步小样", frames=pilot,
                            work=f"约 {pilot} 帧。按原版动作画两组，工作台左右对照。"))
