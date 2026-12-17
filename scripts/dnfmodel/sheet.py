@@ -1201,10 +1201,17 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
         raise UserError(f"第 {'、'.join(str(s + 1) for s in two[:12])} 帧有两个握点，两只手要分别看：加 --hand 1、--hand 2，"
                         "或两只都看过再用 --hand both，并在 --note 里写两只手各自看到了什么。")
     word = "hidden" if hidden else "looked"
-    states = {}
+    states, skipped, from_report = {}, [], []
     for s in slots:
         grips = _grips(data, s)[0]
         if not grips:
+            # No target in patch.json, but the grip report (the same data stage asks about) measured one: that is what
+            # the agent looked at on the armed comparison.
+            grips = _report_points(design, data, s)
+            if grips:
+                from_report.append(s)
+        if not grips:
+            skipped.append(s)
             continue
         if hand in (None, "both", "all"):
             states[s] = ([word] * len(grips), note.strip())
@@ -1213,6 +1220,9 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
             if k >= len(grips):
                 raise UserError(f"第 {s + 1} 帧只有 {len(grips)} 个握点。")
             states[s] = ([(word if j == k else None) for j in range(len(grips))], note.strip())
+    if not states:
+        raise UserError(f"第 {'、'.join(str(s + 1) for s in skipped[:12])} 帧没有握点（patch.json 没有，握点检查报告里也没有），没有记录任何确认。"
+                        "先运行 dnfmodel patch <工程> grip-check 或 sheet targets --detect，再确认。")
     plans.mark_grips(design, states, source=source, data=data)
     review = plans.grip_review(design)
     hidden_hands = {}
@@ -1221,7 +1231,33 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
         if "hidden" in hands:
             hidden_hands[str(s + 1)] = [k + 1 for k, h in enumerate(hands) if h == "hidden"]
     return dict(project=row["id"], confirmed=[s + 1 for s in states], hand=hand or "all", state=word, hidden_hands=hidden_hands,
-                unverified=[s + 1 for s in plans.unverified_grips(design, data)])
+                skipped=[s + 1 for s in skipped], from_report=[s + 1 for s in from_report],
+                unverified=[s + 1 for s in plans.unverified_grips(design, data)], still_to_look=_still_to_look(design, data))
+
+
+def _report_points(design, data, slot):
+    """Grip points the grip-check reports measured for this frame (the newest report that has the frame)."""
+    out = out_dir(design, data)
+    reports = sorted((out / "qa" / "grip").glob("*/report.json"), key=lambda p: p.stat().st_mtime, reverse=True) if out else []
+    for path in reports:
+        for r in (read_json(path, {}) or {}).get("rows", []):
+            if r.get("slot") == slot and r.get("points"):
+                return [list(map(int, p[:2])) for p in r["points"]]
+    return []
+
+
+def _still_to_look(design, data):
+    """Player frame numbers stage still lists as 'nobody looked at the hold' (the same data stage uses)."""
+    try:
+        from . import stage
+        s = stage.summary(design)
+    except Exception:  # noqa: BLE001 - only a hint for the message
+        return None
+    left = set()
+    for g in s.get("groups", []):
+        for f in (g.get("agent") or {}).get("grip_todo", []) or []:
+            left.add(f)
+    return sorted(left)
 
 
 def check(pid, slots=None, batch=None, frames_dir=None, board_name=None):

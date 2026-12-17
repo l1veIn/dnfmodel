@@ -482,6 +482,13 @@ def _restore(pid, name=None, only_frames=False):
     if staged.get("text"):
         note = (note + "\n" if note else "") + staged["text"]
     reopened = _fixes_hook(design, fixes_before, pick)
+    try:
+        from . import plan as plans
+        revived = plans.revive_approvals(design)
+    except Exception:  # noqa: BLE001 - the restore itself is what matters; the stage view still compares the pixels
+        revived = []
+    if revived:
+        note = (note + "\n" if note else "") + f"{'、'.join(revived)} 恢复成了玩家确认时的画面，确认重新生效。"
     if reopened:
         note = (note + "\n" if note else "") + ("问题单 " + "、".join(f"#{n}" for n in reopened)
                                               + " 的修改随恢复撤回了，已自动退回“待修”（原因记在问题单里）。")

@@ -379,6 +379,8 @@ def _group(design, data, name, slots, phase, ctx):
         g["player"] = dict(state="approved", text="玩家已确认")
     elif pstate == "changed":
         g["player"] = dict(state="changed", text="画面和玩家确认时不同，要请玩家再看一遍")
+    elif pstate == "unrecorded":
+        g["player"] = dict(state="unrecorded", text=plans.UNRECORDED_TEXT)
     elif pstate == "missing":
         g["player"] = dict(state="missing", text="玩家确认过的帧现在缺了，重画后再请玩家看")
     else:
@@ -425,7 +427,9 @@ def _group(design, data, name, slots, phase, ctx):
         pending.append(f"{len(open_f)} 条动作检查发现没看（dnfmodel motion 报告里的证据图，看完用 motion --review）")
     grip_todo = sorted(set(unlooked) | set(unverified))
     if grip_todo:
-        pending.append(f"第 {_frames_text(grip_todo)} 帧的握持没人看过（看检查图后 sheet check --grip-ok 记下，或用 --anchors 重导）")
+        pending.append(f"第 {_frames_text(grip_todo)} 帧的握持没人看过（看带装备的检查图后记下：dnfmodel sheet check {design} "
+                       f"--frames {_frames_text(grip_todo).replace('、', ',').replace('–', '-')} --grip-ok --hand both --note \"看到了什么\"；"
+                       "拳头不在握把上就用 --anchors 重导）")
     if (own and own.get("verdict") == "redraw") or redraw_f:
         agent = dict(state="redraw", text="Agent 看过，要重画：" + ((own or {}).get("note") or (redraw_f[0].get("review_note") if redraw_f else "")))
     elif machine["state"] == "todo":
@@ -439,6 +443,7 @@ def _group(design, data, name, slots, phase, ctx):
     else:
         agent = dict(state="todo", text="Agent 还没看过这一组（看带装备对照后 dnfmodel stage --agent-ok 记下）")
     agent["pending"] = pending
+    agent["grip_todo"] = [s + 1 for s in grip_todo]
     g["agent"] = agent
     g["done"] = agent["state"] == "ok"
     return g
@@ -453,7 +458,7 @@ def _ctx(design, data, record, have, shas, families):
     except Exception:  # noqa: BLE001 - the stage view must show even if the motion review cannot load
         motion_state, report, reviews = {}, {}, {}
     approvals = plans.approval_states(design, data)
-    again = set((plans.load(design).get("reapproval") or {}).keys())
+    again = set(plans.reapproval_pending(design, data))
     out = out_dir(design, data)
     reports = bool(out) and any((out / "qa" / "grip").glob("*/report.json"))
     unverified_all = set(plans.unverified_grips(design, data))
@@ -662,6 +667,10 @@ def _waiting(design, c):
     by = c["by"]
     pilot = c["pilot"]
     record = c["record"]
+    unrecorded = [g["action"] for g in c["groups"] if g["player"]["state"] == "unrecorded"]
+    if unrecorded:
+        out.append(dict(kind="reapprove", blocking=True, actions=unrecorded,
+                        text=f"玩家确认{'、'.join(unrecorded)}时没有记下当时的画面（旧版本的记录），请玩家再看一眼，再记一次确认。"))
     again = [g["action"] for g in c["groups"] if g["player"]["state"] in ("asked_again", "changed")]
     if again:
         out.append(dict(kind="reapprove", blocking=True, actions=again,
@@ -1099,7 +1108,7 @@ def after_restore(design, before, snapshot):
 
 LEVEL = {"not_drawn": "未画齐", "pass": "通过", "flag": "有发现", "no_data": "缺数据", "waiting": "等程序检查", "hidden": "手被挡住",
          "ok": "看过", "redraw": "要重画", "approved": "已确认", "none": "—", "changed": "要再看", "missing": "缺帧",
-         "asked_again": "要再看"}
+         "asked_again": "要再看", "unrecorded": "确认没记画面"}
 TODO_TEXT = {"machine": "待跑", "agent": "待看"}
 
 

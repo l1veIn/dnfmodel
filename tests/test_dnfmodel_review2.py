@@ -232,5 +232,154 @@ class RestoreSafety(Review):
         self.assertEqual(list((self.work / "backups" / PID).glob(".restore-*")), [])
 
 
+# ---------------------------------------------------------------- 4, 5 and 15. approvals and grip looks follow the pixels
+
+
+GRIPS = """
+from dnfmodel import plan as plans, common
+data = common.patch_data("flowchar")
+print(json.dumps(dict(unverified=plans.unverified_grips("flowchar", data),
+                      state={s: (plans.grip_state("flowchar", data, s) or {}).get("state") for s in (8, 9, 10, 11)})))
+"""
+
+
+class PixelBoundRecords(Review):
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=range(20))
+
+    def player_state(self, action):
+        return next(g for g in self.stage()["groups"] if g["action"] == action)["player"]["state"]
+
+    def test_an_approval_without_frames_is_not_approved_forever(self):
+        prod = self.design / "production.json"
+        prod.write_text(json.dumps(dict(approved_actions={"待机": dict(t="2026-12-18 00:31:00", source="user", note="小样确认")}),
+                                   ensure_ascii=False), "utf-8")
+        self.assertEqual(self.player_state("待机"), "unrecorded")
+        text = self.run_cli("stage", PID).stdout
+        self.assertIn("确认待机时没有记下当时的画面", text)
+        self.json_cli("pilot", PID, "set", "--clip", "待机")
+        self.assertFalse(self.json_cli("pilot", PID)["approved"])
+        self.run_cli("pilot", PID, "approve", "--note", "玩家又看了一遍")
+        self.assertEqual(self.player_state("待机"), "approved")
+
+    def test_rolling_back_a_redraw_brings_the_approval_back(self):
+        self.json_cli("pilot", PID, "set", "--clip", "跑步")
+        self.run_cli("pilot", PID, "approve", "--note", "好")
+        snap = self.json_cli("snapshot", PID, "--label", "确认时")["name"]
+        self.py("""
+            from dnfmodel import plan as plans
+            plans.needs_reapproval("flowchar", ["跑步"])
+        """)
+        paint(self.native / "0008.png")
+        self.assertEqual(self.player_state("跑步"), "asked_again")
+        self.json_cli("restore", PID, snap)
+        self.assertEqual(self.player_state("跑步"), "approved")
+        self.assertNotIn("跑步画面变了", self.run_cli("stage", PID).stdout)
+        self.assertIn("跑步", self.json_cli("pilot", PID)["approved_actions"])
+        paint(self.native / "0009.png", (0, 0, 255, 255))
+        r = self.py("""
+            from dnfmodel import plan as plans
+            print(json.dumps(plans.protected_slots("flowchar")))
+        """)
+        self.assertNotIn("9", r, "changed pixels are not protected")
+        self.assertIn("8", r, "the approved, unchanged frames are protected again")
+
+    def test_rolling_back_a_redraw_brings_the_grip_look_back(self):
+        self.run_cli("sheet", "check", PID, "--slots", "8", "--grip-ok", "--hand", "both", "--note", "看过")
+        snap = self.json_cli("snapshot", PID, "--label", "看过")["name"]
+        paint(self.native / "0008.png")
+        self.assertIn(8, self.py(GRIPS)["unverified"])
+        self.run_cli("sheet", "check", PID, "--slots", "8", "--grip-ok", "--hand", "both", "--note", "重画后又看过")
+        self.json_cli("snapshot", PID, "--label", "又看过")
+        self.json_cli("restore", PID, snap)
+        r = self.py(GRIPS)
+        self.assertNotIn(8, r["unverified"])
+        self.assertEqual(r["state"]["8"], "looked")
+
+    def test_reimporting_the_same_pixels_keeps_the_look(self):
+        self.run_cli("sheet", "check", PID, "--slots", "8", "--grip-ok", "--hand", "both", "--note", "看过")
+        self.py("""
+            from dnfmodel import plan as plans
+            plans.mark_grips("flowchar", {8: ("unverified", "导入时没给拳头位置"), 9: ("unverified", "导入时没给拳头位置")})
+        """)
+        r = self.py(GRIPS)
+        self.assertEqual(r["state"]["8"], "looked")
+        self.assertEqual(r["state"]["9"], "unverified")
+        paint(self.native / "0008.png")
+        self.py("""
+            from dnfmodel import plan as plans
+            plans.mark_grips("flowchar", {8: ("unverified", "重画")})
+        """)
+        self.assertEqual(self.py(GRIPS)["state"]["8"], "unverified", "new pixels are not looked at")
+
+
+# ---------------------------------------------------------------- 6 and 9. sheet check --grip-ok records what stage asks about
+
+
+REPORT = """
+from dnfmodel import plan as plans, common
+data = common.patch_data("flowchar")
+out = common.out_dir("flowchar", data) / "qa" / "grip" / "all"
+out.mkdir(parents=True, exist_ok=True)
+rows = [dict(slot=s, frame=s + 1, origin="estimated", points=[[262, 330]], frame_sha=plans.frame_sha("flowchar", data, s),
+             equipment={"lance": dict(notes=["装备与人物分离"])} if s in range(4, 9) else {"lance": dict(notes=[])})
+        for s in range(20)]
+(out / "report.json").write_text(json.dumps(dict(rows=rows, flagged=[s + 1 for s in range(4, 9)], manual=[], missing=[], frames=20,
+                                                 total=20)), "utf-8")
+print(json.dumps(True))
+"""
+
+
+class GripConfirm(Review):
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=range(20))
+
+    def pending(self, action):
+        g = next(g for g in self.stage()["groups"] if g["action"] == action)
+        return " ".join(g["agent"].get("pending", []))
+
+    def test_grip_ok_records_frames_whose_grip_is_only_in_the_report(self):
+        data = json.loads((self.design / "patch.json").read_text("utf-8"))
+        for s in range(4, 9):
+            data["review_frames"].pop(str(s))
+        (self.design / "patch.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        self.py(REPORT)
+        self.assertIn("握持没人看过", self.pending("叉腰待机"))
+        r = self.json_cli("sheet", "check", PID, "--frames", "5-8", "--grip-ok", "--hand", "both", "--note", "看过带装备的图")
+        self.assertEqual(r["confirmed"], [5, 6, 7, 8])
+        self.assertEqual(r["from_report"], [5, 6, 7, 8])
+        self.assertNotIn("握持没人看过", self.pending("叉腰待机"))
+        text = self.run_cli("sheet", "check", PID, "--frames", "9", "--grip-ok", "--hand", "both", "--note", "看过").stdout
+        self.assertNotIn("第  帧", text)
+        self.assertIn("第 9 帧", text)
+
+    def test_grip_ok_with_nothing_to_record_says_so(self):
+        data = json.loads((self.design / "patch.json").read_text("utf-8"))
+        data["review_frames"].pop("4")
+        (self.design / "patch.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        r = self.run_cli("sheet", "check", PID, "--slots", "4", "--grip-ok", "--note", "看过", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("没有记录任何确认", r.stdout + r.stderr)
+
+    def test_stage_frame_numbers_can_be_copied_and_clip_is_checked(self):
+        self.py(REPORT)
+        pending = self.pending("叉腰待机")
+        self.assertIn("--frames 5-8", pending, pending)   # 叉腰待机 is file 4-7, frames 5-8
+        r = self.run_cli("sheet", "check", PID, "--clip", "跑步", "--frames", "12-13", "--grip-ok", "--note", "看过", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("第 13 帧", r.stdout + r.stderr)
+        self.assertIn("不属于跑步", r.stdout + r.stderr)
+        r = self.json_cli("sheet", "check", PID, "--clip", "跑步", "--frames", "9-12", "--grip-ok", "--note", "看过")
+        self.assertEqual(r["confirmed"], [9, 10, 11, 12])
+        r = self.run_cli("sheet", "check", PID, "--frames", "12-9", "--grip-ok", "--note", "看过", ok=False)
+        self.assertIn("写反了", r.stdout + r.stderr)
+        r = self.run_cli("sheet", "check", PID, "--slots", "-1", ok=False)
+        self.assertNotIn("Traceback", r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

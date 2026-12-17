@@ -389,7 +389,7 @@ def cmd_pilot(a):
         r = plan.unlock(design, a.clip or ())
         return emit(r, a.json, "仍冻结：" + ("、".join(r) or "无"))
     info = plan.pilot(design)
-    info["approved_actions"] = plan.load(design).get("approved_actions", {})
+    info["approved_actions"] = plan.approvals(design)
     info["complete_actions"] = plan.groups_complete(design)
     emit(info, a.json, f"小样：{'、'.join(info['actions'])}（{len(info['slots'])} 帧，{'已记录' if info['recorded'] else info['source']}）"
                        f"{'，玩家已确认' if info['approved'] else ''}。已冻结：{'、'.join(info['approved_actions']) or '无'}。")
@@ -397,7 +397,27 @@ def cmd_pilot(a):
 
 def cmd_sheet(a):
     from . import sheet
-    slots = [x for part in (a.slots or []) for x in _slots(part)]
+    try:
+        slots = [x for part in (a.slots or []) for x in _slots(part)]
+        # --frames: the player's / stage's frame numbers (from 1); the same frames as --slots one lower.
+        slots += [x - 1 for part in (getattr(a, "frames", None) or []) for x in _slots(part)]
+    except ValueError as exc:
+        raise UserError(str(exc)) from None
+    if any(s < 0 for s in slots):
+        raise UserError("--slots 是文件序号，从 0 开始；--frames 是工作台帧号，从 1 开始。不能是负数。")
+    if a.action == "check" and a.clip and slots:
+        from .plan import clips as clip_groups
+        row_, design_ = _design_of(a.project)
+        groups = clip_groups(design_)
+        unknown = [c for c in a.clip if c not in groups]
+        if unknown:
+            raise UserError(f"没有动作“{'、'.join(unknown)}”。可选：" + "、".join(groups))
+        inside = {s for c in a.clip for s in groups[c]}
+        stray = [s for s in slots if s not in inside]
+        if stray:
+            raise UserError(f"第 {_frames_text([s + 1 for s in stray])} 帧（工作台帧号）不属于{'、'.join(a.clip)}"
+                            f"（{'、'.join(a.clip)}是第 {_frames_text([s + 1 for s in sorted(inside)])} 帧）。stage 里写的是工作台帧号，用 --frames 照抄；"
+                            "--slots 是文件序号（帧号减 1）。")
     context = None
     if a.action == "plan" and a.next:
         from . import stage
@@ -453,8 +473,12 @@ def cmd_sheet(a):
         return emit(r, a.json, "\n".join(lines) or "没有改动。用 --slots 查看，--set 登记，--detect 从原版武器图层估计。")
     if a.grip_ok:
         r = sheet.confirm_grips(a.project, slots, a.note, hand=a.hand, hidden=a.hidden)
+        left = r.get("still_to_look")
+        left = sorted(set(left if left is not None else []) | set(r["unverified"]))
         return emit(r, a.json, f"已记录握点{'被遮挡（Agent 看过，看不到握持）' if a.hidden else '确认'}：第 {_frames_text(r['confirmed'])} 帧。"
-                               + (f"还有第 {_frames_text(r['unverified'])} 帧没核对。" if r["unverified"] else "所有已画的帧握点都核对过了。"))
+                               + (f"（第 {_frames_text(r['from_report'])} 帧的握点取自握点检查报告。）" if r["from_report"] else "")
+                               + (f"第 {_frames_text(r['skipped'])} 帧没有握点，没记。" if r["skipped"] else "")
+                               + (f"还有第 {_frames_text(left)} 帧的握持没人看过。" if left else "所有已画的帧握点都核对过了。"))
     r = sheet.check(a.project, slots or None, a.batch)
     lines = [f"检查图：{r['board']}" + ("" if r["weapon"] else f"（没有叠武器：{r['weapon_note']}）")]
     for f in r["frames"]:
@@ -494,9 +518,14 @@ def _slots(text):
         part = part.strip()
         if not part:
             continue
-        if "-" in part:
-            lo, hi = part.split("-", 1)
-            out += list(range(int(lo), int(hi) + 1))
+        if "-" in part.lstrip("-"):
+            lo, hi = part.lstrip("-").split("-", 1) if not part.startswith("-") else (part, "")
+            if not hi:
+                raise ValueError(f"“{part}”不是帧号：帧号不能是负数。")
+            lo, hi = int(lo), int(hi)
+            if hi < lo:
+                raise ValueError(f"范围“{part}”写反了：小的在前，例如 {hi}-{lo}。")
+            out += list(range(lo, hi + 1))
         else:
             out.append(int(part))
     return out
@@ -897,6 +926,7 @@ def parser():
     sp.add_argument("--dry-run", action="store_true", help="只试切和出检查图，不写入工程")
     sp.add_argument("--grip-ok", action="store_true", help="check：看过带武器的检查图，确认 --slots 这几帧拳头握住了武器（要写 --note）")
     sp.add_argument("--note", help="check --grip-ok：看到了什么")
+    sp.add_argument("--frames", action="append", help="工作台帧号（从 1 开始，和 stage、问题单一样），如 9-12；和 --slots 二选一")
     sp.add_argument("--hand", choices=["1", "2", "both"], help="check --grip-ok：两个握点的帧要写看的是哪只手")
     sp.add_argument("--hidden", action="store_true", help="check --grip-ok：看过了，但这只手被挡住看不到握持（不算核对通过，也不算没核对）")
     sp.add_argument("--set", help="targets：登记原版握点（世界坐标），如 0:236,324|262,314;1:240,320")
