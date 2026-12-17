@@ -63,7 +63,29 @@ def grip_report_stale(design, data, report_path=None):
     return stale
 
 
+BAD_LABEL_CHARS = '\\/:*?"<>|'
+
+
+def check_label(label):
+    """The export folder's name part: refused (with the reason) when it would leave the exports folder or Windows cannot
+    use it as a folder name. Returns the label to use ('' for none)."""
+    label = (label or "").strip()
+    if not label:
+        return ""
+    bad = sorted({c for c in label if c in BAD_LABEL_CHARS or ord(c) < 32})
+    if ".." in label or label.startswith(".") or "/" in bad or "\\" in bad:
+        raise UserError(f"--label “{label}”不能含路径（/、\\、..）：它只是导出文件夹名字的一部分，导出一定放在 exports/<工程>/ 里。"
+                        "换一个名字，例如 --label 第二版。")
+    if bad:
+        raise UserError(f"--label “{label}”里有 Windows 文件夹名不能用的字符：{' '.join(repr(c)[1:-1] for c in bad)}。"
+                        "去掉这些字符再导出，例如 --label 第二版_改手。")
+    if label.endswith((" ", ".")):
+        raise UserError(f"--label “{label}”不能以空格或句点结尾（Windows 文件夹名会出错）。")
+    return label[:40]
+
+
 def export(pid, label="", skip_grip=False, skip_build=False):
+    label = check_label(label)
     row = project(pid)
     design = row.get("current") or row["designs"][0]
     data = patch_data(design)
@@ -159,7 +181,10 @@ def export(pid, label="", skip_grip=False, skip_build=False):
         digest = packed
     else:
         write_json(built_from, dict(sha256=npk_sha, frames_digest=digest, t=now()))
-    target = env.EXPORTS / row["id"] / f"{stamp()}_{(label or 'v%02d' % int(data['version']))[:40]}"
+    home = env.EXPORTS / row["id"]
+    target = home / f"{stamp()}_{(label or 'v%02d' % int(data['version']))[:40]}"
+    if target.resolve().parent != home.resolve():  # belt and braces after check_label
+        raise UserError(f"导出位置不在 {env.rel(home)} 里，已停止。")
     target.mkdir(parents=True)
     files = []
     for path in (npk, out / "validation.json", out / "安装说明.txt", out / "preview" / "hero_compare.gif", out / "preview" / "index.html"):

@@ -381,5 +381,34 @@ class GripConfirm(Review):
         self.assertNotIn("Traceback", r.stderr)
 
 
+# ---------------------------------------------------------------- 7. export --label stays a name
+
+
+class ExportLabel(Review):
+
+    export = ExportPackage.export
+    setUp = ExportPackage.setUp
+
+    def test_a_label_cannot_leave_the_exports_folder(self):
+        for label in ("../../escaped", "..\\..\\escaped", "a/b"):
+            r = self.export(skip=False, label=label)
+            self.assertFalse(r["ok"], label)
+            self.assertIn("不能含路径", r["error"])
+            self.assertEqual(r["built"], [], "refused before any work")
+        self.assertFalse((self.work / "escaped").exists())
+        self.assertFalse(any(self.work.rglob("*escaped*")))
+
+    def test_characters_windows_cannot_use_are_named(self):
+        for label, char in (("v1:final", ":"), ("好了吗?", "?")):
+            r = self.export(skip=False, label=label)
+            self.assertFalse(r["ok"], label)
+            self.assertIn("不能用的字符：" + char, r["error"])
+
+    def test_a_plain_chinese_label_is_used(self):
+        r = self.export(skip=False, label="第二版_改手")
+        self.assertTrue(r["ok"], r)
+        self.assertTrue(r["folder"].replace("\\", "/").split("/")[-1].endswith("_第二版_改手"), r["folder"])
+
+
 if __name__ == "__main__":
     unittest.main()
