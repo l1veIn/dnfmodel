@@ -801,7 +801,8 @@ def parser():
     sp.add_argument("--review", help="记录 Agent 看证据图后的判断：报告里的发现 id")
     sp.add_argument("--verdict", choices=["ok", "redraw"], help="--review：ok 看过没问题，redraw 要重画")
     sp.add_argument("--note", help="--review：看到了什么")
-    sp.add_argument("--points", help="新画稿的关键点（世界坐标）：9:head=250,283;feet=232,385|257,380，多帧用 / 隔开")
+    sp.add_argument("--points", help="新画稿的关键点（世界坐标）：9:head=250,283;feet=232,385|257,380，多帧用 / 隔开；"
+                                     "还可写 hands=、soles=、shoulders=、elbows=（多个点用 | 隔开）")
     sp = add("decisions", cmd_decisions, "玩家在工作台点的按钮（满意继续、这里要改、还是上一个好…），处理完用 --ack 编号 --note 记下")
     sp.add_argument("project")
     sp.add_argument("--all", action="store_true", help="包括已处理的")

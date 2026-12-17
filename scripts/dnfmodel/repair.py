@@ -35,7 +35,6 @@ import json
 import os
 import shutil
 import sys
-import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -643,39 +642,6 @@ def grip_effect(before, after, info):
     return dict(hands=rows, flags=flags, note="武器按原版握点画上去，不会移动；这里只量手和握点的距离，两只手是否握好要看图。")
 
 
-class _FramesView:
-    """motion.analyse reads frames from the project's output folder. To judge a candidate before anyone adopts it, the group's
-    frames are copied to a temporary folder with the candidate in place, and analyse is pointed there for this one call
-    (write=False, nothing of the project changes)."""
-
-    def __init__(self, design, data, slots, replace):
-        self.design, self.data, self.slots, self.replace = design, data, slots, replace
-
-    def __enter__(self):
-        from . import motion
-        self.motion = motion
-        self.tmp = tempfile.TemporaryDirectory(prefix="dnfmodel-repair-")
-        frames = Path(self.tmp.name) / "native_frames"
-        frames.mkdir()
-        native = _native(self.design, self.data)
-        # Every drawn frame: the checks of one action may compare it with other actions (character identity).
-        for path in native.glob("[0-9][0-9][0-9][0-9].png"):
-            if int(path.stem) not in self.replace:
-                shutil.copy2(path, frames / path.name)
-        self.shas = {}
-        for s, image in self.replace.items():
-            image.save(frames / f"{s:04d}.png")
-            self.shas[s] = _sha(frames / f"{s:04d}.png")
-        self.saved = motion.out_dir
-        root = Path(self.tmp.name)
-        motion.out_dir = lambda design, data=None: root
-        return self
-
-    def __exit__(self, *exc):
-        self.motion.out_dir = self.saved
-        self.tmp.cleanup()
-
-
 def _finding_key(f):
     return (f.get("check"), tuple(f.get("frames") or ()), f.get("severity"))
 
@@ -691,19 +657,10 @@ def motion_check(pid, design, data, slot, image, baseline):
     if any(s not in have and s != slot for s in slots):
         return dict(action=action, state="no_data", note=f"“{action}”还没画全，动作检查要等整组画完")
     try:
-        import inspect
         from . import motion
-        extra = dict(boards=False) if "boards" in inspect.signature(motion.analyse).parameters else {}
-        seen = []
-        for picture in (image, baseline):
-            with _FramesView(design, data, slots, {slot: picture}) as view:
-                rep = motion.analyse(pid, [action], write=False, **extra)
-            g = next((g for g in rep.get("groups", []) if g["action"] == action), {})
-            # The analysis must have measured the picture put in place, not the project's own frame.
-            seen.append((rep, (g.get("frames_sha") or {}).get(str(slot)) in (None, view.shas[slot])))
-        (after, ok_after), (current, ok_before) = seen
-        if not (ok_after and ok_before):
-            return dict(action=action, state="no_data", note="动作检查读的不是候选画面（motion 的读帧方式变了），这一项没有数据")
+        # analyse(frames=...) judges these pictures in place of the project's frames and writes nothing.
+        after = motion.analyse(pid, [action], write=False, boards=False, frames={slot: image})
+        current = motion.analyse(pid, [action], write=False, boards=False, frames={slot: baseline})
     except Exception as exc:  # noqa: BLE001 - the repair is still judged by the other checks; this one says it has no data
         return dict(action=action, state="no_data", note=f"动作检查没能运行：{type(exc).__name__}: {exc}")
     g = next((g for g in after.get("groups", []) if g["action"] == action), {})
