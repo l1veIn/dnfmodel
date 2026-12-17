@@ -473,5 +473,80 @@ class Drawn(Review):
         Image.new("RGBA", (500, 500)).save(self.work / "materials" / f"{PID}_source" / "reference_composite" / "frames" / "0000.png")
         self.assertEqual(self.counts()[0], 20)
 
+
+# ---------------------------------------------------------------- 10. issue-fix only on issues waiting for a fix
+
+
+class IssueFix(Review):
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=range(20))
+
+    def event(self, **e):
+        log = self.design / "workbench" / "issues.jsonl"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(dict(t="2026-12-18 03:00:00", **e), ensure_ascii=False) + "\n")
+
+    def open(self, n):
+        self.event(op="open", by="user", asset="character", unit="跑步", frames=[9], marks=[dict(frame=9, x=262, y=330, r=5)],
+                   note="手不对", issue=n)
+
+    def status_of(self, n):
+        return next(i for i in self.json_cli("issues", PID)["issues"] if i["issue"] == n)["status"]
+
+    def test_verified_and_withdrawn_issues_are_not_fixed_again(self):
+        self.open(1)
+        self.open(2)
+        self.run_cli("issue-fix", PID, "1", "改了手")
+        self.event(op="verify", by="user", issue=1, note="好了")
+        self.event(op="withdraw", by="user", issue=2, note="不用改了")
+        for n, word in ((1, "已经复核通过"), (2, "撤回")):
+            r = self.run_cli("issue-fix", PID, str(n), "又改了一次", ok=False)
+            self.assertNotEqual(r.returncode, 0, n)
+            self.assertIn(word, r.stdout + r.stderr)
+        self.assertEqual(self.status_of(1), "verified")
+        self.assertEqual(self.status_of(2), "withdrawn")
+        r = self.run_cli("patch", PID, "issue-fix", "2", "又改了一次", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(self.status_of(2), "withdrawn")
+
+    def test_a_fix_needs_a_note_and_is_not_marked_twice(self):
+        self.open(1)
+        r = self.run_cli("issue-fix", PID, "1", "  ", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("写一句", r.stdout + r.stderr)
+        self.assertEqual(self.status_of(1), "open")
+        self.run_cli("issue-fix", PID, "1", "改了手")
+        r = self.run_cli("issue-fix", PID, "1", "改了手", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("已经标为已修", r.stdout + r.stderr)
+
+    def test_issues_speak_chinese(self):
+        text = self.run_cli("patch", PID, "issues").stdout
+        self.assertNotIn("no open issues", text)
+        self.assertNotIn("units passed", text)
+
+
+# ---------------------------------------------------------------- 11. one broken project does not hide the others
+
+
+class BrokenProject(Review):
+
+    def test_projects_and_resume_skip_a_project_they_cannot_read(self):
+        self.project(pid="okchar", drawn=range(4))
+        design, _ = self.project(drawn=range(4))
+        text = (design / "patch.json").read_text("utf-8")
+        (design / "patch.json").write_text(text[:len(text) // 2], "utf-8")
+        r = self.run_cli("projects")
+        self.assertIn("okchar", r.stdout)
+        self.assertIn("无法读取", r.stdout)
+        r = self.run_cli("resume", "okchar")
+        self.assertIn("okchar", r.stdout)
+        r = self.run_cli("resume", ok=False)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertIn("okchar", r.stdout + r.stderr)
+
 if __name__ == "__main__":
     unittest.main()

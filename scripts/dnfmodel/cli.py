@@ -313,6 +313,17 @@ def cmd_resume(a):
         rows = sorted(projects(), key=last_activity, reverse=True)
         if not rows:
             raise UserError("工作区里还没有工程。")
+        # A project whose files cannot be read is not picked silently: it is named, and the next one is resumed.
+        broken = []
+        for r in list(rows):
+            try:
+                status.project_status(r)
+                break
+            except UserError as exc:
+                broken.append(dict(id=r["id"], name=r.get("name"), stage="无法读取", why=str(exc)))
+                rows.remove(r)
+        if not rows:
+            raise UserError("工作区里的工程都无法读取：" + "；".join(f"{b['id']}：{b['why']}" for b in broken))
         twins = _same_name(rows[0], rows)
         picked = dict(by="最近修改", ambiguous=bool(twins), candidates=[])
         for r in [rows[0]] + twins:
@@ -324,6 +335,7 @@ def cmd_resume(a):
             picked["candidates"].append(dict(id=r["id"], name=r.get("name"), character=r.get("character"), cls=r.get("class"),
                                              frames_done=fr.get("done"), frames_total=fr.get("total"), stage=st.get("stage"),
                                              last_activity=last_activity(r)))
+        picked["unreadable"] = broken
         row = rows[0]
     else:
         row = resolve_project(a.project)
@@ -347,6 +359,9 @@ def cmd_resume(a):
     if s["last_export"] and s["last_export"].get("folder") and not (env.WORK / s["last_export"]["folder"]).exists():
         s["last_export"] = dict(s["last_export"], missing_here=True)
     lines = [status.as_text(s)] + _decision_text(s["decisions"])
+    for b in (picked or {}).get("unreadable") or []:
+        lines.insert(0, f"注意：最近修改的工程 {b['id']} 无法读取（{b['why']}），没有选它，接着做的是 {row['id']}。"
+                        f"先看坏的文件（可以用 dnfmodel snapshots {b['id']} 找快照再 restore）。")
     if picked and picked["ambiguous"]:
         def cand(c):
             done = f"{c['frames_done']}/{c['frames_total']} 帧" if c.get("frames_total") else "还没建工程"
@@ -562,7 +577,10 @@ def cmd_issue_fix(a):
     item = next((i for i in issues.replay(design)["issues"] if i["issue"] == a.number), None)
     if item is None:
         raise UserError(f"没有 #{a.number} 号问题。用 dnfmodel issues {a.project} 查看。")
-    event = dict(op="fixed", by="codex", issue=a.number, note=a.note)
+    why = issues.fix_refusal(item, a.note)
+    if why:
+        raise UserError(why)
+    event = dict(op="fixed", by="agent", issue=a.number, note=a.note.strip())
     version = issues._unit_version(design, item["asset"], item["unit"])
     if version is not None:
         event["frames_version"] = version

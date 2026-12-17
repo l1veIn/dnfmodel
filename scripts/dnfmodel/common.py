@@ -126,7 +126,15 @@ def out_dir(design, data=None):
     data = data if data is not None else patch_data(design)
     if not data:
         return None
-    return env.OUTPUT / data.get("out", f"{design}_v{data.get('version', 1)}")
+    if data.get("out"):
+        return env.OUTPUT / data["out"]
+    # No "out": `new` and `fork` name the folder <id>_v01; older tools <id>_v1. Use the one that exists.
+    try:
+        version = int(data.get("version", 1))
+    except (TypeError, ValueError):
+        version = 1
+    names = [f"{design}_v{version:02d}", f"{design}_v{version}"]
+    return next((env.OUTPUT / n for n in names if (env.OUTPUT / n).is_dir()), env.OUTPUT / names[0])
 
 
 def last_activity(row):
@@ -140,7 +148,10 @@ def last_activity(row):
                 newest = max(newest, path.stat().st_mtime)
             except OSError:
                 pass
-        out = out_dir(design)
+        try:
+            out = out_dir(design)
+        except UserError:  # a broken patch.json: the project still sorts, by its files' times
+            out = None
         if out is not None:
             frames = out / "native_frames"
             try:
