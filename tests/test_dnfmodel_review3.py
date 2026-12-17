@@ -376,5 +376,26 @@ class KilledImportLeftovers(Review):
         self.assertFalse(self.json_cli("status", PID).get("interrupted"))
 
 
+# ---------------------------------------------------------------- M1. new --reference with a path relative to where it is run
+
+class RelativeReference(Review):
+
+    def test_a_relative_reference_is_read_from_the_current_folder(self):
+        self.run_cli("workspace")
+        Image.new("RGBA", (64, 128), (200, 40, 40, 255)).save(self.base / "player_front.png")
+        r = self.run_cli("new", "relref", "--role", "女格斗家", "--name", "相对", "--reference", "player_front.png", ok=False)
+        out = r.stdout + r.stderr
+        self.assertNotIn("Errno 2", out)
+        self.assertNotIn("No such file", out)
+
+    def test_a_missing_reference_is_named_in_plain_words(self):
+        self.run_cli("workspace")
+        r = self.run_cli("new", "relref", "--role", "女格斗家", "--name", "相对", "--reference", "没有这张图.png", ok=False)
+        self.assertNotEqual(r.returncode, 0)
+        out = r.stdout + r.stderr
+        self.assertNotIn("Traceback", out)
+        self.assertIn(str(self.base / "没有这张图.png"), out)
+
+
 if __name__ == "__main__":
     unittest.main()

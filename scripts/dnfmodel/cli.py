@@ -8,6 +8,7 @@ import argparse
 import importlib
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
 
@@ -193,7 +194,13 @@ def cmd_new(a):
     script = env.HERE / "new_character.py"
     args = [sys.executable, "-X", "utf8", str(script), a.id, "--role", a.role, "--name", a.name]
     if a.reference:
-        args += ["--reference", a.reference]
+        # A relative path means the folder the command was run in (as sheet import reads it), not the workspace the
+        # child process runs in (review3 M1).
+        reference = Path(a.reference).expanduser()
+        reference = reference if reference.is_absolute() else Path.cwd() / reference
+        if not reference.is_file():
+            raise UserError(f"找不到参考图 {reference}。确认图片已经保存到这个位置（相对路径按运行命令的文件夹算），再运行同一条 new。")
+        args += ["--reference", str(reference.resolve())]
     if a.weapon:
         args += ["--weapon", a.weapon]
     env.ensure_workspace()  # a new --home / DNFMODEL_HOME folder: the child runs inside it ("目录名称无效" otherwise)
