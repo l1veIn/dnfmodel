@@ -142,5 +142,60 @@ class SharedName(Review):
         self.assertEqual((r["id"], r["ambiguous"]), ("flowtwo", False))
         self.assertNotIn("注意：有", self.run_cli("status", "flowtwo").stdout)
 
+
+# ---------------------------------------------------------------- H3. estimated grip points are not "put the fist here"
+
+MAGENTA = (255, 0, 255)
+
+
+def magenta_pixels(path):
+    import numpy as np
+    a = np.asarray(Image.open(path).convert("RGB")).astype(int)
+    return int(((a[..., 0] == 255) & (a[..., 1] == 0) & (a[..., 2] == 255)).sum())
+
+
+class EstimatedGrips(Review):
+    """A class without a guide: `dnfmodel new` writes the grip points it detected, marked as the tool's estimate."""
+
+    def setUp(self):
+        super().setUp()
+        self.design, self.native = self.project(drawn=[])
+        self.run_cli("pilot", PID, "set", "--clip", "待机", "--clip", "跑步")
+
+    def mark(self, slots, how):
+        data = json.loads((self.design / "patch.json").read_text("utf-8"))
+        for s in slots:
+            data["review_frames"][str(s)] = dict(grip=[262, 330], **how)
+        (self.design / "patch.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+
+    def test_estimated_points_are_left_off_the_model_sheet_and_named_in_the_warnings(self):
+        self.mark(range(20), dict(grip_source="detected", estimated=True))
+        r = self.json_cli("sheet", "plan", PID)
+        folder = self.work / r["folder"]
+        self.assertEqual(magenta_pixels(folder / "pose_grip.png"), 0, "no estimated dot on the sheet the model sees")
+        prompt = (folder / "prompt.md").read_text("utf-8")
+        self.assertNotIn("A magenta dot marks", prompt)
+        self.assertEqual(r["targets_estimated"], [1, 2, 3, 4, 9, 10, 11, 12])
+        self.assertTrue(any("估计" in w and "sheet targets" in w for w in r["warnings"]), r["warnings"])
+        self.assertTrue(any("估计" in line for line in prompt.splitlines() if line.startswith("> 注意")), prompt[:600])
+
+    def test_checked_points_still_go_on_the_sheet(self):
+        self.mark(range(20), dict(grip_source="reference"))
+        r = self.json_cli("sheet", "plan", PID)
+        folder = self.work / r["folder"]
+        self.assertGreater(magenta_pixels(folder / "pose_grip.png"), 0)
+        self.assertIn("A magenta dot marks", (folder / "prompt.md").read_text("utf-8"))
+        self.assertEqual(r["targets_estimated"], [])
+
+    def test_a_mixed_sheet_says_cells_without_a_dot_keep_the_sprite_hands(self):
+        self.mark(range(20), dict(grip_source="reference"))
+        self.mark([1, 2], dict(grip_source="detected", estimated=True))
+        r = self.json_cli("sheet", "plan", PID)
+        prompt = (self.work / r["folder"] / "prompt.md").read_text("utf-8")
+        self.assertIn("A magenta dot marks", prompt)
+        self.assertIn("without a dot", prompt)
+        self.assertEqual(r["targets_estimated"], [2, 3])
+
+
 if __name__ == "__main__":
     unittest.main()
