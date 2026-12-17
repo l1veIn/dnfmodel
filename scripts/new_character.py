@@ -13,8 +13,7 @@ from dnf_paths import require_game
 from character_catalog import resolve_character, LABELS
 from dnf_resources import read_npk
 
-ROOT = Path(__file__).resolve().parents[1]
-KIT = ROOT / ".claude/skills/dnf-character-patch"
+from dnfmodel_env import WORK as ROOT, KIT, TOOL, ensure_workspace
 DESIGN = ROOT / "design"
 
 
@@ -89,6 +88,7 @@ def reference_sheets(key, data, clips):
     from PIL import Image, ImageDraw
     os.environ["PATCH_ID"] = key
     sys.path.insert(0, str(KIT / "scripts"))
+    sys.path.insert(0, str(TOOL / "scripts"))
     from kit import source, motion
     from kit.config import P
     from kit.hands import sprite_hands
@@ -161,9 +161,16 @@ def main():
     game = require_game()
     index = DESIGN / "projects.json"
     registry = read(index) if index.exists() else {"projects": []}
+    ensure_workspace()
     root = DESIGN / key
-    if any(p.exists() for p in (root, ROOT / "materials" / (key + "_source"), ROOT / "output" / (key + "_v01"))) or any(
-            key.casefold() in {i.casefold() for i in [p["id"], *p["designs"]]} for p in registry["projects"]):
+
+    def taken(rows):
+        # An entry left by the interview (dnfmodel brief start) for this same ID is ours to fill in, not a clash.
+        return any(key.casefold() in {i.casefold() for i in [p["id"], *p["designs"]]} for p in rows
+                   if not (p.get("stage") == "interview" and p["id"] == key))
+
+    if any(p.exists() for p in ((root / "patch.json"), ROOT / "materials" / (key + "_source"), ROOT / "output" / (key + "_v01"))) or taken(
+            registry["projects"]):
         raise SystemExit("这个项目 ID 已存在，未写入。继续原项目或使用不同的 ID。")
     role = resolve_character(args.role, game, args.weapon)
     preset = (read(KIT / "assets/fslayer_246.json") if role["id"] == "swordman_at" else
@@ -209,10 +216,16 @@ def main():
     write(root / "patch.json", data)
     if index.exists():
         registry = read(index)
-    if any(key.casefold() in {i.casefold() for i in [p["id"], *p["designs"]]} for p in registry["projects"]):
+    if taken(registry["projects"]):
         raise SystemExit("准备素材时该项目 ID 已登记，保留现有登记。")
-    registry["projects"].insert(0, {"id": key, "name": role["name"] + "改" + name, "character": name, "class": role["name"],
-        "profession": role["id"], "designs": [key], "current": key, "npk": [data["npk_stem"]], "exact_stem": True})
+    entry = {"id": key, "name": role["name"] + "改" + name, "character": name, "class": role["name"],
+             "profession": role["id"], "designs": [key], "current": key, "npk": [data["npk_stem"]], "exact_stem": True}
+    old = next((p for p in registry["projects"] if p["id"] == key), None)
+    if old is not None:
+        old.pop("stage", None)
+        old.update(entry)
+    else:
+        registry["projects"].insert(0, entry)
     write(index, registry)
     print("原版已准备，尚未绘制。补全 patch.json 的角色特征、参考图与来源，再做小样。")
     print(f"改版透明帧写入 output/{data['out']}/native_frames/，按原始编号保存，如 0009.png。")
@@ -229,3 +242,4 @@ def cli():
 
 if __name__ == "__main__":
     cli()
+

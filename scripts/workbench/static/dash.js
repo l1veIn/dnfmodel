@@ -205,6 +205,7 @@ async function projectPage(pid, generation = dashboardRoute) {
   const sameName = p.game.filter(n => !p.versions.some(v => v.name === n) && p.versions.some(v => n.split("_v")[0] === v.name.split("_v")[0]));
   if (sameName.length) page.push(el("div", {className: "warnline", textContent: `游戏目录里有这个项目的补丁，但本地 output 里找不到同名文件：${sameName.join("、")}`}));
 
+  page.push(productSection(p));
   page.push(...buffProjectSection(p));
   page.push(...addonProjectSection(p));
   page.push(...coverageSection(p));
@@ -259,6 +260,60 @@ async function projectPage(pid, generation = dashboardRoute) {
     page.push(el("h2", {textContent: "实机记录"}), el("ul", {}, ...[...p.gates].reverse().map(g => el("li", {textContent: `${g.t}  ${g.version}  ${g.gate === "ingame" ? "实机通过" : "实机有问题"}${g.note ? "：" + g.note : ""}`}))));
   }
   $("page").replaceChildren(...page);
+}
+
+// dnfmodel: what the player asked for, how far each part is, versions to go back to, audio to listen to, video previews.
+function productSection(p) {
+  const box = el("section", {className: "product"}, el("p", {className: "muted small", textContent: "正在读取制作进度…"}));
+  api(`/api/projects/${enc(p.id)}/product`).then(d => box.replaceChildren(...productParts(p, d))).catch(e => box.replaceChildren(el("p", {className: "muted small", textContent: `制作进度暂时读不到：${e.message}`})));
+  return box;
+}
+
+function productParts(p, d) {
+  const out = [];
+  const st = d.status;
+  if (st) {
+    out.push(el("h2", {textContent: "制作内容"}));
+    if (st.next) out.push(el("p", {className: "nextstep", textContent: `下一步：${st.next}`}));
+    const rows = st.modules.filter(m => m.status !== "skipped").map(m => el("li", {className: `mod ${m.status}`},
+      el("span", {className: "st", textContent: m.status_text}), el("b", {textContent: m.label}),
+      m.support !== "ready" ? el("span", {className: "badge", title: "guided：Agent 按文档推进；experimental：未在游戏里验证", textContent: m.support === "guided" ? "引导制作" : m.support === "experimental" ? "实验" : "需另备工具"}) : null,
+      el("span", {className: "muted", textContent: m.detail || ""})));
+    out.push(el("ul", {className: "modules"}, ...rows));
+    const skipped = st.modules.filter(m => m.status === "skipped").map(m => m.label);
+    if (skipped.length) out.push(el("p", {className: "small muted", textContent: `没选的内容：${skipped.join("、")}。随时可以在聊天里说“加上配音”之类的追加。`}));
+  }
+  if (d.brief && Object.keys(d.brief.answers).length) {
+    out.push(el("details", {}, el("summary", {textContent: "需求记录"}),
+      el("dl", {className: "kv"}, ...Object.values(d.brief.answers).flatMap(v => [el("dt", {textContent: v.ask}),
+        el("dd", {textContent: (Array.isArray(v.value) ? v.value.join("、") : String(v.value)) + (v.source === "default" ? "（按推荐）" : "")})]))));
+  }
+  if (d.audio && d.audio.length) {
+    out.push(el("h2", {textContent: `配音和音效（${d.audio.length}）`}));
+    out.push(el("div", {className: "tablewrap"}, el("table", {}, el("thead", {}, el("tr", {}, ...["条目", "原版", "新版", "说明"].map(t => el("th", {textContent: t})))),
+      el("tbody", {}, ...d.audio.map(a => el("tr", {},
+        el("td", {}, el("b", {textContent: a.slot.split("/").pop()}), el("div", {className: "small muted", textContent: a.label || a.category})),
+        el("td", {}, el("audio", {controls: true, preload: "none", src: `/api/projects/${enc(p.id)}/sound?${new URLSearchParams({path: a.slot})}`})),
+        el("td", {}, a.processed ? el("audio", {controls: true, preload: "none", src: `/api/projects/${enc(p.id)}/media?${new URLSearchParams({path: a.processed.file})}`}) : el("span", {className: "muted", textContent: "未处理"})),
+        el("td", {className: "small"}, (a.mock ? "模拟音频，仅测试。" : "") + (a.text ? `“${a.text}” ` : "") + (a.processed ? `${a.processed.seconds} 秒` : "") + (a.built ? "，已打包" : "") + (a.ingame_verified ? "，实机通过" : "，未实机验证"))))))));
+  }
+  if (d.video && d.video.length) {
+    out.push(el("h2", {textContent: `演出素材（${d.video.length}）`}));
+    out.push(el("div", {className: "grid2"}, ...d.video.map(v => el("div", {className: "box"},
+      el("h3", {textContent: `${v.id}${v.mock ? "（模拟）" : ""}`}),
+      v.processed ? el("img", {className: "vprev", src: `/api/projects/${enc(p.id)}/media?${new URLSearchParams({path: v.processed.preview})}`, alt: v.id}) : el("p", {className: "muted", textContent: "未处理"}),
+      el("p", {className: "small muted", textContent: `${v.kind} · 来源 ${v.provider}` + (v.processed ? ` · ${v.processed.frames} 帧 ${v.processed.size.join("×")}` : "") + (v.built ? (v.built.status === "needs_encoder" ? " · 等待 Bink 编码器" : " · 已打包") : "") + " · 未实机验证"})))));
+  }
+  if (d.snapshots && d.snapshots.length) {
+    out.push(el("details", {}, el("summary", {textContent: `版本快照（${d.snapshots.length}）`}),
+      el("ul", {}, ...d.snapshots.slice(0, 20).map(s => el("li", {textContent: `${s.name}  ${s.frames} 帧`}))),
+      el("p", {className: "small muted", textContent: "想回到某个版本，在聊天里说“回到上一个满意的版本”或说出快照名。"})));
+  }
+  if (d.exports && d.exports.length) {
+    out.push(el("details", {}, el("summary", {textContent: `导出记录（${d.exports.length}）`}),
+      el("ul", {}, ...d.exports.slice(0, 20).map(e => el("li", {textContent: `${e.t}  ${e.npk}  ${e.folder}`})))));
+  }
+  return out;
 }
 
 const download = (pid, name, kind) => `/api/projects/${enc(pid)}/download?${new URLSearchParams({name, kind})}`;

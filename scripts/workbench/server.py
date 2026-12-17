@@ -25,8 +25,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
+sys.path.insert(0, str(TOOL / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
 import buff  # noqa: E402
@@ -323,6 +324,17 @@ class Handler(BaseHTTPRequestHandler):
                         frame = int(q["k"]) if kind in ("frame", "encoded_frame") else None
                         return self._file(buff.file(project, parts[4], kind, frame), download=kind in ("mov", "bink"))
                     raise KeyError("buff route")
+                if parts[3] == "product":
+                    import product
+                    return self._json(product.detail(progress.project(pid)))
+                if parts[3] == "media":
+                    import product
+                    path, kind = product.media(progress.project(pid), q["path"])
+                    return self._send(path.read_bytes(), kind, cache="no-store")
+                if parts[3] == "sound":
+                    import product
+                    progress.project(pid)
+                    return self._send(product.original_sound(q["path"]), "audio/ogg", cache="max-age=3600")
                 if parts[3] == "cover.png":
                     return self._send(cover_png(pid), "image/png", cache="max-age=60")
                 if parts[3] == "download":

@@ -30,8 +30,9 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-ROOT_DIR = Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(ROOT_DIR / "scripts"))
+from kit import _scripts  # noqa: E402  puts the shared scripts folder on sys.path
+import dnfmodel_env  # noqa: E402
+ROOT_DIR = dnfmodel_env.WORK
 from dnf_paths import GAME as CLIENT_DIR, GamePathError, require_game  # noqa: E402
 
 
@@ -55,7 +56,7 @@ def survey(cls, equipment):
 
 
 def fslayer_preset():
-    path = ROOT_DIR / ".claude/skills/dnf-character-patch/assets/fslayer_246.json"
+    path = dnfmodel_env.KIT / "assets/fslayer_246.json"
     return json.loads(path.read_text("utf-8"))
 
 
@@ -268,7 +269,7 @@ def main():
         return review.stats() if action == "stats" else review.check()
     if action in ("issues", "issue-fix", "issue-note"):
         # The workbench's issue log (design/<id>/workbench/issues.jsonl); the page is scripts/workbench/server.py.
-        sys.path.insert(0, str(ROOT_DIR / "scripts" / "workbench"))
+        sys.path.insert(0, str(dnfmodel_env.HERE / "workbench"))
         import issues
         if action == "issues":
             return issues.cmd_list(args[0], "all" in flags)

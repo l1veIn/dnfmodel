@@ -6,8 +6,8 @@ import os
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[5]
-sys.path.insert(0, str(ROOT / "scripts"))
+from . import _scripts  # noqa: E402  puts the shared scripts folder on sys.path
+from dnfmodel_env import WORK as ROOT  # noqa: E402  design/, materials/ and output/ live in the player workspace
 from dnf_paths import GAME  # noqa: E402, F401 - also used by existing project scripts
 
 PARTS = ("belt", "cap", "coat", "face", "hair", "neck", "pants", "shoes", "skin")

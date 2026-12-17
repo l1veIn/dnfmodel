@@ -1,0 +1,28 @@
+# 排查
+
+先跑 `dnfmodel doctor --json`，按结果处理。自己能解决的自己解决，只把需要玩家做的一件事告诉他。
+
+| 现象 | 原因和处理 |
+|---|---|
+| 首次运行很久、下载失败 | 正在准备 Python 和依赖（约 90 MB）。在沙箱里需要联网权限；网络访问不了 PyPI 时，可设置环境变量 `DNFMODEL_PIP_INDEX_URL` 指向玩家信任的镜像后重试。失败后重跑会接着装。 |
+| 找不到 Python | 启动器会下载校验过的 uv 并在 `%LOCALAPPDATA%\dnfmodel` 里装 Python 3.12，不改系统。离线环境请玩家装 64 位 Python 3.12。 |
+| 退出码 2：游戏路径待定 | 见 [setup.md](setup.md) 的“游戏客户端”。 |
+| 退出码 3：运行环境有问题 | 看 doctor 的 ✗ 项。依赖坏了可以删掉 `%LOCALAPPDATA%\dnfmodel\venv-*` 后重跑，工程不受影响。 |
+| 工作区不可写 | `dnfmodel workspace --set <可写目录>`。不要把工作区放在游戏目录或 Program Files。 |
+| 工作台打不开 | `dnfmodel workbench <ID> --no-browser --verify` 会返回实际端口；端口被占用会换一个。只监听 127.0.0.1，别的设备打不开是正常的。 |
+| 审核页没有动作 | `partial_review` 工程只显示帧齐的动作；检查 `native_frames` 里对应文件是否齐全。 |
+| 工作台看不到装备 | 工程缺 `workbench/character_preview.json`，用 `dnfmodel new` 建的工程会自动生成。 |
+| 帧号对不上 | 工作台帧号从 1 开始，文件序号和 IMG 索引从 0 开始。 |
+| 游戏更新后补丁失效 | 原版资源变了。`dnfmodel catalog <职业>` 重新核对帧数，帧数变了需要重新分段。 |
+| 音效不生效 | 音效补丁的加载规则未经实机验证，见 [audio.md](audio.md)。 |
+| Bink 编码器缺失 | Buff 动画需要 RAD Video Tools，见 [video.md](video.md)。其他工作不受影响。 |
+| 中文路径乱码 | 所有命令都按 UTF-8 运行。如果你自己写 PowerShell 命令，路径用单引号。 |
+| 升级后工程不见了 | 工程在工作区，不在 Skill 目录。`dnfmodel workspace` 看位置；`dnfmodel projects` 列出。 |
+| 想回到旧版 Skill | `npx -y dnfmodel rollback`，或 `npx -y dnfmodel@<版本> setup`。 |
+
+## 绝不为省事做的事
+
+- 关闭安全检查、覆盖已有工程、删除玩家文件。
+- 从别的目录拷虚拟环境或别人的账号配置。
+- 改用玩家没授权的外部付费服务。
+- 启动游戏、写游戏目录（除非玩家明确要求安装）。

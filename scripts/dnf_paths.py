@@ -12,7 +12,13 @@ from pathlib import Path
 import sys
 import tempfile
 
-CONFIG = Path(__file__).resolve().parents[1] / ".local/dnf.json"
+try:  # the saved choice belongs to the player workspace; a lone copy of this file keeps it next to itself
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from dnfmodel_env import LOCAL  # noqa: E402
+except ImportError:
+    LOCAL = Path(__file__).resolve().parents[1] / ".local"
+
+CONFIG = LOCAL / "dnf.json"
 ENV = "DNF_IMAGEPACKS2"
 HINT = "请把 DNF 游戏目录或 ImagePacks2 文件夹的完整路径发给 Codex。"
 _LIBRARIES = (

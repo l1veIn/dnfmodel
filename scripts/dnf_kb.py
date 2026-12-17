@@ -25,8 +25,8 @@ from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dnfmodel_env import WORK as ROOT  # noqa: E402
 from dnf_paths import GamePathError, require_game  # noqa: E402
 from dnf_resources import read_npk  # noqa: E402
 

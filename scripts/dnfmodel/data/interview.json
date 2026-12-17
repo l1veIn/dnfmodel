@@ -1,0 +1,202 @@
+{
+  "schema": 1,
+  "note": "渐进式需求访谈。每次只问当前决策需要的一两个问题。已知答案不再问。玩家说“你决定”时采用 recommend。",
+  "stages": [
+    {"id": "who", "label": "角色"},
+    {"id": "target", "label": "目标职业"},
+    {"id": "refs", "label": "参考素材"},
+    {"id": "style", "label": "美术倾向"},
+    {"id": "scope", "label": "制作范围"},
+    {"id": "priority", "label": "制作倾向与预算"},
+    {"id": "audio", "label": "配音与音效"},
+    {"id": "video", "label": "动画演出"}
+  ],
+  "questions": [
+    {
+      "key": "character.name", "stage": "who", "required": true, "type": "text",
+      "ask": "想做哪个角色？",
+      "hint": "名字就行，比如“纲手”“松本乱菊”。"
+    },
+    {
+      "key": "character.work", "stage": "who", "type": "text", "optional": true,
+      "ask": "这个角色出自哪部作品？",
+      "hint": "知道作品能更准确地还原服装和配色。不确定可以跳过。"
+    },
+    {
+      "key": "character.gender", "stage": "who", "type": "choice", "optional": true,
+      "ask": "角色是男性还是女性外形？",
+      "hint": "DNF 的男女职业是不同的身体，这决定能替换哪些职业。",
+      "options": [
+        {"value": "female", "label": "女性外形"},
+        {"value": "male", "label": "男性外形"},
+        {"value": "other", "label": "非人或中性，按体型推荐"}
+      ]
+    },
+    {
+      "key": "target.class", "stage": "target", "required": true, "type": "class",
+      "ask": "替换 DNF 里的哪个职业？",
+      "hint": "选一个和角色战斗方式、武器、体型接近的职业，动作会更自然。没想好可以让我推荐。",
+      "recommend_from": "class_recommendation"
+    },
+    {
+      "key": "target.mode", "stage": "target", "type": "choice",
+      "ask": "整身替换，还是只换指定的时装？",
+      "hint": "整身替换：这个职业穿什么都显示成新角色。时装替换：只在穿某件头套或时装时显示，其他时候还是原样。",
+      "recommend": "whole_body",
+      "options": [
+        {"value": "whole_body", "label": "整身替换（推荐）", "detail": "所有动作重画，覆盖这个职业的身体。效果最完整。"},
+        {"value": "costume", "label": "只换指定时装", "detail": "保留原版身体，只重画指定头套或衣服。工作量小，但需要先找到那件时装。"}
+      ]
+    },
+    {
+      "key": "target.weapon", "stage": "target", "type": "text", "optional": true,
+      "ask": "有没有指定的武器类型？",
+      "hint": "工作台会叠上这种原版武器检查握持。不指定就用这个职业最常见的武器。",
+      "recommend": "auto"
+    },
+    {
+      "key": "target.keep", "stage": "target", "type": "text", "optional": true,
+      "ask": "有没有想保留的原职业特征？",
+      "hint": "例如保留原版武器外观、保留技能特效。没有就跳过。",
+      "recommend": "none"
+    },
+    {
+      "key": "refs.kind", "stage": "refs", "required": true, "type": "choice",
+      "ask": "你手上有角色的参考图吗？",
+      "hint": "一张正面全身图就够了，其他角度我来补。",
+      "recommend": "upload",
+      "options": [
+        {"value": "upload", "label": "我直接发图", "detail": "把图片拖进聊天框。全身、清晰最好。"},
+        {"value": "existing", "label": "电脑里有素材", "detail": "告诉我文件夹或文件位置。"},
+        {"value": "search", "label": "帮我找参考", "detail": "我会先给你看候选，你确认后再用。注意图片的使用授权。"},
+        {"value": "text_only", "label": "只有文字描述", "detail": "我先出设定图给你确认，再做动作。"}
+      ]
+    },
+    {
+      "key": "refs.outfits", "stage": "refs", "type": "text", "optional": true,
+      "ask": "角色有多套服装或形态吗？想用哪一套？",
+      "hint": "一次做一套最稳。其他形态可以之后另存一份工程。",
+      "recommend": "default"
+    },
+    {
+      "key": "style.preset", "stage": "style", "required": true, "type": "choice",
+      "ask": "想要什么画风？",
+      "hint": "拿不准就选推荐，看小样再调。",
+      "recommend": "dnf_pixel",
+      "options": [
+        {"value": "dnf_pixel", "label": "贴近 DNF 原版像素风（推荐）", "detail": "和游戏里其他角色放在一起不突兀。"},
+        {"value": "faithful", "label": "尽量还原参考图", "detail": "更像原作，可能比游戏原版更精细、色彩更多。"},
+        {"value": "anime_pixel", "label": "二次元精细像素风", "detail": "大眼、细线、亮色，介于两者之间。"},
+        {"value": "chibi", "label": "Q 版或搞笑比例", "detail": "头身比改变，动作会按原版位置调整。"},
+        {"value": "custom", "label": "我自己描述", "detail": "说说你想要的感觉。"}
+      ]
+    },
+    {
+      "key": "style.notes", "stage": "style", "type": "text", "optional": true,
+      "ask": "比例、颜色、细节或待机表现有什么特别要求吗？",
+      "hint": "例如“胸别画太夸张”“披风要飘”“待机要叉腰”。没有就跳过，看了小样再说。",
+      "recommend": "none"
+    },
+    {
+      "key": "scope.preset", "stage": "scope", "required": true, "type": "choice",
+      "ask": "这次想做到什么程度？",
+      "hint": "先选快速体验看效果，满意了随时可以追加，不用重来。",
+      "recommend": "quick",
+      "options": [
+        {"value": "quick", "label": "快速体验（推荐）", "detail": "角色设定，待机和跑步小样，在工作台和原版对比。"},
+        {"value": "full", "label": "完整角色", "detail": "全部动作、武器贴合、常用动作精修、NPK 打包和对比 GIF。"},
+        {"value": "deluxe", "label": "豪华定制", "detail": "完整角色，再加自定义武器、Buff、技能特效、觉醒插图与动画、配音和音效。"}
+      ]
+    },
+    {
+      "key": "scope.modules", "stage": "scope", "type": "modules", "optional": true,
+      "ask": "要增减哪些内容？",
+      "hint": "每一项都能单独开、跳过、以后再加。",
+      "recommend": "preset"
+    },
+    {
+      "key": "priority.focus", "stage": "priority", "type": "multi",
+      "ask": "你最看重什么？可以选一两个。",
+      "hint": "这会影响先修什么、哪些地方精修。",
+      "recommend": ["fidelity", "speed"],
+      "options": [
+        {"value": "speed", "label": "尽快看到效果"},
+        {"value": "cost", "label": "少花模型额度"},
+        {"value": "fidelity", "label": "角色还原度"},
+        {"value": "smooth", "label": "动作流畅"},
+        {"value": "polish", "label": "精品化完整制作"}
+      ]
+    },
+    {
+      "key": "budget.paid", "stage": "priority", "required": true, "type": "choice",
+      "ask": "可以用需要另外付费的服务吗？",
+      "hint": "基础角色制作只用当前对话自带的看图和出图能力。配音、视频等可能要第三方服务，按次另收费。",
+      "recommend": "none",
+      "options": [
+        {"value": "none", "label": "不用付费服务（推荐）", "detail": "只用当前对话的能力。需要付费的模块会先做设计稿和提示词。"},
+        {"value": "ask", "label": "每次先问我", "detail": "每次调用前告诉你预计花费，你同意才做。"},
+        {"value": "cap", "label": "设一个总上限", "detail": "例如 5 美元以内自动做，超出再问。"}
+      ]
+    },
+    {
+      "key": "budget.cap_usd", "stage": "priority", "type": "number", "optional": true,
+      "when": {"budget.paid": "cap"},
+      "ask": "总上限多少美元？",
+      "hint": "只算第三方服务的费用，不含 Codex 或 Claude 订阅本身。"
+    },
+    {
+      "key": "audio.provider", "stage": "audio", "required": true, "type": "choice",
+      "when_module": ["voice", "sfx"],
+      "ask": "配音和音效从哪来？",
+      "hint": "ElevenLabs 能合成语音和音效，需要你自己的账号和密钥。也可以用你有使用权的音频文件。",
+      "recommend": "later",
+      "options": [
+        {"value": "elevenlabs", "label": "ElevenLabs 生成", "detail": "需要 API Key，按字数和次数收费。"},
+        {"value": "local_files", "label": "用我自己的音频文件", "detail": "wav、mp3、ogg 都行，我来裁剪、调响度、转格式。"},
+        {"value": "command", "label": "我有别的生成工具", "detail": "告诉我怎么调用，我来接上。"},
+        {"value": "later", "label": "先不做，以后再说", "detail": "先完成角色。"}
+      ]
+    },
+    {
+      "key": "audio.language", "stage": "audio", "type": "choice", "optional": true,
+      "when_module": ["voice"],
+      "ask": "台词用什么语言？",
+      "recommend": "zh",
+      "options": [
+        {"value": "zh", "label": "中文"},
+        {"value": "ja", "label": "日语"},
+        {"value": "en", "label": "英语"},
+        {"value": "ko", "label": "韩语"}
+      ]
+    },
+    {
+      "key": "audio.voice", "stage": "audio", "type": "text", "optional": true,
+      "when_module": ["voice"],
+      "ask": "想要什么样的声音？",
+      "hint": "描述音色、年龄感和情绪，比如“成熟女声，豪爽，带一点慵懒”。只使用你有授权的音色，不模仿真人声优。",
+      "recommend": "按角色设定推荐"
+    },
+    {
+      "key": "video.capability", "stage": "video", "required": true, "type": "choice",
+      "when_module": ["awakening_video", "buff"],
+      "ask": "你现在能用什么做视频？",
+      "hint": "没有也没关系：我先做分镜、关键帧和提示词，你在任何工具里生成后把视频发回来，我来处理成游戏资源。",
+      "recommend": "none",
+      "options": [
+        {"value": "agent_tool", "label": "当前对话里的视频工具或 MCP", "detail": "我直接调用。"},
+        {"value": "api", "label": "第三方视频 API", "detail": "告诉我服务名称，按你的授权和预算调用。"},
+        {"value": "comfyui", "label": "本地 ComfyUI", "detail": "告诉我地址和工作流。"},
+        {"value": "cli", "label": "本地命令行工具", "detail": "告诉我命令格式。"},
+        {"value": "web_manual", "label": "网页上生成，再手动导入", "detail": "我给你提示词和关键帧。"},
+        {"value": "files", "label": "我已经有视频文件", "detail": "直接发给我。"},
+        {"value": "none", "label": "暂时没有", "detail": "先做设计稿和提示词。"}
+      ]
+    }
+  ],
+  "presets": {
+    "quick": ["base_design", "pilot"],
+    "full": ["base_design", "pilot", "full_motion", "weapon_fit", "npk_export", "showcase"],
+    "deluxe": ["base_design", "pilot", "full_motion", "weapon_fit", "npk_export", "showcase",
+               "custom_weapon", "buff", "skill_fx", "awakening_art", "awakening_video", "voice", "sfx"]
+  }
+}

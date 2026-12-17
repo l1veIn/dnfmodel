@@ -1,0 +1,50 @@
+# Buff、觉醒插图、觉醒动画和演出
+
+**只有玩家选了这些模块才读这一页。** 先问玩家已有什么视频能力，不预设任何一家服务。
+
+## 游戏里能换什么（技术边界）
+
+| 内容 | 游戏里的形式 | 尺寸和要求 | 已验证程度 |
+|---|---|---|---|
+| Buff 立绘动画 | `Video/Character/Cutscene_buf/<官方名>.bk2`，实际是 **Bink 1 带透明通道** | 470×668，15 fps，约 19 帧，下边对齐，无声 | Claude 女枪 Buff 玩家实机确认；其他职业同格式，未逐一实机 |
+| 觉醒切入动画 | `sprite_character_<职业>_effect_cutin.NPK` 里的 IMG 透明帧序列 | 三觉画布 1067×600；**帧数必须与原版 IMG 一致** | 离线回读通过，未实机 |
+| 一觉插图 | `sprite_interface_skillcutscene.NPK` 里的单帧 IMG | 415×339 | 离线回读 |
+| 特写、技能演出 | 游戏没有直接对应的位置 | 只作展示或切入素材 | 展示用途 |
+
+**一个 MP4 不是游戏补丁。** 视频要经过抠背景、透明通道、裁切、改帧率、对齐坐标、打包，才能进游戏。只能换图像，出现的时机、长度和触发方式由游戏原有技能决定，不能新增演出。官方 Buff 文件是加密的 Neople 视频流，不能读取原版内容，只能按文件名整体替换。大部分技能特效 IMG 是 DXT 压缩（V5），替换时改写成 V2 并保持帧数和坐标，见 [effects.md](effects.md)。
+
+## 视频从哪来
+
+按玩家现有的能力选，**不要求玩家开通某一家**：
+
+| 方式 | 配置 |
+|---|---|
+| 玩家自己的视频文件（任何工具做的） | `dnfmodel video import <ID> 文件 --kind buff` |
+| 本机 ComfyUI（只连 127.0.0.1） | `dnfmodel video provider --set comfyui --workflow <API格式工作流.json>`，工作流里的文本填 `{{prompt}}`、`{{image}}` |
+| 任意命令行工具或其他 Skill | `dnfmodel video provider --set command --command "工具 --prompt {prompt} --image {image} --out {out}"`，付费的加 `--paid` |
+| 网页生成后手动导入 | 给玩家提示词和参考图，玩家下载后 `video import` |
+| 当前 Agent 自带的视频或 MCP 能力 | 生成后存成文件再 `video import` |
+| 什么都没有 | 只出分镜、关键帧和提示词（下面的 plan），玩家以后再做 |
+
+付费方式先说清时长和费用，玩家同意后加 `--confirm-paid`。
+
+## 流程
+
+```
+dnfmodel video plan <ID> --kind buff            分镜、关键帧说明、提示词（洋红纯色背景便于抠图）
+dnfmodel video generate <ID> --kind buff --prompt "..." --image 立绘.png [--provider comfyui] [--confirm-paid]
+dnfmodel video import <ID> 文件 --kind cutin
+dnfmodel video process <ID> <素材ID> [--key auto|green|magenta|black|white|luma|none] [--start 秒 --end 秒] [--frames N] [--fps N] [--size 宽x高] [--crop 宽x高+X+Y]
+dnfmodel video build <ID> <素材ID> --buff-name 06_gunner_F_buf_meca.bk2
+dnfmodel video build <ID> <素材ID> --img-path sprite/character/swordman/effect/cutin/xxx.img
+dnfmodel video list <ID>
+```
+
+- `process` 抠背景（默认按四角颜色自动判断）、去溢色、按所有帧的并集裁切、按规格缩放和对齐、重采样帧率，生成透明帧序列和预览（WebP/GIF），预览会出现在工作台工程页。抠图前后都要看：头发边缘、半透明特效、和背景同色的衣服。
+- 切入动画的帧数不对时，按提示用 `--frames <原版帧数>` 重新抽帧。
+- Buff 编码需要 RAD Video Tools（玩家自行从 RAD 官网获取）。没有时 `build` 准备好帧序列和清单，状态为“等待编码器”。玩家装好后 `dnfmodel video provider --bink <radvideo64.exe>` 再 `build`。编码后会解码回读比对。
+- 官方文件名用 `dnfmodel video official --class gunner_at` 查（以本机客户端为准），工作台“游戏资源”页也有列表。
+
+## 说清楚
+
+mock 视频是测试用的彩色动画，不能说成生成结果。“已打包、离线回读通过”和“玩家在游戏里看过”是两回事；安装前请玩家备份原文件。

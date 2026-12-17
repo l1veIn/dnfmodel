@@ -252,7 +252,7 @@ Buff 以角色神态、手势和出场节奏为主。半身、近景或有意裁
 
 ### 透明 Bink 1 编码和回读
 
-本机 RAD Video Tools 位于 `tools/downloads/rad_video_tools_2026-10-28/bin/radvideo64.exe`。2026-11-09 下载归档 SHA1 为 `93d2ec216865979065bfb01916007c3dc01cb905`，当时程序 Epic Games 签名有效。ffmpeg 用于解码核对。
+本机 RAD Video Tools 位于 `tools/downloads/rad_video_tools_2026-10-28/bin/radvideo64.exe`。RAD 编码器是 ANSI 程序，输入或输出路径含中文、全角字符时会卡在错误框直到超时；`scripts/encode_buff.py` 会自动改到纯英文临时目录编码再拷回，自己调用时也要避开中文路径。2026-11-09 下载归档 SHA1 为 `93d2ec216865979065bfb01916007c3dc01cb905`，当时程序 Epic Games 签名有效。ffmpeg 用于解码核对。
 
 ```
 & $PY scripts/encode_buff.py design/claude_gunner/buff_v07.json

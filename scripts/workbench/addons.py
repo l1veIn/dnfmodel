@@ -16,7 +16,8 @@ import threading
 import categories
 from dnf_paths import GAME
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 REGISTRY = ROOT / "design" / "workbench_addons.json"
 _cache = {}
 _lock = threading.RLock()
@@ -75,7 +76,7 @@ def _package(manifest_path, ident):
         return hit
     if _sha(package) != digest:
         raise ValueError("Addon package hash differs from its published manifest")
-    sys.path.insert(0, str(ROOT / "scripts"))
+    sys.path.insert(0, str(TOOL / "scripts"))
     from dnf_resources import read_npk
     entries = read_npk(package)
     by_path = {entry["path"]: entry for entry in entries}

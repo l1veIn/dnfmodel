@@ -13,6 +13,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import sys
 import re
 import sqlite3
 import struct
@@ -29,7 +30,8 @@ try:
 except (ImportError, OSError, ValueError):
     _converter = None
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 DATA = ROOT / "output/ani_workbench_v01"
 OVERLAY = ROOT / "output/ani_workbench_v02/skills.json"
 if (ROOT / "output/ani_workbench_v03/skills.json").is_file():

@@ -22,8 +22,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
+sys.path.insert(0, str(TOOL / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import categories  # noqa: E402
 import render  # noqa: E402
@@ -44,7 +45,8 @@ class Character:
 
     def __init__(self, ident):
         os.environ["PATCH_ID"] = ident
-        sys.path.insert(0, str(ROOT / ".claude/skills/dnf-character-patch/scripts"))
+        from dnfmodel_env import KIT_SCRIPTS
+        sys.path.insert(0, str(KIT_SCRIPTS))
         from kit import motion, review_page, source
         from kit.config import P
         self.ident, self.P, self.page, self.source = ident, P, review_page, source

@@ -19,8 +19,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dnfmodel_env import WORK as ROOT  # noqa: E402
 from dnf_paths import GAME, require_game  # noqa: E402
 from dnf_resources import ImgArchive, read_npk  # noqa: E402
 

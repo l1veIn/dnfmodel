@@ -1,0 +1,6 @@
+interface:
+  display_name: "dnfmodel · DNF 角色补丁"
+  short_description: "用一张角色图制作、修改和导出 DNF 角色外观补丁"
+  default_prompt: "我要制作一个角色补丁"
+policy:
+  allow_implicit_invocation: true

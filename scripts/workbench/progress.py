@@ -8,6 +8,7 @@ import json
 import re
 import time
 from pathlib import Path
+import sys
 
 import categories
 import addons
@@ -15,7 +16,8 @@ import buff
 import issues
 from dnf_paths import GAME
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 DESIGN = ROOT / "design"
 OUTPUT = ROOT / "output"
 DOCS = ROOT / "docs"
@@ -258,7 +260,7 @@ def npk_paths(path):
 def coverage(p, version=None):
     """Current character build plus its explicitly registered shared resources."""
     import sys
-    sys.path.insert(0, str(ROOT / "scripts"))
+    sys.path.insert(0, str(TOOL / "scripts"))
     built = versions(p)
     v = next((x for x in built if x["name"] == version), built[0] if built else None)
     if v is None:

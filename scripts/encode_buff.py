@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import time
 
@@ -19,8 +20,12 @@ import av
 import numpy as np
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_TOOL = ROOT / "tools/downloads/rad_video_tools_2026-10-28/bin/radvideo64.exe"
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dnfmodel_env import WORK as ROOT  # noqa: E402  output/ is in the player workspace
+
+# RAD Video Tools is third-party software the player installs. DNFMODEL_RADVIDEO or `dnfmodel video provider --bink` points here.
+DEFAULT_TOOL = Path(os.environ.get("DNFMODEL_RADVIDEO") or ROOT / "tools/downloads/rad_video_tools_2026-10-28/bin/radvideo64.exe")
 
 
 def sha256(path):
@@ -104,6 +109,36 @@ def verify(folder, manifest, movie):
                              alpha_ranges=alpha_ranges))
 
 
+def _ascii_dir():
+    """RAD's compressor is an ANSI program: on a Chinese or otherwise non-ASCII path it hangs on an error box. Encode in a
+    temporary folder whose path is plain ASCII and copy the result back."""
+    import tempfile
+    bases = [Path(tempfile.gettempdir())]
+    if os.name == "nt":
+        import ctypes
+        buffer = ctypes.create_unicode_buffer(1024)
+        if ctypes.windll.kernel32.GetShortPathNameW(str(bases[0]), buffer, 1024):
+            bases.append(Path(buffer.value))
+        bases.append(Path(os.environ.get("PUBLIC") or Path(os.environ.get("SystemDrive", "C:") + os.sep, "Users", "Public")))
+    for base in bases:
+        if str(base).isascii() and base.is_dir():
+            try:
+                return Path(tempfile.mkdtemp(prefix="dnfmodel_bink_", dir=base))
+            except OSError:
+                continue
+    raise RuntimeError("找不到纯英文路径的临时目录给 RAD 编码器使用。")
+
+
+def _ascii_tool(tool):
+    if str(tool).isascii() or os.name != "nt":
+        return str(tool)
+    import ctypes
+    buffer = ctypes.create_unicode_buffer(1024)
+    if ctypes.windll.kernel32.GetShortPathNameW(str(tool), buffer, 1024) and buffer.value.isascii():
+        return buffer.value
+    raise RuntimeError("RAD 编码器所在路径含中文或特殊字符，请把 RAD Video Tools 放到纯英文路径。")
+
+
 def encode(config, tool=DEFAULT_TOOL, verify_only=False):
     cfg = json.loads(config.read_text("utf-8"))
     folder = output_path(cfg["output"])
@@ -117,11 +152,15 @@ def encode(config, tool=DEFAULT_TOOL, verify_only=False):
             raise FileNotFoundError("Official RAD tool is not present")
         # An explicit file list also handles frame_0000 without relying on the
         # compressor's automatic numbered-sequence detection.
-        sequence = folder / "input_frames.lst"
-        sequence.write_text("\n".join(str(folder / "frames" / f"frame_{k:04d}.png")
+        work = folder if str(folder).isascii() else _ascii_dir()
+        if work != folder:
+            shutil.copytree(folder / "frames", work / "frames")
+        sequence = work / "input_frames.lst"
+        sequence.write_text("\n".join(str(work / "frames" / f"frame_{k:04d}.png")
                                       for k in range(manifest["frames"])) + "\n", encoding="utf-8")
         source = str(sequence)
-        command = [str(tool.resolve()), "binkc", source, str(movie), "/Bink1", "/Alpha",
+        target = work / "portrait.bik"
+        command = [_ascii_tool(tool.resolve()), "binkc", source, str(target), "/Bink1", "/Alpha",
                    f"/ForceFrameRate{manifest['fps']}", "/NoSound", "/DataRate1000000", "/CPUs4", "/AutoClose"]
         options = {}
         if os.name == "nt":
@@ -129,10 +168,17 @@ def encode(config, tool=DEFAULT_TOOL, verify_only=False):
             startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
             startup.wShowWindow = 0
             options.update(startupinfo=startup, creationflags=subprocess.CREATE_NO_WINDOW)
-        completed = subprocess.run(command, cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                   timeout=30, check=False, **options)
-        if completed.returncode or not movie.is_file():
-            raise RuntimeError(f"RAD did not produce the Bink file (exit {completed.returncode})")
+        try:
+            completed = subprocess.run(command, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                       timeout=120, check=False, **options)
+            if completed.returncode or not target.is_file():
+                raise RuntimeError(f"RAD did not produce the Bink file (exit {completed.returncode})")
+            if work != folder:
+                shutil.copy2(target, movie)
+                shutil.copy2(sequence, folder / "input_frames.lst")
+        finally:
+            if work != folder:
+                shutil.rmtree(work, ignore_errors=True)
     previous = json.loads(report_path.read_text("utf-8")) if verify_only and report_path.exists() else {}
     report = verify(folder, manifest, movie)
     now = time.strftime("%Y-%m-%d %H:%M:%S")

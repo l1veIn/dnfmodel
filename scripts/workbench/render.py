@@ -13,11 +13,13 @@ import tempfile
 import threading
 from functools import lru_cache
 from pathlib import Path
+import sys
 
 from PIL import Image
 from dnf_paths import GAME
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 KB = ROOT / "kb" / "kb.sqlite"
 CACHE = ROOT / "kb" / "cache"
 PAD = 6

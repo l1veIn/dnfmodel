@@ -13,12 +13,14 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
+import sys
 
 import progress
 import render
 import customize
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 KB = ROOT / "kb" / "kb.sqlite"
 META = ROOT / "kb" / "sources" / "avatar_studio" / "meta.json"
 WARDROBE = ROOT / "design" / "wardrobe.json"

@@ -1,0 +1,107 @@
+"""Export a finished version: run the checks and the build, then gather what a player shares or installs into exports/.
+
+Uses the proven kit commands (grip-check, build) unchanged. Nothing is installed or uploaded here.
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+
+from .common import UserError, append_jsonl, env, now, out_dir, patch_data, project, read_json, read_jsonl, sha256, stamp, write_json
+
+
+def run_kit(design, *args, check=True):
+    """Run patch.py for one design in its own process, as the kit expects (one project per process)."""
+    cmd = [sys.executable, "-X", "utf8", str(env.PATCH_CLI), design, *args]
+    environ = dict(os.environ, PYTHONUTF8="1")
+    environ.pop("PATCH_ID", None)
+    result = subprocess.run(cmd, cwd=env.WORK, env=environ, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if check and result.returncode:
+        raise UserError(f"patch.py {' '.join(args)} 失败（{result.returncode}）：\n{(result.stdout + result.stderr)[-1500:]}")
+    return result
+
+
+def _frames_state(design, data):
+    out = out_dir(design, data)
+    have = sorted(int(p.stem) for p in (out / "native_frames").glob("[0-9][0-9][0-9][0-9].png")) if (out / "native_frames").is_dir() else []
+    missing = [i for i in range(data["frames"]) if i not in set(have)]
+    newest = max(((out / "native_frames") / f"{i:04d}.png").stat().st_mtime for i in have) if have else 0
+    return out, have, missing, newest
+
+
+def export(pid, label="", skip_grip=False, skip_build=False):
+    row = project(pid)
+    design = row.get("current") or row["designs"][0]
+    data = patch_data(design)
+    if not data:
+        raise UserError("这个工程还没有建立职业工程，无法导出。")
+    out, have, missing, newest = _frames_state(design, data)
+    if missing:
+        raise UserError(f"还有 {len(missing)} 帧没画（工作台帧号 {missing[0] + 1} 起）。补齐后再导出，小样请在工作台查看。")
+    notes = []
+    grip = out / "qa" / "grip" / "all" / "report.json"
+    if not skip_grip and (not grip.exists() or grip.stat().st_mtime < newest):
+        run_kit(design, "grip-check", "--weapon=all")
+    report = read_json(grip, {}) if grip.exists() else {}
+    if report.get("flagged"):
+        notes.append(f"握点检查有 {len(report['flagged'])} 帧待看（工作台帧号 {report['flagged'][:12]}）。导出不阻止，但请先确认是遮挡而不是脱手。")
+    npk = out / f"{data['npk_stem']}_v{int(data['version']):02d}.NPK"
+    if not skip_build:
+        if npk.exists() and npk.stat().st_mtime < newest:
+            notes.append(f"上次打包后有帧更新，已重新打包 {npk.name}。")
+        run_kit(design, "build")
+    if not npk.exists():
+        raise UserError(f"没有找到打包结果 {npk.name}。")
+    validation = read_json(out / "validation.json", {})
+    target = env.EXPORTS / row["id"] / f"{stamp()}_{(label or 'v%02d' % int(data['version']))[:40]}"
+    target.mkdir(parents=True)
+    files = []
+    for path in (npk, out / "validation.json", out / "安装说明.txt", out / "preview" / "hero_compare.gif", out / "preview" / "index.html"):
+        if path.exists():
+            shutil.copy2(path, target / path.name)
+            files.append(path.name)
+    audio = sorted((out / "audio").glob("*.npk")) if (out / "audio").is_dir() else []
+    for path in audio:
+        (target / "sound").mkdir(exist_ok=True)
+        shutil.copy2(path, target / "sound" / path.name)
+        files.append(f"sound/{path.name}")
+    for report_path in sorted((out / "video").glob("*/build_report.json")) if (out / "video").is_dir() else []:
+        built = read_json(report_path)
+        for key in ("package", "file"):
+            if built.get(key) and (env.WORK / built[key]).is_file():
+                src = env.WORK / built[key]
+                (target / "video").mkdir(exist_ok=True)
+                shutil.copy2(src, target / "video" / src.name)
+                files.append(f"video/{src.name}")
+    mock = [i["slot"] for i in read_json(env.DESIGN / design / "audio" / "manifest.json", {"items": []})["items"] if i.get("mock")]
+    mock += [i["id"] for i in read_json(env.DESIGN / design / "video" / "manifest.json", {"items": []})["items"] if i.get("mock")]
+    manifest = dict(schema=1, project=row["id"], name=row["name"], design=design, version=data["version"], label=label, created=now(),
+                    tool=env.tool_version(), files=[dict(name=f, sha256=sha256(target / f)) for f in files],
+                    frames=len(have), validation=dict(decoded_frames_match=validation.get("decoded_frames_match_rendered_pngs"),
+                                                      game_runtime_validated=validation.get("game_runtime_validated", False)),
+                    grip=dict(flagged=report.get("flagged", []), manual=len(report.get("manual", [])), missing=report.get("missing", [])),
+                    notes=notes, contains_mock=mock, ingame_verified=False,
+                    statement="离线打包和回读校验已通过。是否在游戏里正常显示需要玩家进游戏确认。")
+    write_json(target / "manifest.json", manifest)
+    (target / "先看我.txt").write_text(
+        f"{row['name']}\n\n"
+        f"1. 先退出游戏。\n2. 把 {npk.name} 放进游戏目录的 ImagePacks2 文件夹。\n"
+        + ("· sound 文件夹里的音效包放进游戏的 SoundPacks 文件夹（先备份，效果未经本工具实机验证）。\n" if audio else "")
+        + ("· video 文件夹里的 .NPK 放进 ImagePacks2；.bk2 替换游戏 Video/Character/Cutscene_buf 里的同名文件（先备份原文件）。\n"
+           if any(f.startswith("video/") for f in files) else "")
+        + "卸载：退出游戏，把放进去的文件拿走即可。\n\n"
+        + "\n".join(notes) + ("\n" if notes else "")
+        + ("注意：本版包含测试用的模拟素材，不要分享。\n" if mock else "")
+        + "离线校验通过，游戏内效果请自己确认。\n", "utf-8", newline="\r\n")
+    append_jsonl(env.DESIGN / design / "exports.jsonl", dict(op="export", folder=env.rel(target), npk=npk.name, sha256=sha256(npk), label=label))
+    return dict(folder=str(target), files=files, notes=notes, npk=npk.name, contains_mock=mock)
+
+
+def exports(pid):
+    row = project(pid)
+    rows = []
+    for design in row.get("designs", []):
+        rows += read_jsonl(env.DESIGN / design / "exports.jsonl")
+    return sorted(rows, key=lambda r: r.get("t", ""), reverse=True)

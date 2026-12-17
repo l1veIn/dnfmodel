@@ -17,7 +17,8 @@ import threading
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 DESIGN = ROOT / "design"
 LOCK = threading.RLock()  # re-entrant: the server holds it across numbering and appending a new issue
 NOTE_LIMIT = 5000

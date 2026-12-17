@@ -15,19 +15,18 @@ from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
 SERVER = Path(__file__).resolve().with_name("server.py")
-ROOT = SERVER.parents[2]
+sys.path.insert(0, str(SERVER.parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402
 HOST = "127.0.0.1"
 PORT = 8800
 LOG = ROOT / "output/workbench/server.log"
 
-if str(ROOT / "scripts") not in sys.path:
-    sys.path.insert(0, str(ROOT / "scripts"))
 import dnf_paths  # noqa: E402
 
 
 def instance_id():
     """Shared with server.py; no absolute paths need to be exposed over HTTP."""
-    parts = (str(ROOT), sys.executable, str(dnf_paths.GAME or ""))
+    parts = (str(ROOT), str(TOOL), sys.executable, str(dnf_paths.GAME or ""))
     return hashlib.sha256("\0".join(map(os.path.normcase, parts)).encode()).hexdigest()
 
 

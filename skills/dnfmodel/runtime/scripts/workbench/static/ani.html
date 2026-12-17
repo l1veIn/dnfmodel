@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ANI 技能台 · 补丁工作台</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/ani.css">
+</head>
+<body class="ani-page">
+<header class="top">
+  <a class="brand" href="/">补丁工作台</a>
+  <nav class="ani-nav"><a href="/">项目</a><a href="/#/studio">试衣间</a><a class="active" href="/ani" aria-current="page">ANI 技能台</a><a href="/#/game">DNF 资源</a></nav>
+  <span class="spacer"></span><span id="connection" class="small muted" role="status">正在读取动画目录…</span>
+  <button id="reload" type="button">刷新目录</button>
+</header>
+<div class="ani-layout">
+  <aside class="ani-browser" aria-label="技能和动画目录">
+    <div class="browser-head">
+      <h1>ANI 技能台</h1>
+      <p class="small muted">选择职业与转职，点击技能同步预览。</p>
+      <label class="field role-field">职业<select id="role" aria-label="职业"><option value="gunner_at">女枪手 · Claude 大小姐</option><option value="swordman_at">女鬼剑 · GPT 龙娘</option><option value="mage">女法师 · 鲸鱼娘女仆</option></select></label>
+      <div class="browse-tabs" role="tablist" aria-label="浏览方式"><button id="skillsTab" role="tab" aria-selected="true" type="button">技能</button><button id="resourcesTab" role="tab" aria-selected="false" type="button">辅助资源</button></div>
+      <div id="skillFilters" class="skill-filters">
+        <label class="field growtype-field">转职<select id="growtype" aria-label="转职"><option value="all">全部转职</option></select></label>
+        <div id="skillKindTabs" class="skill-kind-tabs" role="group" aria-label="技能类型"><button type="button" data-kind="active" aria-pressed="true">主动</button><button type="button" data-kind="passive" aria-pressed="false">被动</button><button type="button" data-kind="all" aria-pressed="false">全部</button></div>
+      </div>
+      <input id="search" type="search" placeholder="搜索技能名称" aria-label="搜索技能或动画">
+      <div id="categoryTabs" class="category-tabs" aria-label="动画分类" hidden>
+        <button type="button" data-category="" aria-pressed="true">全部</button><button type="button" data-category="character">角色动作</button><button type="button" data-category="effect">特效</button><button type="button" data-category="summon">召唤物</button><button type="button" data-category="weapon">武器</button>
+      </div>
+      <p id="listCount" class="small muted" aria-live="polite"></p>
+    </div>
+    <div id="resourceList" class="resource-list" role="list" aria-label="条目"></div>
+    <button id="loadMore" class="load-more" type="button" hidden>加载更多动画</button>
+    <p id="catalogNote" class="browser-note small muted">点击技能即可同步查看原版与补丁。</p>
+  </aside>
+
+  <main class="ani-main">
+    <section class="animation-heading">
+      <div><div id="selectionKind" class="eyebrow">ANIMATION / COMPARE</div><h2 id="animationTitle">选择一个技能或动画</h2><p id="animationPath" class="mono small muted"></p></div>
+      <a id="deepLink" class="text-link" href="/ani">打开此动画链接</a>
+    </section>
+    <section id="componentsCard" class="ani-card components-card" hidden>
+      <div class="row"><strong id="componentsTitle">技能组件</strong><span id="relationshipStatus" class="pill"></span></div>
+      <p id="relationshipNote" class="small muted"></p>
+      <div id="sceneChoices" class="component-buttons"></div>
+      <div id="componentList" class="component-buttons"></div>
+    </section>
+    <section class="ani-card player-card">
+      <div class="player-toolbar">
+        <div class="segmented" role="group" aria-label="对比模式"><button id="splitMode" aria-pressed="true" type="button">并排对比</button><button id="overlayMode" aria-pressed="false" type="button">叠加对比</button></div>
+        <label id="overlayField" class="field" hidden>补丁不透明度<input id="overlayOpacity" type="range" min="0" max="1" step="0.05" value="0.5" aria-label="叠加补丁不透明度"></label>
+        <span class="spacer"></span>
+        <label class="field"><input id="weapon" type="checkbox" checked>默认武器</label>
+        <label class="field">背景<select id="background"><option value="checker">透明格</option><option value="dark">深灰</option><option value="light">浅灰</option><option value="green">绿色</option></select></label>
+        <label class="field"><input id="showActorFrames" type="checkbox" checked>人物帧标注</label>
+      </div>
+      <div class="viewport-toolbar" role="group" aria-label="同步世界视图">
+        <button id="zoomOut" type="button" title="缩小">−</button>
+        <input id="zoom" type="range" min="-391" max="416" step="1" value="0" aria-label="连续缩放">
+        <button id="zoomIn" type="button" title="放大">＋</button>
+        <label class="zoom-number"><input id="zoomPercent" type="number" min="2" max="6400" step="1" value="100" aria-label="缩放百分比">%</label>
+        <button id="fitView" type="button">适应</button><button id="actualSize" type="button" title="1个素材像素对应1个CSS像素">1:1</button>
+        <span class="small muted viewport-hint">滚轮缩放 · 拖动平移 · 双击适应</span>
+      </div>
+      <div class="visual-updates"><span id="previewSource" class="small">补丁预览：读取版本…</span><span id="visualUpdateState" class="small muted" role="status"></span><button id="refreshVisuals" type="button">刷新预览</button></div>
+      <div id="stage" class="ani-stage">
+        <figure id="officialFigure"><figcaption>原版 <span id="officialStatus" class="pill">待选择</span></figcaption><div class="canvas-wrap"><canvas id="officialCanvas" width="720" height="440" aria-label="原版动画画布"></canvas><div id="officialMessage" class="canvas-message">左侧选择一个动画</div></div></figure>
+        <figure id="patchedFigure"><figcaption><span id="patchLabel">对应补丁</span> <span id="patchedStatus" class="pill">待选择</span></figcaption><div class="canvas-wrap"><canvas id="patchedCanvas" width="720" height="440" aria-label="补丁动画画布"></canvas><div id="patchedMessage" class="canvas-message">同一时钟 · 同一锚点</div></div></figure>
+      </div>
+      <div id="actorMarkers" class="actor-markers" aria-label="当前人物素材帧"><span class="small muted">人物帧：等待选择</span></div>
+      <div id="loadingFrames" class="small muted" role="status"></div>
+      <div class="transport">
+        <button id="previousFrame" type="button" title="上一 ANI 帧（←）" disabled>← 上一帧</button><button id="play" class="primary" type="button" disabled>播放</button><button id="nextFrame" type="button" title="下一 ANI 帧（→）" disabled>下一帧 →</button>
+        <span id="frameCounter" class="mono">— / —</span><label class="field">速度<select id="speed"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+        <label class="field"><input id="loop" type="checkbox" checked>循环</label><button id="restart" type="button" disabled>回到开始</button>
+      </div>
+      <label class="timeline-label"><span id="clock" class="mono small">0 / 0 ms</span><input id="timeline" type="range" min="0" max="1" step="1" value="0" aria-label="动画时间轴" disabled></label>
+      <div id="frameStrip" class="frame-strip" aria-label="ANI 独立时间步"></div>
+      <p id="timingNote" class="small muted">逐帧按钮按 ANI 时间步前进；重复引用同一张 IMG 仍是独立帧。</p>
+      <details id="actorTrace" class="actor-trace">
+        <summary id="actorTraceSummary">人物帧索引清单</summary>
+        <p class="small muted">清单仅列明示人物轨，每个 ANI 时间步独立保留。IMG 同时列出 0 基与工具 1 基编号；点击暂停定位，再用左右按钮逐步查看。ALS 人物 / 残影层仅实时标记，可点来源核对，尚未生成独立跳帧清单。</p>
+        <div id="actorTraceList" class="actor-trace-list"></div>
+        <button id="traceMore" type="button" hidden>继续展开人物时间步</button>
+        <p id="traceMessage" class="small muted" role="status"></p>
+        <textarea id="traceCopyText" class="mono small" aria-label="可手动复制的人物帧定位" readonly hidden></textarea>
+      </details>
+    </section>
+    <section id="warningsCard" class="ani-card warnings-card" hidden><strong>还原说明</strong><ul id="warnings"></ul></section>
+    <section id="emptyState" class="ani-card empty-state" hidden><h3 id="emptyTitle"></h3><p id="emptyText"></p><button id="browseResources" type="button">浏览该角色的动画资源</button></section>
+  </main>
+
+  <aside class="ani-inspector" aria-label="帧数据和来源">
+    <section class="ani-card"><h3>来源与覆盖</h3><div id="sourceInfo" class="small muted">等待选择动画。</div><div id="coverageInfo" class="small"></div></section>
+    <section class="ani-card"><h3>当前 ANI 帧</h3><dl id="frameInfo" class="frame-info"><dt>状态</dt><dd>未选择</dd></dl><details><summary class="small">原始字段</summary><pre id="rawFields" class="mono small">—</pre></details></section>
+    <section class="ani-card"><h3>定位规则</h3><p class="small muted">原版与补丁共用整段动画的可视范围、时钟和世界锚点。ANI 的 IMAGE POS 与 IMG 自身偏移相加，再应用已确认的变换。</p><p id="boundsInfo" class="mono small muted">—</p><p class="small muted">0ms 帧只在逐帧操作中停留。只有明确关联的组件才会列入技能；目录分组不代表已还原完整技能。</p></section>
+    <section class="ani-card keyboard-card"><h3>快捷键</h3><p class="small muted"><kbd>Space</kbd> 播放 / 暂停<br><kbd>←</kbd> <kbd>→</kbd> 上一 / 下一时间步<br><kbd>Home</kbd> 回到开始<br>选中人物帧后，左右键逐人物时间步定位。<br>画布滚轮缩放，拖动平移；<kbd>0</kbd> 适应，<kbd>1</kbd> 原尺寸。</p></section>
+  </aside>
+</div>
+<script src="/static/ani_player.js"></script>
+<script src="/static/skill_player.js"></script>
+<script src="/static/ani_viewport.js"></script>
+<script src="/static/ani_browser.js"></script>
+<script src="/static/ani.js"></script>
+</body>
+</html>
