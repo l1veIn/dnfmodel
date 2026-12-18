@@ -13,7 +13,8 @@ import time
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import test_dnfmodel_stage as base  # noqa: E402  (a module import: its tests are not run again here)
+import test_dnfmodel_flow as flow  # noqa: E402  (module imports: their tests are not run again here)
+import test_dnfmodel_stage as base  # noqa: E402
 
 
 class NoGrip(base.Stage):
@@ -103,10 +104,29 @@ class NoGrip(base.Stage):
         self.assertIn("--none", r.stdout + r.stderr)
 
 
+class PilotKept(flow.Sheet):
+    """After the pilot is approved, a later sheet that also covers pilot frames writes the others and keeps the pilot."""
+
+    def test_a_later_sheet_skips_the_approved_pilot_frames_and_says_so(self):
+        self.project(drawn=list(range(4, 12)))
+        self.run_cli("pilot", "flowchar", "set", "--clip", "叉腰待机", "--clip", "跑步")
+        self.run_cli("pilot", "flowchar", "approve")
+        native = self.work / "output" / "flowchar_v01" / "native_frames"
+        before = {s: (native / f"{s:04d}.png").read_bytes() for s in (4, 5)}
+        image = self.sheet(self.base / "later.png")
+        r = self.json_cli("sheet", "import", "flowchar", str(image), "--order", "2,3,4,5", "--batch", "later")
+        self.assertEqual([f["slot"] for f in r["frames"]], [2, 3])
+        self.assertEqual(r["kept_approved"], [5, 6])
+        self.assertTrue(any("没有覆盖" in n for n in r["notes"]), r["notes"])
+        self.assertEqual(before, {s: (native / f"{s:04d}.png").read_bytes() for s in (4, 5)})
+        self.assertTrue((native / "0002.png").is_file() and (native / "0003.png").is_file())
+        self.assertNotIn("reapproval_needed", r)
+
+
 def load_tests(loader, tests, pattern):
     """Only the tests written here: the fixture class's own tests run in test_dnfmodel_stage."""
     suite = unittest.TestSuite()
-    for cls in (NoGrip,):
+    for cls in (NoGrip, PilotKept):
         suite.addTests(cls(name) for name in sorted(vars(cls)) if name.startswith("test_"))
     return suite
 
