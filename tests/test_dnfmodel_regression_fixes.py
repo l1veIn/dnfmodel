@@ -268,5 +268,29 @@ class Small(Base):
         self.assertEqual((m["reapprove"], m["unnamed"], m["player_notes"]), ([], [], []))
 
 
+class AniCatalogueAbsent(unittest.TestCase):
+    """An installed package has no output/ani_workbench_v01: timing degrades to the shipped preset or an inference."""
+
+    def test_no_catalogue_anywhere(self):
+        import tempfile
+        import types
+        from unittest import mock
+        kit = Path(__file__).resolve().parents[1] / ".claude" / "skills" / "dnf-character-patch" / "scripts"
+        sys.path.insert(0, str(kit))
+        from kit import class_survey
+        with tempfile.TemporaryDirectory() as empty:
+            fake_env = types.SimpleNamespace(WORK=empty, TOOL=empty)
+            with mock.patch.object(class_survey, "_env", return_value=fake_env):
+                self.assertIsNone(class_survey._local("output/ani_workbench_v01/catalog.json"))
+                skel = types.SimpleNamespace(id="nobody_at", short="nobody", frames=12, cls="nobody", equipment="equipment")
+                clips = [dict(name="待机", action="待机", start=0, end=3)]
+                timing = class_survey.ani_timing(skel, clips)
+        self.assertEqual(timing["source"], "none")
+        self.assertIsNone(timing["reference"])
+        self.assertEqual(timing["animations"], [])
+        self.assertTrue(timing["note"].startswith("推断"), timing["note"])
+        self.assertEqual(timing["per_slot"], {})
+
+
 if __name__ == "__main__":
     unittest.main()
