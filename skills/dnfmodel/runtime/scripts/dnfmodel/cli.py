@@ -114,9 +114,11 @@ def cmd_brief(a):
     from . import brief
     if a.action == "start":
         data = brief.start(a.id, **{"character.name": a.name, "character.work": a.work, "target.class": getattr(a, "cls", None)})
-        r = dict(brief.next_questions(a.id), carried=data.get("carried"))
+        r = dict(brief.next_questions(a.id), carried=data.get("carried"), attached=data.get("attached"))
         carried = brief.carried_text(data)
-        return emit(r, a.json, f"已开始记录 {a.id} 的需求。\n" + (carried + "\n" if carried else "") + _questions_text(r))
+        head = (f"工程 {a.id} 已经建好，现在给它补上需求记录（角色名和职业按工程填好）。玩家说过的偏好用 brief set / brief note 记下。"
+                if data.get("attached") else f"已开始记录 {a.id} 的需求。")
+        return emit(r, a.json, head + "\n" + (carried + "\n" if carried else "") + _questions_text(r))
     if a.action == "drop":
         r = brief.drop(a.id)
         return emit(r, a.json, f"已从项目列表去掉访谈中的 {a.id}。" + (f"需求记录还在 {r['brief']}，以后 brief start {a.id} 可以接着用。" if r["brief"] else ""))
@@ -424,6 +426,8 @@ def cmd_resume(a):
         lines.insert(0, _ambiguity_line(picked, row))
     if s.get("references"):
         lines.append("参考图：" + "、".join(s["references"]))
+    elif s.get("design") and s.get("stage") != "访谈中":
+        lines.append("参考图：未提供（工程里还没有玩家的参考图，按聊天里的图或文字描述画）")
     if s["last_snapshot"]:
         lines.append(f"最近快照：{s['last_snapshot']['name']}")
     if s["last_export"]:
@@ -584,8 +588,9 @@ def cmd_motion(a):
 
 
 def _frames_text(frames, limit=12):
+    """Numbers for "第 … 帧": every caller adds the 帧, so a cut list ends "等，共 32" (not "等 32 帧 帧")."""
     text = "、".join(str(f) for f in frames[:limit])
-    return text + (f" 等 {len(frames)} 帧" if len(frames) > limit else "")
+    return text + (f" 等，共 {len(frames)}" if len(frames) > limit else "")
 
 
 def _slots(text):
@@ -661,7 +666,9 @@ def cmd_issue_fix(a):
         event["frames_sha"] = followup.current_shas(design, slots)
     issues.append(design, event)
     frames = "、".join(str(f + 1) for f in item.get("frames", []))
-    print(f"#{a.number}（{item['unit']}" + (f" 第 {frames} 帧" if frames else "") + "）已标为已修，等玩家在工作台复核。")
+    emit(dict(project=row["id"], issue=a.number, unit=item["unit"], frames=[f + 1 for f in item.get("frames", [])], status="fixed",
+              note=event["note"], frames_version=event.get("frames_version")), getattr(a, "json", False),
+         f"#{a.number}（{item['unit']}" + (f" 第 {frames} 帧" if frames else "") + "）已标为已修，等玩家在工作台复核。")
 
 
 VERIFY_NOT_READY = 4  # workbench --verify: the service answers, but there is nothing to show the player yet (see "reason")
@@ -674,9 +681,13 @@ def cmd_workbench(a):
         r = open_workbench.stop()
         emit(r, a.json, f"工作台已关闭（端口 {r['port']}，进程 {r['pid']}）。" if r["stopped"] else r["reason"])
         return 0 if r["stopped"] or r["port"] is None else 1
-    port = open_workbench.find_or_start()
+    opened = open_workbench.open_server()
+    port = opened["port"]
     base = f"http://{open_workbench.HOST}:{port}/"
     result = dict(url=base)
+    # An older workbench left running across an upgrade: replaced (restarted) or, when it could not be stopped safely, still
+    # running beside the new one (old_workbench, with how to close it).
+    result.update({k: opened[k] for k in ("restarted", "old_workbench") if opened.get(k)})
     if a.project:
         row, design = _design_of(a.project)
         result.update(project=row["id"], design=design, review=f"{base}review#p={design}", dashboard=f"{base}#/p/{row['id']}")
@@ -695,6 +706,7 @@ def cmd_workbench(a):
         else:
             text.append(f"工作台已启动，但还没有可看的动作：{v['reason']}")
         text += [f"提示：{p}" for p in v["problems"]]
+    text += open_workbench.notes(opened)
     emit(result, a.json, "\n".join(text))
     return VERIFY_NOT_READY if v and not v["ready"] else 0
 
@@ -745,6 +757,12 @@ def _verify_review(port, design):
         return out
     if not out["armed_frame_ok"]:
         out["reason"] = "带装备的对照画面是空的。"
+        return out
+    try:  # the player's simple view opens with this; a workbench from an older version answers 404 here
+        fetch(f"{base}/api/p/{urllib.parse.quote(design)}/player")
+    except RuntimeError as error:
+        out["reason"] = (f"玩家的简洁视图打不开（{error}）。多半是升级前打开的旧版工作台还在运行："
+                         "运行 dnfmodel workbench --stop，或按提示关掉旧的那个，再重新打开。")
         return out
     out["ready"] = True
     return out
@@ -1038,7 +1056,7 @@ def parser():
     sp = add("issues", cmd_issues, "工作台里标记的问题")
     sp.add_argument("project")
     sp.add_argument("--all", action="store_true")
-    sp = add("issue-fix", cmd_issue_fix, "把问题标记为已修待复核", json_flag=False)
+    sp = add("issue-fix", cmd_issue_fix, "把问题标记为已修待复核")
     sp.add_argument("project")
     sp.add_argument("number", type=int)
     sp.add_argument("note")

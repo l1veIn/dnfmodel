@@ -335,7 +335,7 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
                      " the dot. No weapon, no props.")
     else:
         fist_line = " No weapon, no props."
-    motion, rules_text, rule_rows = _motion_lines(data, cells, groups)
+    motion, rules_text, rule_rows = _motion_lines(data, cells, groups, design, plans.inferred_actions(design), warnings)
     refs = [p for p in (env.DESIGN / design).glob("front.*")]
     alerts = "".join(f"\n> 注意：{w}\n" for w in warnings) + "".join(f"\n> 说明：{n}\n" for n in notes)
     prompt = PROMPT.format(title=f"{row['name']} · {'、'.join(names) or '指定帧'}", identity=identity, style=style, motion=motion,
@@ -521,9 +521,38 @@ def _cells_en(indexes):
     return ("Cell " if len(indexes) == 1 else "Cells ") + text
 
 
-def _motion_lines(data, cells, groups):
+POSE_SPLIT = 0.18  # TRIAL: outline change (aligned XOR share) from the first frame of a run that starts another pose. Measured
+                   # on the client: breathing idles of 5 classes stay at or under 0.144 (女格斗家 battle idle); the inferred
+                   # 女圣职者 待机 1-9 jumps to 0.195-0.38 when the hand goes to the chin (regression D-15).
+HELD_FAMILIES = ("idle", "battle_idle")  # motion_rules families whose prompt asks for one pose held through the group
+
+
+def pose_runs(design, data, group):
+    """Runs of the original's frames that hold one pose: [[slot, ...], ...] in order; a single run when the pose holds (or
+    the original frames cannot be read)."""
+    from .motion import _xor_aligned
+    masks = []
+    for s in group:
+        path = plans._reference_frame(design, data, s)
+        if not path.is_file():
+            return [list(group)]
+        with Image.open(path) as im:
+            masks.append(np.asarray(im.convert("RGBA").getchannel("A")) >= 128)
+    runs, first = [[group[0]]], 0
+    for k in range(1, len(group)):
+        if _xor_aligned(masks[first], masks[k]) > POSE_SPLIT:
+            runs.append([group[k]])
+            first = k
+        else:
+            runs[-1].append(group[k])
+    return runs
+
+
+def _motion_lines(data, cells, groups, design=None, inferred=(), warnings=None):
     """(model prompt lines, the agent's rules section, per-action rule records). For the model: per action, which cells and
-    a few spatial and phase relations from the shared rules; numbers stay out. For the agent: class facts with sources."""
+    a few spatial and phase relations from the shared rules; numbers stay out. For the agent: class facts with sources.
+    An inferred group (no hand-written guide) whose original changes pose inside it gets per-cell pose lines instead of the
+    family's "one held pose" rules, and a warning appended to `warnings`."""
     motion = _rules()
     by_action = {}
     for c in cells:
@@ -539,7 +568,24 @@ def _motion_lines(data, cells, groups):
         if name and len(mine) < len(group):
             head += f"; only {'this frame' if len(mine) == 1 else 'these frames'} of a {len(group)}-frame action, matching the frames around them"
         lines.append(head + "):")
-        lines += [f"  - {p}" for p in rule["prompt"]]
+        # Only the families whose rules say "one pose, breathing" (idle, battle idle): a run or an attack changes pose anyway.
+        held = rule["family"] in HELD_FAMILIES
+        runs = pose_runs(design, data, group) if design and held and name in inferred and len(group) > 1 else [group]
+        if len(runs) > 1:
+            index = {c["slot"]: c["index"] for c in mine}
+            lines.append("  - The pose changes inside this action: copy each cell's sprite pose exactly, arms and hands included;"
+                         " do not hold one pose through all of these cells. Feet stay where each sprite's feet are.")
+            for run in runs:
+                cells_here = [index[s] for s in run if s in index]
+                if cells_here:
+                    lines.append(f"  - {_cells_en(cells_here)}: " + ("one held pose, as in those sprites, only breathing between them."
+                                                                    if len(cells_here) > 1 else "this pose, as in that sprite."))
+            if warnings is not None:
+                warnings.append(f"「{name}」的分段是推断的，原版在这一组里换了姿势：" + "；".join(
+                    f"第 {frames_text([s + 1 for s in run])} 帧" for run in runs) + " 各是一个姿势（原版轮廓变化超过试验阈值 "
+                    f"{round(POSE_SPLIT * 100)}%）。提示词已按格写姿势，没有要求整组保持同一姿势；先看原版总图，确实是两个动作就拆开 clips.json 再出表。")
+        else:
+            lines += [f"  - {p}" for p in rule["prompt"]]
         label = name or "未分段的帧"
         where = f"第 {frames_text(frames)} 帧" + (f"（整组第 {frames_text([s + 1 for s in group])} 帧）" if name and len(mine) < len(group) else "")
         text.append(f"- 「{label}」{where}：{rule['family_label']}，{'循环' if rule['loop'] else '单次'}。复核：{rule['review']}")
@@ -780,6 +826,86 @@ def _iou(a, b):
     return float(inter / max((a | b).sum(), 1))
 
 
+SCALE_GAP = 0.08   # TRIAL: the height scale and the sheet's own cell scale differing more than this needs a look (regression D-1:
+                   # dragon girl and Doro 10-12 % under the cell scale, four ordinary characters within 2.4 %)
+SCALE_WIN = 0.03   # TRIAL: the cell scale replaces the height scale when the body outlines fit better by at least this much
+DRAWN_GAP = 0.08   # TRIAL: a batch this much taller or shorter (against the original) than the frames already drawn
+
+
+def drawn_height_ratio(design, data, exclude=(), sample=40):
+    """Median visible height of the frames already drawn (other than `exclude`) against the original's, over at most `sample`
+    evenly spread frames, and how many were measured: (ratio, count), ratio None without any."""
+    have = [s for s in sorted(plans.drawn(design, data)) if s not in set(exclude)]
+    if len(have) > sample:
+        have = [have[int(k * len(have) / sample)] for k in range(sample)]
+    ratios = []
+    for s in have:
+        try:
+            nb = visible_box(plans.frame_image(design, data, s).getchannel("A"))
+            ob = visible_box(original(design, data, s).getchannel("A"))
+        except (OSError, UserError, ValueError):
+            continue
+        if nb and ob and ob[3] - ob[1] > 0:
+            ratios.append((nb[3] - nb[1]) / (ob[3] - ob[1]))
+    return (float(np.median(ratios)) if ratios else None), len(ratios)
+
+
+def _layout_scale(record, shape):
+    """The scale the plan drew the sheet at (world px per picture px): the board was `zoom` times the world window, so a
+    picture of the board's proportions at another size scales with it. None without a layout record or when the picture
+    does not have the board's proportions (the model changed the layout, so its cells say nothing about size)."""
+    if not record or not record.get("zoom") or not record.get("board"):
+        return None
+    width, height = record["board"]
+    h, w = shape[:2]
+    k = width / max(1, w)
+    if abs((height / max(1, h)) / k - 1) > 0.03:
+        return None
+    return k / float(record["zoom"])
+
+
+def _body_fit(rows, rgb, scale):
+    """Median silhouette overlap with the original over the batch at this scale, after placing each figure on the original's
+    feet: hats, horns, wings and big hair add to both outlines alike, so the scale whose body matches the original wins."""
+    fits = []
+    for r in rows:
+        x0, y0, x1, y1 = r["box"]
+        sprite, _ = _downscale(rgb[y0:y1, x0:x1], r["crop_alpha"], scale)
+        if visible_box(sprite.getchannel("A")) is None:
+            continue
+        o_alpha = np.asarray(r["original"].getchannel("A")) >= VISIBLE
+        ob = r["original_box"]
+        fits.append(_place(sprite, o_alpha, (_feet_x(o_alpha, ob), ob[3]))[2])
+    return float(np.median(fits)) if fits else 0.0
+
+
+def _scale_check(record, shape, rgb, rows, height_scale, factor):
+    """Regression D-1: scaling every figure to the original's height shrinks a character whose hat, horns, wings or hair make
+    it taller than the original (Doro with her snowman hat to 0.80 of the approved drawing, the dragon girl to 0.86).
+    The sheet's own layout gives a second scale; the one whose body fits the original's outline better is used. Returns
+    dict(scale, height_scale, cell_scale, chosen, fit, note) or None when the sheet has no usable layout."""
+    cell = _layout_scale(record, shape)
+    if cell is None:
+        return None
+    out = dict(scale=height_scale, height_scale=round(height_scale, 4), cell_scale=round(cell, 4), chosen="height",
+               gap=round(height_scale / cell - 1, 3), fit=None, note="")
+    if abs(height_scale / cell - 1) <= SCALE_GAP:
+        return out
+    fit_h, fit_c = _body_fit(rows, rgb, height_scale), _body_fit(rows, rgb, cell)
+    out["fit"] = dict(height=round(fit_h, 3), cell=round(fit_c, 3))
+    taller = round((cell / height_scale - 1) * 100)  # how much taller than the original the cell scale makes the figure
+    if fit_c >= fit_h + SCALE_WIN and factor == 1.0:
+        out.update(scale=cell, chosen="cell")
+        out["note"] = (f"按动作表格子的比例导入（缩放 {cell:.4f}），没有按身高缩放（{height_scale:.4f}）：按格子比例人物比原版"
+                       f"{'高' if taller > 0 else '矮'} {abs(taller)}%，身体和原版轮廓更吻合（重合 {round(fit_c * 100)}% 对 "
+                       f"{round(fit_h * 100)}%），多半是帽子、角、翅膀或发型让人物显得更高。看检查图确认大小对；要按身高缩放就加 --scale {height_scale:.4f}。")
+    else:
+        out["note"] = (f"按身高统一缩放为 {height_scale:.4f}，和动作表格子的比例（{cell:.4f}）差 {abs(round(out['gap'] * 100))}%。"
+                       f"轮廓对比更像按身高（重合 {round(fit_h * 100)}% 对 {round(fit_c * 100)}%）。如果角色确实戴帽子、有角、翅膀或高发型，"
+                       f"按身高缩放会把人物整体缩小；看检查图，确实小了就加 --scale {cell:.4f} 重新导入。")
+    return out
+
+
 def _place(sprite, origin_mask, feet, search=(14, 3)):
     """Offset of the sprite on the 500x500 canvas: feet on the original's ground line and feet centre, then a small search
     for the best silhouette overlap with the original pose. Returns (x, y, overlap)."""
@@ -970,6 +1096,13 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     ratios = sorted(r["ratio"] for r in rows)
     sheet_scale = float(scale) if scale else float(np.median(ratios)) * factor
     notes = []
+    scale_check = None
+    if not scale:
+        scale_check = _scale_check(record, alpha.shape, rgb, rows, sheet_scale, factor)
+        if scale_check:
+            sheet_scale = scale_check["scale"]
+            if scale_check.get("note"):
+                notes.append(scale_check["note"])
     # Which fists the agent gave, and which of them have a target on the original: a fist without a target cannot be placed,
     # and saying "give the fist" again would ask for what is already there.
     pairs, untargeted = {}, []
@@ -1055,6 +1188,9 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         if nb is None:
             raise UserError(f"第 {slot + 1} 帧放到画布外面去了，检查 --anchors 的偏移。")
         flags = []
+        if scale_check and scale_check["chosen"] == "height" and scale_check.get("fit"):
+            flags.append(f"整批按身高缩放，比动作表格子的比例{'小' if scale_check['gap'] < 0 else '大'} "
+                         f"{abs(round(scale_check['gap'] * 100))}%：带帽子、角、翅膀或高发型的角色会被整体缩小，看说明和检查图")
         # How much of the placed figure lies on the original's outline, whatever the alignment: a cell drawn for another
         # action, another class or another cell order hardly overlaps (女格斗家 sheet on 女鬼剑 frames 153 and 157: 7%).
         pose_iou = _iou(np.asarray(world.getchannel("A")) >= VISIBLE, o_alpha)
@@ -1084,6 +1220,17 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
                            grips=grips, grip_source=_grip_info(data, slot)["source"], no_grip=no_grip,
                            hands_anchored=sorted(k + 1 for k in anchored), grip_residual=residual or None,
                            specks_removed=specks, flags=flags))
+    # Against the frames already in the project (other batches, frames placed directly): the same character must keep one
+    # size (regression D-1/D-3: a pilot imported at 0.86 of the approved drawings beside them, with nothing said).
+    existing, measured = drawn_height_ratio(design, data, exclude=slots)
+    mine = float(np.median([f["height_vs_original"] for f in report])) if report else None
+    if existing and mine and abs(mine / existing - 1) > DRAWN_GAP:
+        diff = round((mine / existing - 1) * 100)
+        suggest = sheet_scale * existing / mine
+        notes.append(f"这一批人物是原版的 {mine:.2f} 倍高，工程里已有的 {measured} 帧画稿通常是 {existing:.2f} 倍：这批{'高' if diff > 0 else '矮'}了 "
+                     f"{abs(diff)}%。同一个角色要一样大：已有画稿是对的就加 --scale {suggest:.4f} 重新导入；这批才是对的，就把已有画稿也按这个大小重做。")
+        for f in report:
+            f["flags"].append(f"和工程里已有画稿的身高差 {abs(diff)}%（见说明）")
     poses = [f["pose_overlap"] for f in report]
     if poses and float(np.median(poses)) < BATCH_POSE_IOU:
         notes.append(f"整批的轮廓和原版重合偏低（中位 {round(float(np.median(poses)) * 100)}%，同一职业的动作表一般在 60% 以上，试验阈值 "
@@ -1094,7 +1241,8 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         for k in order_note["cells"]:
             report[k]["flags"].append("轮廓和原版姿势对不上，核对切图顺序")
     result = dict(project=row["id"], design=design, batch=batch, image=str(image), sheet=info, sheet_scale=round(sheet_scale, 4),
-                  height_factor=factor, frames=report, dry_run=dry_run, notes=notes,
+                  height_factor=factor, scale_check={k: v for k, v in scale_check.items() if k != "note"} if scale_check else None,
+                  frames=report, dry_run=dry_run, notes=notes,
                   suggested_order=order_note["order"] if order_note else None,
                   flagged=[f["frame"] for f in report if f["flags"]])
     seg = target / "segments.png"
