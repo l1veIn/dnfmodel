@@ -812,7 +812,7 @@ def _waiting(design, c):
     if stuck:
         out.append(dict(kind="repairs", blocking=False, actions=sorted({r["action"] for r in stuck}),
                         keys=[r["key"] for r in stuck],
-                        text="这些地方自动修了两次还不理想，已各留最好的一版，请玩家一起看一次：" +
+                        text="这些地方已试 2 次，交给玩家判断（不再自动修，各留了最好的一版，不挡导出）：" +
                         "；".join(f"{r['action']} 第 {r['frames_text']} 帧（{r['check']}）" for r in stuck),
                         player="这些地方修了两次还不太理想，各留了最好的一版，请你一起看一次：" +
                         "；".join(f"{r['action']} 第 {r['frames_text']} 帧" for r in stuck)))
@@ -1128,7 +1128,7 @@ def record_attempt(design, action, frames, check, score, candidate=None, note=""
             repairs[key] = r
             save(design, record)
             best = _repair_view(r)["best"]
-            raise UserError(f"{action} 第 {r['frames_text']} 帧（{r['check']}）已经自动重试 {len(r['attempts'])} 次，不再自动重试。"
+            raise UserError(f"{action} 第 {r['frames_text']} 帧（{r['check']}）已试 {len(r['attempts'])} 次，交给玩家判断，不再自动重试。"
                             f"保留了最好的一版（第 {best['n']} 次，评分 {best['score']}" + (f"，{best['candidate']}" if best.get('candidate') else "")
                             + "），和其他没解决的地方一起给玩家看一次。玩家要求再试时用 dnfmodel stage <工程> --more-tries "
                             f"\"{key}\" --note \"玩家原话\"。")
@@ -1333,7 +1333,7 @@ def cmd_stage(a):
         left = r["limit"] - r["attempts"]
         text = (f"已记录第 {r['attempts']} 次修复（{r['action']} 第 {r['frames_text']} 帧，{r['check']}），最好的是第 {r['best']['n']} 次。"
                 + ("已修好。" if r["status"] == "resolved" else f"还能自动再试 {left} 次。" if left > 0 else
-                   "自动重试次数用完了：留着最好的一版，和别的没解决的地方一起给玩家看一次。"))
+                   f"已试 {r['attempts']} 次，交给玩家判断：留着最好的一版，和别的没解决的地方一起给玩家看一次，不再自动修这一处，也不挡导出。"))
         return emit(r, a.json, text)
     if a.resolve:
         r = resolve(design, a.resolve, a.note or "")

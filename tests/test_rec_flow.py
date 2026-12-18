@@ -124,6 +124,22 @@ class PilotKept(flow.Sheet):
         self.assertNotIn("reapproval_needed", r)
 
 
+class RetryCap(base.Stage):
+    """One place is repaired automatically at most twice; then the stage hands it to the player in one plain phrase."""
+
+    def test_after_two_tries_the_stage_says_hand_it_to_the_player(self):
+        self.make()
+        self.draw(self.slots("休闲待机", "奔跑", "走路"))
+        self.stage("--attempt", "走路", "--frames", "12", "--check", "support", "--score", "0.6")
+        second = self.run_cli("stage", self.pid, "--attempt", "走路", "--frames", "12", "--check", "support", "--score", "0.5")
+        self.assertIn("已试 2 次，交给玩家判断", second.stdout)
+        third = self.run_cli("stage", self.pid, "--attempt", "走路", "--frames", "12", "--check", "support", "--score", "0.9", ok=False)
+        self.assertIn("已试 2 次，交给玩家判断", third.stderr)
+        waiting = [w for w in self.stage()["waiting"] if w["kind"] == "repairs"]
+        self.assertTrue(waiting and not waiting[0]["blocking"])
+        self.assertIn("已试 2 次，交给玩家判断", waiting[0]["text"])
+
+
 FINISHED = """
 from dnfmodel import export, common, stage
 def fake(design, *args, check=True):
@@ -171,7 +187,7 @@ class Finished(review2.Review):
 def load_tests(loader, tests, pattern):
     """Only the tests written here: the fixture class's own tests run in test_dnfmodel_stage."""
     suite = unittest.TestSuite()
-    for cls in (NoGrip, PilotKept, Finished):
+    for cls in (NoGrip, PilotKept, RetryCap, Finished):
         suite.addTests(cls(name) for name in sorted(vars(cls)) if name.startswith("test_"))
     return suite
 
