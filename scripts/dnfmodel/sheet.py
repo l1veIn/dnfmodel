@@ -1393,7 +1393,12 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
     word = "hidden" if hidden else "looked"
     states, skipped, from_report = {}, [], []
     for s in slots:
-        grips = _grips(data, s)[0]
+        grips, none = _grips(data, s)
+        if none:
+            # Recorded as holding nothing: there is no fist on a grip to check. What is looked at is the frame itself
+            # (a throw or a drop: the weapon in the air, the hand empty), recorded as one look at the whole frame.
+            states[s] = (word, note.strip())
+            continue
         if not grips:
             # No target in patch.json, but the grip report (the same data stage asks about) measured one: that is what
             # the agent looked at on the armed comparison.
@@ -1411,8 +1416,10 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
                 raise UserError(f"第 {s + 1} 帧只有 {len(grips)} 个握点。")
             states[s] = ([(word if j == k else None) for j in range(len(grips))], note.strip())
     if not states:
-        raise UserError(f"第 {'、'.join(str(s + 1) for s in skipped[:12])} 帧没有握点（patch.json 没有，握点检查报告里也没有），没有记录任何确认。"
-                        "先运行 dnfmodel patch <工程> grip-check 或 sheet targets --detect，再确认。")
+        listed = ",".join(str(s) for s in skipped[:12])
+        raise UserError(f"第 {'、'.join(str(s + 1) for s in skipped[:12])} 帧没有登记原版握点（patch.json 没有，握点检查报告里也没有），没有记录任何确认。"
+                        f"先看原版这几帧：手里没拿武器就 dnfmodel sheet targets {row['id']} --none {listed}（握持记为不适用，整组仍要 stage --agent-ok）；"
+                        f"拿着就 --set <文件序号>:x,y 登记世界坐标，有游戏客户端可用 --detect 估计，再确认。")
     plans.mark_grips(design, states, source=source, data=data)
     review = plans.grip_review(design)
     hidden_hands = {}
