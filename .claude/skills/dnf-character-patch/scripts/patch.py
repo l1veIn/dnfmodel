@@ -73,7 +73,7 @@ def real_order(cls, equipment, layers):
         if sorted(order) == sorted(layers):
             layers = order
     if not db_path.exists():
-        print("未导入图层库，采用本地预设或候选顺序，请核对原版动作总图。")
+        print("没有图层库：图层前后顺序用内置预设或估算，做小样时对照原版总图看一眼遮挡即可（动作分组另见 clips.json，不用自己切）。")
         return layers
     db = sqlite3.connect(db_path.as_uri() + "?mode=ro", uri=True)
     tables = {row[0] for row in db.execute("select name from sqlite_master where type='table'")}

@@ -241,13 +241,24 @@ class BriefAfterNew(Workspace):
         self.run_cli("brief", "start", "chiyan3", "--name", "测试角色")
         self.assertEqual(self.json_cli("brief", "show", "chiyan3")["answers"]["scope.after_pilot"]["raw"], "full")
 
-    def test_set_without_a_brief_points_to_a_command_that_works(self):
-        r = self.run_cli("brief", "set", "chiyan3", "scope.after_pilot=full", ok=False)
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("brief start chiyan3", r.stdout + r.stderr)
-        self.run_cli("brief", "start", "chiyan3")
-        self.run_cli("brief", "set", "chiyan3", "scope.after_pilot=full")
+    def test_set_note_defaults_right_after_new_just_work(self):
+        """Recording run M1: SKILL.md goes new → brief set/note/defaults; on a project `new` built, these attach the brief
+        themselves (no interview text the agent could read out to the player)."""
+        r = self.run_cli("brief", "set", "chiyan3", "scope.after_pilot=full", "--source", "user")
+        self.assertNotIn("参考图吗", r.stdout)
+        self.run_cli("brief", "note", "chiyan3", "小样先做，满意后再铺全套")
+        self.run_cli("brief", "defaults", "chiyan3")
+        shown = self.json_cli("brief", "show", "chiyan3")
+        self.assertEqual(shown["answers"]["scope.after_pilot"]["raw"], "full")
+        self.assertEqual(shown["answers"]["character.name"]["raw"], "测试角色", "taken from the project")
+        rows = [p for p in json.loads((self.work / "design" / "projects.json").read_text("utf-8"))["projects"] if p["id"] == "chiyan3"]
+        self.assertEqual(len(rows), 1)
+        self.assertNotEqual(rows[0].get("stage"), "interview")
 
+    def test_set_on_an_id_nobody_built_still_points_to_brief_start(self):
+        r = self.run_cli("brief", "set", "nobody9", "scope.after_pilot=full", ok=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("brief start nobody9", r.stdout + r.stderr)
 
 if __name__ == "__main__":
     unittest.main()

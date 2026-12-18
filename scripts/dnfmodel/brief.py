@@ -31,10 +31,16 @@ def brief_path(ident):
     return env.DESIGN / ident / "brief.json"
 
 
-def load(ident, create=False):
+def load(ident, create=False, attach=False):
     path = brief_path(ident)
     if path.exists():
         return read_json(path)
+    if attach and not create and (env.DESIGN / ident / "patch.json").exists():
+        # `new` already built this project (SKILL.md: new → brief set/note/defaults): attach its brief quietly, with the
+        # character and class it was built with, instead of sending the agent to an interview it should skip.
+        data = start(ident)
+        data.pop("attached", None)
+        return data
     if not create:
         raise UserError(f"工程 {ident} 还没有需求记录。先用 dnfmodel brief start {ident} 开始访谈。")
     return {"schema": 1, "id": ident, "created": now(), "answers": {}, "module_overrides": {}, "notes": []}
@@ -171,7 +177,7 @@ def set_answers(ident, pairs, source="user", keep_user=False):
     """Record answers. keep_user: an agent or default value never replaces something the player said themselves."""
     if source not in SOURCES:
         raise UserError(f"来源只能是 {'、'.join(SOURCES)}")
-    data = load(ident)
+    data = load(ident, attach=True)
     changed = {}
     for key, value in pairs.items():
         q = _question(key)
@@ -191,7 +197,7 @@ def set_answers(ident, pairs, source="user", keep_user=False):
 
 def apply_defaults(ident, stage=None, everything=False):
     """Use the recommended value for questions that have one. Required questions without a recommendation stay open."""
-    data = load(ident)
+    data = load(ident, attach=True)
     applied = {}
     if (not stage or stage == "who") and _gender_from_class(data):
         applied["character.gender"] = answer(data, "character.gender")
@@ -217,7 +223,7 @@ def apply_defaults(ident, stage=None, everything=False):
 
 def set_modules(ident, on=(), off=()):
     known = {m["id"] for m in module_catalog()}
-    data = load(ident)
+    data = load(ident, attach=True)
     for module in list(on) + list(off):
         if module not in known:
             raise UserError(f"未知模块 {module}。可选：{'、'.join(sorted(known))}")
@@ -231,7 +237,7 @@ def set_modules(ident, on=(), off=()):
 
 def add_note(ident, text, source="user"):
     """The player's own words about conditions and limits ("满意后再做全套", "别用收费服务"), kept verbatim."""
-    data = load(ident)
+    data = load(ident, attach=True)
     data.setdefault("notes", []).append({"text": text, "source": source, "t": now()})
     save(ident, data)
     return data["notes"]

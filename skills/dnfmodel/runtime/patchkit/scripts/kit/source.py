@@ -179,7 +179,8 @@ def draft_segments():
             draw.line((x, y, x, y + h), fill=(255, 220, 0), width=2)
     path = P.materials / "reference_composite/contact_all.png"
     board.save(path)
-    print(len(clips), "clips", clips)
+    # Picture breaks for the yellow lines on the contact sheet only; the action groups the tools use are in clips.json.
+    print(f"原版总图按画面断点标了 {len(clips)} 处分隔线（只用于总图；动作分组见 clips.json）")
     print("contact sheet", path)
 
 
