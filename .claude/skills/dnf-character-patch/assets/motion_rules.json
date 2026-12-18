@@ -1,0 +1,308 @@
+{
+  "version": 2,
+  "about": "One set of motion rules for the sheet prompt, the motion checks and the agent's visual review. families: what every class shares, by action kind; their prompt lines are spatial and phase relations in words, never numbers (numeric tracks stay with the checks and the agent). classes: what was measured on a class's own original (known) or is a working guess (inferred, always marked 待验证), each with its source. Class frame numbers are player numbers (from 1) of that class's own skeleton; they apply only when the project has the same frame count and, when the project's group is known, the same frames. tracks borrow the wording of feature_tracks.json (part, kind, phase offsets relative to the group's first frame) without any project's ROI. prompt_replace: the class or project prompt replaces the family's instead of adding to it. Thresholds marked trial are suggestions from few cases, never hard gates.",
+  "generic_guide": "references/professions/generic.md",
+  "families": {
+    "idle": {
+      "label": "待机",
+      "match": "(?:(?:普通|默认|城镇|站立|休闲|叉腰)?待机(?:站立|抬手)?|站立|站姿|叉腰站|idle|stand|stay|rest)",
+      "loop": true,
+      "checks": ["feet_planted", "head_rhythm", "torso_rhythm", "jumps", "seam", "absolute"],
+      "prompt": [
+        "Idle loop: both feet stay planted on exactly the same spots in every cell; do not lift, slide or level them.",
+        "Only a small breathing motion of chest and shoulders; the head follows by at most a pixel or two, it never bobs on its own.",
+        "Arms and hands keep the same pose in every cell except for that breathing."
+      ],
+      "review": "看呼吸和循环接缝：脸、肩和脚底要稳，原版本身的抬跟可以保留，脚不能滑也不能整体上下漂；飘带自然下垂，握点不漂。"
+    },
+    "battle_idle": {
+      "label": "战斗待机",
+      "match": "(?:战斗|备战|格斗)(?:待机|站姿|姿势)|battle ?idle|ready",
+      "loop": true,
+      "checks": ["feet_planted", "head_rhythm", "torso_rhythm", "jumps", "seam", "absolute"],
+      "prompt": [
+        "Battle-ready idle loop: the feet stay planted on the same spots; the upper body bounces in a small rhythmic loop (knees, hips and shoulders together), not frozen and not drifting.",
+        "Guard pose: both fists stay up in front where the dots are, moving with the bounce."
+      ],
+      "review": "脚要稳，上半身保留原版的起伏节奏：完全不动（锁死）和每帧乱晃一样要退回；两只拳头各自看。原版本身不起伏的职业以职业规则为准。"
+    },
+    "walk": {
+      "label": "走路",
+      "match": "(?:(?:普通|默认|城镇|战斗|向前|向后)?(?:走路|行走|步行)|walk|move)",
+      "loop": true,
+      "checks": ["support", "head_rhythm", "torso_rhythm", "jumps", "seam", "half_cycles", "absolute"],
+      "prompt": [
+        "Walk cycle of two steps: in each step the front foot reaches forward and plants while the back foot pushes off; one foot is always on the ground.",
+        "The free arm swings opposite to the leg on the same side; near and far limbs keep their order in every cell.",
+        "The head bobs only slightly, lowest when the legs are furthest apart."
+      ],
+      "review": "看前后两步和循环接缝：每一步都有一只脚着地，两半周期对称；空着的手臂与同侧腿反向摆，远侧手别丢；核对落脚、袖口和握点。"
+    },
+    "run": {
+      "label": "跑步",
+      "match": "(?:(?:普通|默认|城镇|战斗)?(?:跑步|奔跑|跑动|跑)|run|dash)",
+      "loop": true,
+      "checks": ["support", "head_rhythm", "torso_rhythm", "jumps", "seam", "half_cycles", "absolute"],
+      "prompt": [
+        "Run cycle of two strides: push-off, a short moment with both feet off the ground, then landing on the other foot.",
+        "The torso leans forward a little and keeps the lean; bent arms pump opposite to the legs, near and far arm both visible where the poses show them.",
+        "Hair and cloth trail behind the motion; they never decide where the head is."
+      ],
+      "review": "看蹬地、腾空和落脚：两个半周期都要完整，腾空帧两脚离地；躯干前倾一致，远手和近手各自连贯；脚和发尾摆幅大，不能当头部轨迹看。"
+    },
+    "jump": {
+      "label": "跳跃",
+      "match": "(?:(?:普通|常规|原地|基础)?(?:跳跃|起跳|跃起|跳起|小跳|落地)(?:起跳|落地|上升|下落|滞空)?|jump|jumpstart|jumpend|land)",
+      "loop": false,
+      "checks": ["jump_phases", "head_rhythm", "jumps", "absolute"],
+      "prompt": [
+        "Jump, played once: crouch and push off, rise with the legs tucking up, the top of the jump, fall with the legs reaching down, and a landing with bent knees.",
+        "In the air the feet are NOT on a fixed line: each cell's feet are where that pose puts them; only the take-off and landing cells touch the ground.",
+        "No walking arm swing: the arms follow the jump (raised or tucked as each pose shows)."
+      ],
+      "review": "分开看起跳、上升、下落和着地：空中不锁脚底，起跳和落地要踩在地面线上；不要套走路的摆臂；脸和体型一致。"
+    },
+    "air": {
+      "label": "空中动作",
+      "match": "空中|腾空|滞空|空翻|跳跃.+|跃起.+|aerial",
+      "loop": false,
+      "checks": ["jump_phases", "jumps", "absolute"],
+      "prompt": [
+        "Airborne move, played once: the body is in the air, so the feet are NOT on a ground line; keep each cell's height, leg fold and reach exactly as the pose shows.",
+        "No walking arm swing: the arms do what the strike shows; the fist or hand on its dot, limbs complete, no motion streaks."
+      ],
+      "review": "空中动作：不锁脚底，不套走路摆臂；查完整性、朝向、握持和相邻帧有没有闪跳，落地帧才对地面线。"
+    },
+    "hit": {
+      "label": "受击",
+      "match": "受击|被击|硬直|hit|hurt|damage",
+      "loop": false,
+      "checks": ["jumps", "absolute"],
+      "prompt": ["Hit reaction: the body is pushed back from the front, head and shoulders recoil first; feet stay where the poses put them."],
+      "review": "看后仰方向和起收姿势，脚的位置跟原版一致，不要整人平移。"
+    },
+    "down": {
+      "label": "倒地",
+      "match": "倒地|倒下|摔倒|击倒|躺|起身|down|fall|knock",
+      "loop": false,
+      "checks": ["absolute"],
+      "prompt": ["Knock-down: falling and lying poses lie on the same ground line as the original; lying cells are long and low, never drawn standing."],
+      "review": "躺姿和站姿分行排；躺着的身体贴着原版地面线；起身帧单独看手脚支撑。"
+    },
+    "attack": {
+      "label": "攻击",
+      "match": "攻击|拳|踢|斩|刺|劈|撩|击|投|摔|冲|连段|attack|slash|punch|kick|throw",
+      "loop": false,
+      "checks": ["jumps", "absolute"],
+      "prompt": [
+        "Attack, played once: a clear wind-up, the strike, and the recovery; the pose of each cell exactly as shown, limbs complete.",
+        "Each fist or hand on its dot; nothing cut off by the cell, no motion streaks, no effects."
+      ],
+      "review": "原速看完整性和握点：起手、定格和收招要清楚，快速过渡帧只查完整、朝向、握持和闪跳。"
+    },
+    "cast": {
+      "label": "施法",
+      "match": "施法|buff|召唤|蓄力|念|cast|charge|summon",
+      "loop": false,
+      "checks": ["jumps", "absolute"],
+      "prompt": ["Casting pose held for a moment: the hands and head as shown, cloth and hair settle; no glow, no effects drawn."],
+      "review": "停留时间长，按定格查：手、脸、衣饰细节和握点；不要用像素微动代替真正的重画。"
+    },
+    "standard": {
+      "label": "其他",
+      "match": "",
+      "loop": false,
+      "checks": ["jumps", "absolute"],
+      "prompt": ["Each cell exactly as the pose shows: a clean start and end pose, the whole figure readable, hands on the dots."],
+      "review": "先看整段衔接，再查起收姿势、人物轮廓和手部对位。"
+    }
+  },
+  "thresholds": {
+    "trial": true,
+    "note": "Trial suggestions from the 赤燕 (female fighter) acceptance and earlier projects; tune per class with evidence, never treat as a gate.",
+    "foot_drift_px": 1,
+    "foot_slide_px": 3,
+    "jump_px": 3,
+    "stiff_ratio": 0.34,
+    "wild_ratio": 2.0,
+    "wild_extra_px": 2,
+    "group_offset_px": 8,
+    "airborne_px": 4
+  },
+  "sources": {
+    "layers": "本机客户端分层测量（脸层、上衣层、鞋层，2026-12-18 只读）",
+    "composite": "本机原版参考图的可见外框（2026-12-18）",
+    "evidence_ft": "赤燕验收证据 fighter-motion-evidence.json"
+  },
+  "classes": {
+    "fighter": {
+      "label": "女格斗家",
+      "guide": "references/professions/fighter.md",
+      "frames": 136,
+      "notes": [
+        {"kind": "known", "text": "拳套、臂铠、爪、指虎、东方棍由游戏画在拳头处：武器保持原版坐标，不移动武器去迁就画稿；有两个握点的帧两只手分别核对。", "source": "docs/gemini_fighter_v02.md、docs/gemini_fighter_v03.md（五类武器逐帧静态检查）"},
+        {"kind": "known", "text": "马尾、发梢和外套下摆摆幅大，不能当头或脚的位置；头部轨迹看脸层。", "source": "evidence_ft（奔跑：脚和发尾幅度大，不能替代头部轨迹）"}
+      ],
+      "actions": {
+        "休闲待机": {"family": "idle", "frames": [1, 4],
+          "known": [
+            {"text": "两只鞋底一直不等高：画面左侧 y385、右侧 y380（站姿透视），全程不动；不要把两脚拉平。", "source": "layers + evidence_ft"},
+            {"text": "脸层 x 不动，y 在第 3–4 帧下沉 1px；上衣层同相。", "source": "layers"},
+            {"text": "历史工程：整双靴子固定、上身微动的休闲待机被玩家确认通过。", "source": "docs/gemini_fighter_v01.md、docs/gemini_fighter_v02.md"}
+          ],
+          "tracks": {"face": {"kind": "phase", "dx": [0, 0, 0, 0], "dy": [0, 0, 1, 1]}, "shoes": {"kind": "fixed"}},
+          "prompt": ["The two feet stand at different heights (one slightly behind the other): keep exactly the heights shown."]},
+        "战斗待机": {"family": "battle_idle", "frames": [5, 9],
+          "known": [
+            {"text": "两只鞋底 y 都是 384，全程固定。", "source": "layers + evidence_ft"},
+            {"text": "脸层相对首帧 x [0,1,2,1,0]、y [0,0,1,2,1]：脚稳，上半身保留这个起伏。", "source": "layers + evidence_ft"},
+            {"text": "历史工程：只给头发衣料加像素微动的版本被玩家退回，要真正重画几幅姿势。", "source": "docs/gemini_fighter_v02.md、docs/gemini_fighter_v03.md"}
+          ],
+          "tracks": {"face": {"kind": "phase", "dx": [0, 1, 2, 1, 0], "dy": [0, 0, 1, 2, 1]}, "shoes": {"kind": "fixed"}}},
+        "走路": {"family": "walk", "frames": [10, 17],
+          "known": [{"text": "脸层 x 不动，y 相对首帧 [0,-1,-2,-1] 重复两次。", "source": "layers + evidence_ft"}],
+          "tracks": {"face": {"kind": "phase", "dx": [0, 0, 0, 0, 0, 0, 0, 0], "dy": [0, -1, -2, -1, 0, -1, -2, -1]}}},
+        "奔跑": {"family": "run", "frames": [18, 25],
+          "known": [
+            {"text": "脸层相对首帧 x [0,1,2,1]、y [0,-1,-3,-2]，各重复两次。", "source": "layers + evidence_ft"},
+            {"text": "脚和发尾摆幅大，不能代替头部轨迹。返修单帧（如第 19 帧）要连同前后姿势，在东方棍、拳套和空手下回放。", "source": "evidence_ft"}
+          ],
+          "tracks": {"face": {"kind": "phase", "dx": [0, 1, 2, 1, 0, 1, 2, 1], "dy": [0, -1, -3, -2, 0, -1, -3, -2]}}},
+        "受击": {"family": "hit", "frames": [26, 27]},
+        "倒地": {"family": "down", "frames": [28, 32],
+          "known": [{"text": "第 28–29 帧倒下途中（外框高约 62–69、宽约 103–113），第 30–32 帧躺在地上（高约 40、宽约 118）：和站姿分行排。", "source": "composite"}]},
+        "跳跃": {"family": "jump", "frames": [43, 49],
+          "known": [
+            {"text": "跳跃一组 7 帧（第 43–49 帧，分段里拆成 43–48 和 49 两段，是同一个动作）：第 49 帧不能拿去和倒地、受击拼表。", "source": "assets/character_motions.json ft 预设 + 赤燕验收（第 49 帧被拼进倒地表）"},
+            {"text": "第 43、48 帧是同一个下蹲（脸层 y298，两脚 y384/385 分开踩地）；第 45–47 帧团身，脚底比地面线高 3–12px；第 49 帧两脚踩地、脸层 y291，是落地后站起。", "source": "layers"}
+          ],
+          "inferred": [{"text": "原版图里空中帧只比地面线高几像素，起跳高度可能由游戏把整个角色抬起（待验证：没有读 ANI 的位移）。", "source": "layers（第 45–47 帧脚底只高 3–12px）"}],
+          "prompt": ["Cells that show the same crouch are drawn the same; the tucked cells keep the legs folded up; the recovery pose stands taller than the crouch with both feet down."]},
+        "空中攻击": {"family": "air", "frames": [50, 52],
+          "known": [{"text": "第 50 帧单脚、脚底比地面线高约 9px；第 51–52 帧是同一个横向伸腿姿势（外框宽约 142、高约 80）。", "source": "layers + composite"}]}
+      }
+    },
+    "swordman_at": {
+      "label": "女鬼剑士",
+      "guide": "references/professions/swordman_at.md",
+      "frames": 246,
+      "notes": [
+        {"kind": "known", "text": "太刀类武器每帧一个握点（手臂末端）；第 24–29、144、233–236 帧这 11 个姿势没有握点，不要在袖口或腿上找握点。", "source": "assets/fslayer_246.json review_frames（工具序号 23–28、143、232–235 标 no_grip）"},
+        {"kind": "known", "text": "有完整的历史分段名称（246 帧）：待机 1–4、待机抬手 5–9、叉腰待机 10–13、走路 14–23、跑步 152–159。", "source": "assets/fslayer_246.json clips（工具序号 = 玩家帧号 − 1）"},
+        {"kind": "known", "text": "三组站立待机（待机、叉腰待机、背刀站 233–236）里两层脸和裤腿、鞋逐 RGBA 不变，呼吸由肩胸衣饰和手臂一起上提再回落表现，不是整个人上下移，也不是只把胸部鼓起来。", "source": "output/action_redraw_2026-11-10/dragon_reference/README.md（原版分层分析）"}
+      ],
+      "actions": {
+        "待机": {"family": "idle", "frames": [1, 4],
+          "known": [
+            {"text": "脸层（244.5, 283.5）和两只鞋底（y385/380）四帧不动。", "source": "layers"},
+            {"text": "胸前衣饰整块上提 0/1/2/1px，肩约 1px；垂手先上提 1px，后两帧再向画面左偏 1px；腹部衣褶衔接活动的上胸和稳定的下摆。", "source": "output/action_redraw_2026-11-10/dragon_reference/README.md、feature_tracks.json"},
+            {"text": "历史工程：只把胸口局部膨胀的版本被玩家退回，改为肩胸衣饰和手臂一起重画后通过。", "source": "docs/action_redraw_2026-11-10.md、docs/gpt_dragon_slayer_v06.md"}
+          ],
+          "tracks": {"face": {"kind": "fixed"}, "front_chest": {"kind": "phase", "dx": [0, 0, 0, 0], "dy": [0, -1, -2, -1]},
+                     "shoulder": {"kind": "phase", "dx": [0, 0, 0, 0], "dy": [0, -1, -1, 0]},
+                     "hanging_hand": {"kind": "phase", "dx": [0, 0, -1, -1], "dy": [0, -1, -1, 0]}, "legs_and_shoes": {"kind": "fixed"}},
+          "prompt": ["Breathing idle: the face, legs and shoes are identical in every cell; chest ornament, shoulders and the hanging hand lift together and settle back, never the chest alone swelling."]},
+        "待机抬手": {"family": "idle", "frames": [5, 9],
+          "known": [
+            {"text": "脸层、上衣层和两只鞋底五帧都不动；头的外框不变，低头只体现在眼线和下颌细节上，不是整颗头旋转。", "source": "layers + dragon_reference/README.md"},
+            {"text": "前手从腰侧抬到胸前，五指从张开、半收到握拳；画面左腰侧持柄的手保持原位。", "source": "output/action_redraw_2026-11-10/dragon_reference/README.md"}
+          ],
+          "prompt": ["The head outline stays where it is (no tilting of the whole head); only the face looks slightly down.",
+                     "The front hand rises from the waist to the chest, the open palm closing into a fist; the other hand stays at the hilt."]},
+        "叉腰待机": {"family": "idle", "frames": [10, 13],
+          "known": [
+            {"text": "脸层（238.5, 285.5）、双腿和鞋（鞋底 y386/385）固定。", "source": "layers"},
+            {"text": "肩胸约 0/1/2/1px 上提，垂手同相；叉腰那只弯臂的肘腕随肩改变角度，不能冻结。", "source": "dragon_reference/README.md、feature_tracks.json"},
+            {"text": "工具的站姿参考帧就是这一组（fslayer_246.json standing_frames 9–12）。", "source": "assets/fslayer_246.json"}
+          ],
+          "tracks": {"face": {"kind": "fixed"}, "shoulder": {"kind": "phase", "dx": [0, 0, 0, 0], "dy": [0, -1, -2, -1]},
+                     "hanging_hand": {"kind": "phase", "dx": [0, 0, 0, 0], "dy": [0, -1, -2, -1]},
+                     "bent_arm_hand": {"kind": "phase", "dx": [0, 0, -1, 0], "dy": [0, -1, -3, -3]}, "belt": {"kind": "fixed"},
+                     "legs_and_shoes": {"kind": "fixed"}},
+          "prompt": ["Hand on hip: the face, both legs and shoes are identical in every cell; only shoulders and chest lift a little and settle, the bent arm follows."]},
+        "走路": {"family": "walk", "frames": [14, 23],
+          "known": [{"text": "走路一组 10 帧；脸层 y 只在 1px 内起伏，x 在 244–249 之间随步子前后。", "source": "layers"}]},
+        "跑步": {"family": "run", "frames": [152, 159],
+          "known": [{"text": "脸层 y 几乎不动（1px 内），x 在 267.5–271.5 之间；第 153、157 帧两脚都离地（鞋底约 y363–364，其余帧 y376–382）。", "source": "layers"}]},
+        "击倒": {"family": "down", "frames": [141, 146],
+          "known": [{"text": "第 141 帧还站着，第 142 帧倒下途中，第 143–144 帧躺地（脸层 y382–385），第 145 帧蹲起，第 146 帧站回：同一组里有站有躺，排表时分行。", "source": "layers"}]},
+        "战斗站姿": {"family": "battle_idle", "frames": [147, 151],
+          "known": [{"text": "第 147–150 帧上衣层中心和两只鞋底（y385/383）都不动，读不到脸层；第 151 帧是收势（分段名“战斗站姿收”），姿势不同。", "source": "layers + assets/fslayer_246.json clips"}],
+          "inferred": [{"text": "第 147–150 帧读不到脸层，可能是侧身或背身姿势（待验证：看原版总图）。", "source": "layers（脸层为空）"}],
+          "prompt_replace": true,
+          "prompt": ["Battle stance: in the held cells the body and both feet stay identical; only what the poses show moving (hair, cloth, the weapon arm) moves. The closing cell eases out of the stance as its pose shows."]},
+        "跃起": {"family": "jump", "frames": [38, 45],
+          "known": [{"text": "原版图里第 39、43–45 帧脚底比地面线高 30–35px（鞋底 y350–355，地面约 y385）。", "source": "layers"}],
+          "inferred": [{"text": "分段名“跃起”是历史工程起的，是普通跳跃还是技能动作待验证。", "source": "assets/fslayer_246.json clips"}]}
+      }
+    },
+    "gunner_at": {
+      "label": "女神枪手",
+      "guide": "references/professions/gunner_at.md",
+      "frames": 143,
+      "notes": [
+        {"kind": "known", "text": "裙摆（pants 层）可以比靴底低：滑铲原版前靴最低 y327，裙摆最低 y335。脚底锚点用靴子，不用裙摆。", "source": "layers（工具序号 82–83）+ docs/claude_slide_repair_2026-11-10.md"},
+        {"kind": "inferred", "text": "双枪姿势可能有两个握点（待验证：逐帧看原版武器层）。", "source": "kit 握点检测按可见皮肤找手，没有逐帧核对过女枪手"}
+      ],
+      "actions": {
+        "待机": {"family": "idle", "frames": [1, 4],
+          "known": [
+            {"text": "脸层和上衣层一起 y [0,-1,0,1] 起伏，鞋底 y336 不动。", "source": "layers"},
+            {"text": "历史工程：玩家确认待机第 1–4 帧脚踝和鞋子要固定，其他位置保留自然微动。", "source": "docs/handoff_2026-11-09.md"}
+          ],
+          "tracks": {"face": {"kind": "phase", "dx": [0, 0, 0, 0], "dy": [0, -1, 0, 1]}, "shoes": {"kind": "fixed"}}},
+        "走路": {"family": "walk", "frames": [69, 76],
+          "known": [{"text": "脸层 x 不动，y 相对首帧 [0,0,1,1] 重复两次。", "source": "layers"}]},
+        "跑步": {"family": "run", "frames": [77, 82],
+          "known": [{"text": "跑步一组 6 帧，两个半周期（77–79、80–82）的脸层轨迹相同：相对首帧 x [0,-1,-2]、y [0,2,7]。", "source": "layers"}]},
+        "滑铲": {"family": "standard", "frames": [83, 84],
+          "known": [
+            {"text": "两帧的皮肤、脸、鞋和帽饰位置完全相同，只有头发、衣服和裙摆变化：身体不要动。", "source": "layers + docs/claude_slide_repair_2026-11-10.md"},
+            {"text": "裙摆最低 y335，低于前靴最低 y327。", "source": "layers"},
+            {"text": "历史工程：两帧完全静止被玩家退回；向右滑时头发向左飘，两帧飘动不同。比原版大一圈也被退回。", "source": "docs/claude_gunner_v02.md、docs/claude_slide_repair_2026-11-10.md"}
+          ],
+          "tracks": {"skin": {"kind": "fixed"}, "face": {"kind": "fixed"}, "shoes": {"kind": "fixed"}, "cap": {"kind": "fixed"},
+                     "hair": {"kind": "free"}, "coat": {"kind": "free"}, "skirt": {"kind": "free"}},
+          "prompt": ["Both slide cells share the exact same body, face and boots; only hair, coat and skirt move, trailing against the slide.",
+                     "The skirt hem may hang below the boot soles: draw it as the pose shows."]},
+        "倒地蹲起": {"family": "down", "frames": [92, 94]},
+        "跳跃": {"family": "jump", "frames": [95, 99],
+          "known": [{"text": "第 95–96 帧脚底比站立地面线高约 21px，第 97–98 帧一只脚收起、另一只脚底高约 8px；第 99 帧两脚着地下蹲，脸层、上衣层、鞋层位置和倒地蹲起第 93 帧相同。", "source": "layers"}]}
+      }
+    },
+    "mage": {
+      "label": "女魔法师",
+      "guide": "references/professions/mage.md",
+      "frames": 174,
+      "notes": [
+        {"kind": "known", "text": "帧序和别的职业不同：走路在最前面（第 1–10 帧），待机站立第 11–14 帧，战斗待机第 15–18 帧，战斗跑第 19–22 帧。", "source": "assets/character_motions.json mg 预设（工具序号 = 玩家帧号 − 1）"}
+      ],
+      "actions": {
+        "默认走路": {"family": "walk", "frames": [1, 10],
+          "known": [{"text": "走路一组 10 帧；脸层 y 在约 3px 范围内起伏，x 在 249.5–254 之间。", "source": "layers"}]},
+        "待机站立": {"family": "idle", "frames": [11, 14],
+          "known": [
+            {"text": "俏皮摇摆：前掌和脚尖稳定，脚跟交替抬起回落（约 1px 的局部变化）；抬跟时屈膝、脸和肩略沉，不是整个身体一起上抬；双臂自然垂在两侧。", "source": "docs/action_redraw_2026-11-10.md、docs/fatfish_whale_maid_v04.md（原版分层分析）"},
+            {"text": "脸层相对首帧 x [0,-1,0,1]、y [0,1,0,0]；鞋层底边 y386 四帧不变（1px 的抬跟在鞋层底边上量不出来）。", "source": "layers"},
+            {"text": "历史工程：脚跟和上身同向一起上抬的版本被玩家退回。", "source": "docs/fatfish_whale_maid_v04.md"}
+          ],
+          "tracks": {"face": {"kind": "phase", "dx": [0, -1, 0, 1], "dy": [0, 1, 0, 0]}, "toes": {"kind": "fixed"}, "heels": {"kind": "phase"}},
+          "prompt_replace": true,
+          "prompt": ["Playful sway: the balls of the feet and the toes stay put while the heels lift in turn; when a heel lifts the knee bends and the face and shoulders dip slightly, they never rise with it.",
+                     "The arms hang relaxed at the sides; hair and skirt sway a little behind the body."]},
+        "战斗待机": {"family": "battle_idle", "frames": [15, 18],
+          "known": [{"text": "四帧的脸、上衣主体、裙（pants 层）和鞋外框完全不变，只有小块衣料（coat b/c 层）和后发有 1–2px 变化：原版不起伏。", "source": "layers（逐层外框）"}],
+          "prompt_replace": true,
+          "prompt": ["Battle stance held still: face, body, skirt and shoes are identical in every cell; only small cloth pieces and the back hair sway slightly."]},
+        "战斗跑": {"family": "run", "frames": [19, 22],
+          "known": [{"text": "跑步一组只有 4 帧：脸层 x 不动、y [0,-1,0,1]，测到的鞋底随身体一起 1px 起伏。", "source": "layers"}],
+          "inferred": [{"text": "这 4 帧可能没有两脚同时离地的腾空帧（待验证：鞋层只分出一个脚底）。", "source": "layers"}],
+          "prompt_replace": true,
+          "prompt": ["Run cycle of four poses: keep each foot exactly where its pose puts it, the body bobbing only slightly; arms and legs keep their near and far order.",
+                     "Hair and cloth trail behind the motion; they never decide where the head is."]},
+        "跳跃": {"family": "jump", "frames": [77, 84],
+          "known": [{"text": "第 77–78 帧下蹲踩地（鞋底 y387），第 79–83 帧离地 21–25px（第 79–80、81–83 帧各是同一个姿势），第 84 帧落回地面。", "source": "layers"}]}
+      }
+    }
+  }
+}

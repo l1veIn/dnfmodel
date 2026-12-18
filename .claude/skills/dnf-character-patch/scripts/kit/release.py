@@ -10,6 +10,8 @@ import base64
 import hashlib
 from html import escape
 import json
+import os
+import re
 import shutil
 import struct
 import subprocess
@@ -127,7 +129,7 @@ def build():
     assert len({name for name, _ in entries}) == len(entries)
     entries.sort(key=lambda item: item[0])
     target = P.out / P.npk
-    target.write_bytes(write_shared_npk(entries))
+    _write_atomic(target, write_shared_npk(entries))
 
     raw = target.read_bytes()
     written = read_npk(target)
@@ -224,6 +226,16 @@ def preview():
     frames[0].save(folder / "hero_compare.gif", save_all=True, append_images=frames[1:], duration=delays, loop=0, disposal=2)
 
 
+def _write_atomic(target, data):
+    """The package is written next to its place and moved in with os.replace: a build killed while writing leaves the old
+    package (or none), never a cut one. The old validation.json is removed first, so a package without its own record of
+    this build is never taken for checked (dnfmodel export compares the two sha256)."""
+    (target.parent / "validation.json").unlink(missing_ok=True)
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_bytes(data)
+    os.replace(tmp, target)
+
+
 def build_over(base):
     """A finished patch carries more than the figure: cut-ins, skill effects, awakening bodies, shared buff art. When a new version
     only redraws the figure, take the last full package as the base and swap only its main-rig skin entries for the new body:
@@ -241,7 +253,7 @@ def build_over(base):
             entries.append((row["path"], raw[row["offset"]:row["offset"] + row["length"]]))
     assert swapped, "the base package has no main-rig skin entries"
     target = P.out / P.npk
-    target.write_bytes(write_shared_npk(entries))
+    _write_atomic(target, write_shared_npk(entries))
     written, out = read_npk(target), target.read_bytes()
     assert [r["path"] for r in written] == [r["path"] for r in rows]
     for row, (_, payload) in zip(written, entries, strict=True):
@@ -267,7 +279,8 @@ def build_over(base):
 def release():
     package = P.out / P.npk
     notes = P.out / "安装说明.txt"
-    notes.write_text(f"""{P.title} v{P.version:02d}
+    heading = P.title if re.search(rf"\bv0*{P.version}\b", P.title, re.I) else f"{P.title} v{P.version:02d}"
+    notes.write_text(f"""{heading}
 
 把 {P.npk} 放进游戏 ImagePacks2 目录（需先退出游戏）。卸载：退出游戏，移走这一个文件。
 

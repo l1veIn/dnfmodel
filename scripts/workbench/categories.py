@@ -8,8 +8,10 @@ from __future__ import annotations
 import re
 import sqlite3
 from pathlib import Path
+import sys
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 KB = ROOT / "kb" / "kb.sqlite"
 
 # (key, label, review player). Order is the order of columns and tabs everywhere.

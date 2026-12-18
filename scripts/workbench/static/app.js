@@ -3,10 +3,16 @@
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const STATUS = {"": "未审", pass: "通过", open: "待修", fixed: "待复核", recheck: "需复核"};
-const ISSUE = {open: "待修", fixed: "已修，待你复核", verified: "已复核", withdrawn: "已撤回"};
-const OPS = {open: "提出", fixed: "已修", reopen: "退回", verify: "复核通过", withdraw: "撤回", note: "备注"};
+const ISSUE = {open: "待修", fixed: "已修，待你复核", need_info: "Agent 看过没改，请你说明", verified: "已复核", withdrawn: "已撤回"};
+const OPS = {open: "提出", fixed: "已修", reopen: "退回", verify: "复核通过", withdraw: "撤回", note: "备注", need_info: "看过没改，请你说明"};
 const S = {projects: [], pid: null, data: null, asset: null, unit: null, k: 0, playing: true, timer: null, images: new Map(), zoom: 1,
-           gripFocus: false, motionScope: "all", draft: {frames: [], marks: []}};
+           gripFocus: false, motionScope: "all", draft: {frames: [], marks: []}, mode: "simple", wantStage: null};
+// Players start in the plain view (simple.js); whoever switches to the professional view keeps it on this browser.
+const MODE_KEY = "dnfmodel.reviewMode";
+const VIEW_NAMES = {side: "并排", overlay: "叠加", new: "只看新版"};
+function storedMode() { try { return localStorage.getItem(MODE_KEY); } catch { return null; } }
+function rememberMode(mode) { try { localStorage.setItem(MODE_KEY, mode); } catch { /* private mode: not remembered */ } }
+function wantedMode(hash) { return (hash.get("mode") || storedMode()) === "pro" ? "pro" : "simple"; }
 
 async function api(path, options) {
   const r = await fetch(path, options);
@@ -33,10 +39,19 @@ async function loadProjects() {
   const hash = new URLSearchParams(location.hash.slice(1));
   const wanted = hash.get("p") || (S.projects.find(p => p.events) || S.projects[0]).id;
   $("project").value = wanted;
+  // A link that names a frame or an issue (an issue's reproduction link) opens the professional view on that scene.
+  const scene = hash.has("f") || hash.has("issue");
+  S.mode = scene ? "pro" : wantedMode(hash);
+  S.wantStage = hash.get("stage");
   await openProject(wanted, hash.get("a"), hash.get("u"), true);
+  if (scene && S.mode === "pro" && unit()) applyScene(hash);
 }
 
 async function openProject(pid, assetId, unitId, refresh = false) {
+  window.SimpleView?.close();
+  document.body.classList.remove("simple-mode");
+  $("simple").hidden = true;
+  $("sceneNote").hidden = true;
   if (S.pid !== pid) { S.gripFocus = false; S.motionScope = "all"; S.frontInitialized = false; $("frontTrial").checked = false; }
   S.pid = pid;
   $("editFrame").hidden = true;
@@ -54,10 +69,12 @@ async function openProject(pid, assetId, unitId, refresh = false) {
     $("unitSub").textContent = error.message;
     return;
   }
+  // An optional part that could not be read comes as an empty asset with a plain-Chinese "error"; the rest stays reviewable.
+  S.problems = S.data.assets.filter(a => a.error).map(a => a.error);
   S.data.assets = S.data.assets.filter(a => a.units.length);
   if (!S.data.assets.length) {
     $("unitTitle").textContent = "这个项目还没有可审核的内容";
-    $("unitSub").textContent = "先让 Codex 做完一组动作，再刷新。可以只看待机和跑步。";
+    $("unitSub").textContent = S.problems.length ? S.problems.join(" ") : "先让 Codex 做完一组动作，再刷新。可以只看待机和跑步。";
     $("assets").replaceChildren(); $("list").replaceChildren();
     return;
   }
@@ -65,12 +82,133 @@ async function openProject(pid, assetId, unitId, refresh = false) {
   renderTabs(); summary();
   const target = asset().units.find(u => u.id === unitId) || firstTodo() || asset().units[0];
   selectUnit(target.id);
+  if (S.mode === "simple") await enterSimple(S.wantStage);
+  else enterPro();
+}
+
+// ---------------------------------------------------------------- plain view and professional view
+
+const hasCharacter = () => !!S.data?.assets.some(a => a.kind === "character" && a.units.length);
+
+async function enterSimple(stage) {
+  if (!window.SimpleView || !hasCharacter()) {
+    enterPro(hasCharacter() ? "简洁视图没加载上，先用专业视图。" : "");
+    return;
+  }
+  setPlaying(false);
+  document.body.classList.add("simple-mode");
+  $("simple").hidden = false;
+  $("modeSwitch").hidden = false;
+  $("modeSwitch").textContent = "专业视图（全部动作）";
+  try {
+    await window.SimpleView.open({pid: S.pid, data: S.data, stage, onPro: () => switchMode("pro")});
+    history.replaceState(null, "", `#${new URLSearchParams({p: S.pid, mode: "simple"})}`);
+  } catch (error) {
+    // An older workbench process that has no plain-view API yet: the professional view still works.
+    enterPro(`简洁视图暂时打不开（${error.message}）。先用专业视图；重启工作台后再试。`);
+  }
+}
+
+function enterPro(message) {
+  window.SimpleView?.close();
+  document.body.classList.remove("simple-mode");
+  $("simple").hidden = true;
+  $("modeSwitch").hidden = !hasCharacter();
+  $("modeSwitch").textContent = "简洁视图";
+  if (message) { $("sceneNote").hidden = false; $("sceneNote").textContent = message; $("sceneNote").classList.add("changed"); }
+  if (unit()) {
+    history.replaceState(null, "", `#${new URLSearchParams({p: S.pid, a: S.asset, u: S.unit})}`);
+    layout(); strip(); draw(); info(); setPlaying(true);
+  }
+}
+
+function switchMode(mode) {
+  S.mode = mode;
+  rememberMode(mode);
+  if (mode === "simple") enterSimple(null);
+  else enterPro();
+}
+
+// ---------------------------------------------------------------- the scene of an issue
+
+// What the player sees right now, stored with a new issue so the next session can show the same picture.
+function sceneContext() {
+  const a = asset(), u = unit(), choice = (a.weapon_options || []).find(o => o.id === $("weaponSelect").value);
+  const armed = a.kind === "character" && !!a.weapon && $("weapon").checked;
+  const layers = a.kind === "character" && a.weapon ? {weapon: $("weapon").checked} : {};
+  if (!$("frontField").hidden) layers.front = $("frontTrial").checked;
+  return {mode: "pro", frame: u.frames[S.k], k: S.k,
+          weapon: armed ? (choice ? choice.id : "default") : "", weapon_label: armed ? (choice?.label || a.weapon) : "",
+          weapon_layers: armed && choice?.layers ? choice.layers : [], layers, view: $("view").value, zoom: Math.round(S.zoom * 1000) / 1000,
+          fps: Number($("fps").value), speed_text: $("fpsText").textContent.slice(0, 60), backdrop: $("backdrop").value,
+          grip_focus: S.gripFocus && !$("gripFocus").hidden, playing: S.playing, preview_signature: a.preview_signature || "",
+          hash: location.hash.slice(0, 600)};
+}
+
+function sceneQuery(i) {
+  const c = i.context || {}, h = new URLSearchParams({p: S.pid, a: i.asset, u: i.unit});
+  const frame = Number.isInteger(c.frame) ? c.frame : i.marks[0]?.frame ?? i.frames[0];
+  if (frame != null) h.set("f", frame);
+  if (c.weapon && c.weapon !== "default") h.set("w", c.weapon);
+  if (c.layers && "weapon" in c.layers) h.set("wo", c.layers.weapon ? 1 : 0);
+  if (c.layers && "front" in c.layers) h.set("ft", c.layers.front ? 1 : 0);
+  if (c.view) h.set("view", c.view);
+  if (c.fps) h.set("fps", c.fps);
+  if (c.backdrop) h.set("bd", c.backdrop);
+  if (c.grip_focus) h.set("gf", 1);
+  h.set("issue", i.issue);
+  return h;
+}
+
+function sceneText(i) {
+  const c = i.context;
+  if (!c) return "";
+  const parts = [];
+  if (c.weapon_label || c.weapon) parts.push(`装备 ${c.weapon_label || c.weapon}`);
+  else if (c.layers && c.layers.weapon === false) parts.push("不带装备");
+  if (c.layers && "front" in c.layers) parts.push(`前景${c.layers.front ? "开" : "关"}`);
+  if (c.view) parts.push(VIEW_NAMES[c.view] || c.view);
+  if (c.zoom) parts.push(`放大 ${Math.round(c.zoom * 100) / 100}×`);
+  if (c.grip_focus) parts.push("握点特写");
+  if (c.mode === "simple") parts.push("简洁视图里提的");
+  return parts.join(" · ");
+}
+
+// Apply #f= (frame), w= (weapon), wo= / ft= (layers), view, fps, bd (backdrop), gf (grip close-up) and issue=.
+function applyScene(h) {
+  const a = S.data.assets.find(x => x.id === h.get("a"));
+  if (a && (a.id !== S.asset || h.get("u") !== S.unit) && a.units.some(u => u.id === h.get("u"))) { S.asset = a.id; renderTabs(); selectUnit(h.get("u")); }
+  if (!unit()) return;
+  const has = (select, value) => [...select.options].some(o => o.value === value);
+  if (h.has("w") && has($("weaponSelect"), h.get("w"))) $("weaponSelect").value = h.get("w");
+  if (h.has("wo")) $("weapon").checked = h.get("wo") !== "0";
+  $("frontTrial").disabled = !$("weapon").checked;
+  if (h.has("ft") && !$("frontField").hidden) $("frontTrial").checked = h.get("ft") === "1";
+  if (h.has("view") && has($("view"), h.get("view"))) $("view").value = h.get("view");
+  if (h.has("bd") && has($("backdrop"), h.get("bd"))) $("backdrop").value = h.get("bd");
+  const fps = Number(h.get("fps"));
+  if (fps >= 2 && fps <= 30) $("fps").value = fps;
+  $("fpsText").textContent = fpsText();
+  const k = h.has("f") ? unit().frames.indexOf(Number(h.get("f"))) : -1;
+  setPlaying(false);
+  if (k >= 0) S.k = k;
+  S.gripFocus = h.get("gf") === "1" && !!unit().meta[S.k]?.grip;
+  sheet("native"); sheet("new");
+  layout(); strip(); go(S.k); draw(); info();
+  const n = Number(h.get("issue")), item = S.data.issues.find(i => i.issue === n);
+  if (item) {
+    const same = item.frames_version == null || String(item.frames_version) === String(unit().version);
+    $("sceneNote").hidden = false;
+    $("sceneNote").classList.toggle("changed", !same);
+    $("sceneNote").textContent = `按第 ${n} 号问题提单时的画面打开` + (sceneText(item) ? `：${sceneText(item)}` : "") + "。"
+      + (item.frames_version == null ? "这张旧问题单没记版本，比较不了画面有没有改过。" : same ? "画面和提单时是同一版。" : "画面在提单之后改过，现在看到的是新版。");
+  }
 }
 
 function summary() {
   const all = S.data.issues;
   const n = s => all.filter(i => i.status === s).length;
-  $("summary").textContent = `待修 ${n("open")} · 待复核 ${n("fixed")} · 已复核 ${n("verified")}`;
+  $("summary").textContent = `待修 ${n("open")} · 待复核 ${n("fixed")} · 已复核 ${n("verified")}` + ((S.problems || []).length ? ` · ⚠ ${S.problems.join(" ")}` : "");
 }
 
 // ---------------------------------------------------------------- unit list
@@ -135,7 +273,8 @@ function firstTodo(units = asset().units.filter(inScope)) {
 function renderList() {
   renderScopes();
   const units = asset().units.filter(inScope), done = units.filter(u => u.review.status === "pass").length;
-  $("progress").textContent = `通过 ${done} / ${units.length}`;
+  // The player's own per-group verdicts in this page, not the program checks, the agent's look or the export.
+  $("progress").textContent = `你标通过 ${done} / ${units.length}`;
   $("bar").style.width = `${100 * done / Math.max(units.length, 1)}%`;
   const items = [];
   let group = null;
@@ -196,13 +335,24 @@ function cell(side, k, atlasOnly = false) {
   return src;
 }
 
+// Why the original side is empty. The server looks the IMG up in the client's own NPKs (render.official_status), so "absent"
+// means the client really has no such IMG, not that a resource library is missing.
+function officialMiss(note) {
+  const state = note?.state;
+  if (state === "found") return `，官方包 ${note.npk}（刷新后显示原版）`;
+  if (state === "no_client") return "，还没设置游戏目录，读不到原版";
+  if (state === "absent") return "，客户端没有这一项原版";
+  if (state === "unreadable") return "，客户端的包读取失败，无法确认有没有原版" + (note.errors?.length ? `（${note.errors[0]}）` : "");
+  return "，没找到官方原图";
+}
+
 function selectUnit(id) {
   S.unit = id; S.k = 0; S.draft = {frames: [], marks: []};
   const u = unit(), a = asset();
   if (!inScope(u)) S.motionScope = "all";
   history.replaceState(null, "", `#${new URLSearchParams({p: S.pid, a: S.asset, u: id})}`);
   $("unitTitle").textContent = (u.group ? `${u.group} · ` : "") + u.label;
-  $("unitSub").textContent = `${u.frames.length} 帧` + (a.kind === "character" ? `，第 ${u.frames[0] + 1}–${u.frames[u.frames.length - 1] + 1} 帧` : `，${u.id}`) + (u.npk ? `，官方包 ${u.npk}` : a.kind === "img" ? "，没找到官方原图" : "");
+  $("unitSub").textContent = `${u.frames.length} 帧` + (a.kind === "character" ? `，第 ${u.frames[0] + 1}–${u.frames[u.frames.length - 1] + 1} 帧` : `，${u.id}`) + (u.npk ? `，官方包 ${u.npk}` : a.kind === "img" ? officialMiss(u.official_note) : "");
   $("editFrame").hidden = a.kind !== "character";
   $("weaponField").hidden = !(a.kind === "character" && a.weapon);
   const choices = a.weapon_options || [], previousWeapon = $("weaponSelect").value;
@@ -237,8 +387,11 @@ function fpsText() {
 
 // Both sides share the same world coordinates. The atlas and thumbnails stay full size.
 function viewBox() {
-  const u = unit(), p = S.gripFocus && u.meta[S.k]?.grip;
-  return p ? [p[0] - 22, p[1] - 22, p[0] + 23, p[1] + 23] : u.box;
+  const u = unit(), m = u.meta[S.k], ps = S.gripFocus && (m?.grips || (m?.grip ? [m.grip] : null));
+  if (!ps) return u.box;
+  // Every grip in view: with two fists, both hands are checked, not only the first.
+  const xs = ps.map(p => p[0]), ys = ps.map(p => p[1]);
+  return [Math.min(...xs) - 22, Math.min(...ys) - 22, Math.max(...xs) + 23, Math.max(...ys) + 23];
 }
 
 function layout() {
@@ -341,7 +494,7 @@ function info() {
   const u = unit(), value = u.frames[S.k], meta = u.meta[S.k] || {}, parts = [frameLabel(u, value)];
   if (asset().kind === "character") parts.push(`工具编号 ${value}`);
   if (meta.delay_ms) parts.push(`参考时长 ${meta.delay_ms} ms`);
-  if (meta.grip) parts.push(`${meta.grip_estimated ? "候选握点" : "握点"} (${meta.grip.join(", ")})`);
+  if (meta.grip) parts.push(`${meta.grip_estimated ? "候选握点" : "握点"} ${(meta.grips || [meta.grip]).map((p, n, all) => (all.length > 1 ? `${n + 1}:` : "") + `(${p.join(", ")})`).join(" ")}`);
   if (meta.ratio != null && (u.motion?.tier !== "fast" || !S.playing)) parts.push(`轮廓高度比 ${meta.ratio.toFixed(2)}`);
   if (meta.hand) parts.push(`手：${meta.hand}${meta.gap != null ? `，移动 ${meta.gap}px` : ""}`);
   if (meta.source) parts.push(`来源 ${meta.source}`);
@@ -479,8 +632,13 @@ function issueCard(i, withPlace) {
     head.append(f);
   }
   const li = el("li", {className: `issue ${i.status}`}, head, el("div", {className: "note", textContent: i.note || "（没有文字）"}));
+  if (i.context) {
+    const again = el("button", {type: "button", className: "where", textContent: "按提单时的画面打开", title: "恢复提单时的帧、装备、图层和显示方式"});
+    again.addEventListener("click", () => { $("overlay").hidden = true; applyScene(sceneQuery(i)); });
+    li.append(el("div", {className: "hist"}, `现场：${sceneText(i) || "已记录"} `, again));
+  }
   for (const h of i.history.slice(1)) {
-    const author = h.by === "claude" ? "Claude" : h.by === "codex" ? "Codex" : "你";
+    const author = h.by === "claude" ? "Claude" : h.by === "codex" ? "Codex" : h.by === "agent" ? "Agent" : "你";
     li.append(el("div", {className: "hist"}, el("b", {textContent: `${author} ${OPS[h.op] || h.op}`}), ` ${h.t.slice(5, 16)}${h.note ? "：" + h.note : ""}`));
   }
   if (!withPlace) {
@@ -494,14 +652,16 @@ function issueCard(i, withPlace) {
     if (i.status === "fixed") { add("复核通过", "verify", true); add("退回", "reopen"); }
     if (i.status === "verified") add("退回", "reopen");
     if (i.status === "open") add("撤回", "withdraw");
-    add("只加备注", "note");
+    if (i.status === "need_info") { add("回复并交回 Agent", "note", true); add("撤回", "withdraw"); }
+    else add("只加备注", "note");
     li.append(reply, row);
   }
   return li;
 }
 
 function renderIssues() {
-  const list = unitIssues().sort((a, b) => (a.status === "open" || a.status === "fixed" ? 0 : 1) - (b.status === "open" || b.status === "fixed" ? 0 : 1) || b.issue - a.issue);
+  const live = s => s === "open" || s === "fixed" || s === "need_info";
+  const list = unitIssues().sort((a, b) => (live(a.status) ? 0 : 1) - (live(b.status) ? 0 : 1) || b.issue - a.issue);
   $("issuesTitle").textContent = `问题（${list.length}）`;
   $("issues").replaceChildren(...(list.length ? list.map(i => issueCard(i, false)) : [el("li", {className: "muted small", textContent: "这个单元没有问题记录"})]));
 }
@@ -517,14 +677,14 @@ function toggleDraftFrame() {
 async function submitDraft() {
   const note = $("draftNote").value.trim();
   if (!note && !S.draft.frames.length) { $("saved").textContent = "写一句哪里不对，或者先选帧、点标记"; return; }
-  await send({op: "open", asset: S.asset, unit: S.unit, frames: S.draft.frames, marks: S.draft.marks, note});
+  await send({op: "open", asset: S.asset, unit: S.unit, frames: S.draft.frames, marks: S.draft.marks, note, context: sceneContext()});
   S.draft = {frames: [], marks: []}; $("draftNote").value = "";
   renderDraft(); draw(); markStrip();
 }
 
 function renderOverlay() {
   const active = $("overlayFilter").value === "active";
-  const list = S.data.issues.filter(i => !active || i.status === "open" || i.status === "fixed").sort((a, b) => b.issue - a.issue);
+  const list = S.data.issues.filter(i => !active || i.status === "open" || i.status === "fixed" || i.status === "need_info").sort((a, b) => b.issue - a.issue);
   $("overlayList").replaceChildren(...(list.length ? list.map(i => issueCard(i, true)) : [el("li", {className: "muted", textContent: "没有问题"})]));
 }
 
@@ -549,7 +709,12 @@ $("project").addEventListener("change", async () => {
   $("fpsText").textContent = fpsText();
   go(k); layout(); draw(); setPlaying(previous.playing);
 });
-$("reload").addEventListener("click", () => { S.images.clear(); openProject(S.pid, S.asset, S.unit, true); });
+$("reload").addEventListener("click", () => { S.images.clear(); S.wantStage = window.SimpleView?.stage || null; openProject(S.pid, S.asset, S.unit, true); });
+$("modeSwitch").addEventListener("click", () => switchMode(S.mode === "simple" ? "pro" : "simple"));
+if (window.SimpleView) {
+  // The plain view posts issues too: keep the professional view's lists in step.
+  window.SimpleView.onState = state => { S.data = state; S.data.assets = S.data.assets.filter(a => a.units.length); renderTabs(); summary(); };
+}
 $("filter").addEventListener("change", renderList);
 $("search").addEventListener("input", renderList);
 $("play").addEventListener("click", () => setPlaying(!S.playing));
@@ -588,7 +753,7 @@ $("overlayFilter").addEventListener("change", renderOverlay);
 $("overlay").addEventListener("click", e => { if (e.target === $("overlay")) $("overlay").hidden = true; });
 window.addEventListener("resize", () => { if (unit()) { layout(); draw(); } });
 document.addEventListener("keydown", event => {
-  if (window.FrameEdit?.isOpen() || !unit() || event.target.matches("textarea, input, select") || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (document.body.classList.contains("simple-mode") || window.FrameEdit?.isOpen() || !unit() || event.target.matches("textarea, input, select") || event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === "Escape") { $("overlay").hidden = true; return; }
   const list = visibleUnits(), at = list.findIndex(u => u.id === S.unit);
   const keys = {

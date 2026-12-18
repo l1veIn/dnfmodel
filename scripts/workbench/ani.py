@@ -13,6 +13,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import sys
 import re
 import sqlite3
 import struct
@@ -29,7 +30,8 @@ try:
 except (ImportError, OSError, ValueError):
     _converter = None
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 DATA = ROOT / "output/ani_workbench_v01"
 OVERLAY = ROOT / "output/ani_workbench_v02/skills.json"
 if (ROOT / "output/ani_workbench_v03/skills.json").is_file():
@@ -902,7 +904,7 @@ def _reader(package, path):
         raise ValueError("Package does not contain the referenced IMG")
     if not 0 < entry["length"] <= MAX_PAYLOAD:
         raise ValueError("IMG payload exceeds the 128 MiB per-request limit")
-    from survey_gunner_effects import reader
+    from dnf_img import reader
     with package.open("rb") as stream:
         stream.seek(entry["offset"])
         data = stream.read(entry["length"])
@@ -956,7 +958,7 @@ def _v5_atlas(archive, index):
 
 @lru_cache(maxsize=1)
 def _v5_type():
-    from survey_gunner_effects import V5
+    from dnf_img import V5
 
     class V5WithRawAtlas(V5):
         def _atlas(self, index):

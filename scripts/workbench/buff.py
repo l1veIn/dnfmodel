@@ -11,10 +11,12 @@ import hashlib
 from functools import lru_cache
 import math
 from pathlib import Path
+import sys
 import re
 from urllib.parse import quote, urlencode
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 OUTPUT = ROOT / "output"
 DESIGN = ROOT / "design"
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9_-]{0,59}\Z")

@@ -21,7 +21,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dnfmodel_env import WORK as ROOT  # noqa: E402
 NPK_MAGIC = b"NeoplePack_Bill\0"
 IMG_MAGIC = b"Neople Img File\0"
 PREFIX = b"puchikon@neople dungeon and fighter "

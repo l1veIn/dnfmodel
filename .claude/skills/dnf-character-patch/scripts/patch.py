@@ -4,7 +4,8 @@
   patch.py init <id> <class> <equipment> <prefix> [--weapon=kind] [--stem=NPK_STEM]
   patch.py <id> composites                            source frames and contact sheet, then write clips.json
   patch.py <id> review-plan [--json]                  review priorities from clips.json, without rendering
-  patch.py <id> grip-check [--weapon=all|kind]        compare completed frames with the workbench overlay
+  patch.py <id> grip-check [--weapon=all|kind] [--frames=19,20|all]  compare completed frames with the workbench overlay;
+                                                      --frames also draws those player frames for every equipment (look/)
   patch.py <id> measure | master-refs | master-draw <name> | master-edit <name> <from> | small <names...> | proportion <master>
   patch.py <id> sheet-refs <sheet> | sheet-draw <sheet> [--version=N] | sheet-cut <sheet> [--version=N]
   patch.py <id> sheets-draw [--budget=dollars] | sheets-cut | resize | cost
@@ -30,8 +31,9 @@ from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-ROOT_DIR = Path(__file__).resolve().parents[4]
-sys.path.insert(0, str(ROOT_DIR / "scripts"))
+from kit import _scripts  # noqa: E402  puts the shared scripts folder on sys.path
+import dnfmodel_env  # noqa: E402
+ROOT_DIR = dnfmodel_env.WORK
 from dnf_paths import GAME as CLIENT_DIR, GamePathError, require_game  # noqa: E402
 
 
@@ -55,7 +57,7 @@ def survey(cls, equipment):
 
 
 def fslayer_preset():
-    path = ROOT_DIR / ".claude/skills/dnf-character-patch/assets/fslayer_246.json"
+    path = dnfmodel_env.KIT / "assets/fslayer_246.json"
     return json.loads(path.read_text("utf-8"))
 
 
@@ -71,7 +73,7 @@ def real_order(cls, equipment, layers):
         if sorted(order) == sorted(layers):
             layers = order
     if not db_path.exists():
-        print("未导入图层库，采用本地预设或候选顺序，请核对原版动作总图。")
+        print("没有图层库：图层前后顺序用内置预设或估算，做小样时对照原版总图看一眼遮挡即可（动作分组另见 clips.json，不用自己切）。")
         return layers
     db = sqlite3.connect(db_path.as_uri() + "?mode=ro", uri=True)
     tables = {row[0] for row in db.execute("select name from sqlite_master where type='table'")}
@@ -187,6 +189,8 @@ def main():
         raise SystemExit(__doc__)
     flags = {a[2:].split("=")[0]: a.split("=", 1)[1] if "=" in a else True for a in argv if a.startswith("--")}
     args = [a for a in argv if not a.startswith("--")]
+    if not args or flags.get("help") or (len(args) < 2 and args[0] not in ("survey", "init")):
+        raise SystemExit(__doc__)  # `patch.py --help` or `dnfmodel patch <id>` without a command: usage, not an IndexError
     if args[0] == "survey":
         return survey(args[1], args[2])
     if args[0] == "init":
@@ -196,7 +200,7 @@ def main():
     if action == "grip-check":
         from kit.config import P
         from kit.grip_check import run
-        return run(P, flags.get("weapon"))
+        return run(P, flags.get("weapon"), flags.get("frames"))
     if action == "review-plan":
         from kit.config import P
         from kit.motion import print_plan
@@ -268,7 +272,7 @@ def main():
         return review.stats() if action == "stats" else review.check()
     if action in ("issues", "issue-fix", "issue-note"):
         # The workbench's issue log (design/<id>/workbench/issues.jsonl); the page is scripts/workbench/server.py.
-        sys.path.insert(0, str(ROOT_DIR / "scripts" / "workbench"))
+        sys.path.insert(0, str(dnfmodel_env.HERE / "workbench"))
         import issues
         if action == "issues":
             return issues.cmd_list(args[0], "all" in flags)

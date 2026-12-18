@@ -55,10 +55,24 @@ def reference_frame(slot, window, shift=(0, 0)):
     return crop.convert("RGB").resize((SIDE, SIDE), Image.Resampling.NEAREST)
 
 
+def _studio():
+    """The local H3 video tools (scripts/fatfish_*.py) exist only in the developer repository. The packaged dnfmodel does not ship
+    them (scripts/build_dnfmodel_skill.py lists these imports as reviewed dev-only), so say so instead of a traceback."""
+    try:
+        import fatfish_full_ref2va as F
+        from fatfish_h3_pose_walk import encoder, gui
+        from fatfish_h3_walk import read, save, sha
+    except ModuleNotFoundError as error:
+        if not (error.name or "").startswith("fatfish_"):
+            raise
+        raise SystemExit("video-gen 要用开发仓库里的本地 H3 视频工具（scripts/fatfish_*.py），安装版 dnfmodel 不带这些工具，"
+                         "这一步在这里不能用。请改用当前会话的出图能力逐帧绘制（见 references/production.md），"
+                         "或在完整的开发仓库里运行。") from None
+    return F, encoder, gui, read, save, sha
+
+
 def prepare_job(clip, attempt=1):
-    import fatfish_full_ref2va as F
-    from fatfish_h3_pose_walk import encoder, gui
-    from fatfish_h3_walk import read, save, sha
+    F, encoder, gui, read, save, sha = _studio()
 
     folder = P.run / "jobs" / clip["id"] / f"attempt_{attempt:02d}"
     if (folder / "job.json").exists():
@@ -108,8 +122,7 @@ def prepare_job(clip, attempt=1):
 
 def generate(names, attempt=1):
     """Resumable: completed jobs are skipped. Clips with a sheet never run here."""
-    import fatfish_full_ref2va as F
-    from fatfish_h3_walk import read
+    F, _, _, read, _, _ = _studio()
 
     runner = F.load_runner()
     deadline = time.monotonic() + 600

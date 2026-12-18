@@ -11,13 +11,15 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
+import sys
 
 import categories
 import addons
 import progress
 import render
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 KB = ROOT / "kb" / "kb.sqlite"
 NAMES = ROOT / "kb" / "curated" / "skill_names.json"
 ROOT_FOLDER = "(根目录)"

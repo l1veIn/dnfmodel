@@ -9,8 +9,14 @@ import sys
 
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE.parent))
+import dnfmodel_env  # noqa: E402
+
+ROOT = dnfmodel_env.TOOL
 REQUIREMENTS = ROOT / "requirements-workbench.txt"
+# A development checkout keeps its own .venv as before. An installed copy keeps Python outside the
+# skill folder, so upgrading or reinstalling the skill does not throw the environment away.
+ENV_ROOT = ROOT if dnfmodel_env.is_dev_checkout() else dnfmodel_env.STATE
 MARKER = ".dnf-workbench"
 # Run the probe *in* the candidate, including native extension imports. A copied
 # python.exe or a package directory alone does not mean a usable environment.
@@ -80,11 +86,15 @@ def main(argv=None):
         print("请使用 64 位 Python 3.11 或更高版本。")
         return 3
     for file in [REQUIREMENTS, HERE / "open_workbench.py", HERE / "server.py",
-                 HERE / "static/index.html", HERE.parent / "dnf_paths.py", ROOT / "design/projects.json",
-                 ROOT / ".claude/skills/dnf-character-patch/scripts/patch.py"]:
+                 HERE / "static/index.html", HERE.parent / "dnf_paths.py", dnfmodel_env.PATCH_CLI]:
         if not file.is_file():
-            print(f"工作台缺少 {file.relative_to(ROOT)}，请先把新版工作台完整解压。")
+            print(f"工作台缺少 {file.relative_to(ROOT)}，请重新安装 dnfmodel 或把新版工作台完整解压。")
             return 3
+    try:
+        dnfmodel_env.ensure_workspace()
+    except OSError as exc:
+        print(f"无法在 {dnfmodel_env.WORK} 建立工作区，请换一个可写目录。{exc}")
+        return 3
 
     sys.path.insert(0, str(HERE.parent))
     import dnf_paths
@@ -105,12 +115,12 @@ def main(argv=None):
     else:
         print(f"[GAME] {game}", flush=True)
     try:
-        py = prepare(ROOT)
+        py = prepare(ENV_ROOT)
         print(f"[PYTHON] {py}", flush=True)
         if args.check:
             return 0 if game else 2
         flags = ["--no-browser"] if args.no_browser else []
-        return subprocess.call([str(py), "-X", "utf8", str(HERE / "open_workbench.py"), *flags], cwd=ROOT)
+        return subprocess.call([str(py), "-X", "utf8", str(HERE / "open_workbench.py"), *flags], cwd=dnfmodel_env.WORK)
     except subprocess.CalledProcessError:
         print("环境准备失败。请检查网络、磁盘空间和 64 位 Python 的版本，连接可用的 PyPI 后重试。")
     except (OSError, RuntimeError) as exc:

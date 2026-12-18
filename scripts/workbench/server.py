@@ -9,6 +9,7 @@ Bound to 127.0.0.1 only. Never writes to the game folder.
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import mimetypes
@@ -25,8 +26,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote, urlencode, urlparse
 
-ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
+sys.path.insert(0, str(TOOL / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import game  # noqa: E402
 import buff  # noqa: E402
@@ -34,6 +36,7 @@ import issues  # noqa: E402
 import progress  # noqa: E402
 import studio  # noqa: E402
 import dnf_paths  # noqa: E402
+import render  # noqa: E402
 
 STATIC = Path(__file__).resolve().parent / "static"
 DESIGN = ROOT / "design"
@@ -118,24 +121,143 @@ def unit_index(ident):
     return {(a["id"], u["id"]): u for a in units(ident) for u in a["units"]}
 
 
+def official_note(asset, unit):
+    """Why an IMG unit has no official original, for the review page: no_client, absent or unreadable (see render.official_status).
+    The worker finds the original with the same lookup; this only explains a miss instead of one vague message."""
+    if asset.get("kind") != "img" or unit.get("npk") or not str(unit.get("id", "")).lower().endswith(".img"):
+        return None
+    status = render.official_status(unit["id"])
+    if status["state"] == "found":  # the client has it now (e.g. the game folder was just set); the worker refreshes on reload
+        return dict(state="found", npk=Path(status["npk"]).name)
+    return dict(state=status["state"], errors=sorted(status["errors"].values())[:3])
+
+
 def design_state(ident, refresh=False):
+    if refresh:
+        render.reset()
     listing = units(ident, refresh)
     state = issues.replay(ident)
     for a in listing:
         for u in a["units"]:
             u["review"] = issues.unit_summary(state, a["id"], u["id"], u["version"])
+            note = official_note(a, u)
+            if note:
+                u["official_note"] = note
     return dict(assets=listing, issues=state["issues"], units=state["units"])
 
 
-def post_event(ident, payload):
-    index = unit_index(ident)
+def _prepare_event(ident, payload, index=None):
+    """A page's issue event, validated and with the pixels the player was looking at, not yet numbered or written."""
+    index = unit_index(ident) if index is None else index
     event = issues.validate(payload, index, by="user")
     if event["op"] in ("reopen", "verify", "withdraw", "note") and not any(i["issue"] == event["issue"] for i in issues.replay(ident)["issues"]):
         raise ValueError("unknown issue")
+    if event["op"] == "open" and event["asset"] == "character":
+        # The pixels the player was looking at: a later session can tell whether the frame changed since.
+        try:
+            import player
+            marked = set(event["frames"]) | {m["frame"] for m in event["marks"]}
+            if "frame" in event.get("context", {}):
+                marked.add(event["context"]["frame"])
+            event["frames_sha"] = player.frame_shas(ident, marked)
+        except Exception:  # noqa: BLE001 - an old runtime without player.py still records the issue
+            pass
+    return event
+
+
+def _write_event(ident, event):
     with issues.LOCK:
         if event["op"] == "open":
             event["issue"] = issues.next_issue(ident)
         return issues.append(ident, event)
+
+
+def post_event(ident, payload, index=None):
+    return _write_event(ident, _prepare_event(ident, payload, index))
+
+
+def player_overview(ident):
+    import player
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", ident):
+        raise KeyError(ident)
+    return player.overview(ident)
+
+
+REPEAT_SECONDS = 120  # the same "这里需要修改" draft sent again within this time is a retry, not a second issue
+
+
+def _draft_sha(event):
+    keep = {k: event.get(k) for k in ("asset", "unit", "frames", "marks", "note", "context")}
+    return hashlib.sha1(json.dumps(keep, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+
+def _recent(stamp, seconds):
+    import datetime
+    try:
+        when = datetime.datetime.fromisoformat(str(stamp))
+    except ValueError:
+        return False
+    now = datetime.datetime.now(when.tzinfo) if when.tzinfo else datetime.datetime.now()
+    return abs((now - when).total_seconds()) <= seconds
+
+
+def _issue_event(ident, number):
+    return next((e for e in issues.read_events(ident) if e.get("op") == "open" and e.get("issue") == number), None)
+
+
+def post_decision(ident, payload):
+    """A plain-view button: optionally an issue first (\"这里需要修改\"), the review verdict a repair button implies, then the
+    decision itself. Everything is checked before anything is written, so a refused button changes nothing; a retry with the
+    same key (or the same issue draft right away) returns the first result instead of a second issue. Nothing here starts
+    any drawing; the agent reads the decision."""
+    import player
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", ident) or not (DESIGN / ident / "patch.json").exists():
+        raise KeyError(ident)
+    button = payload.get("button")
+    if button not in player.BUTTONS:
+        raise ValueError(f"unknown button {button!r}")
+    draft = payload.get("issue_draft")
+    if draft is not None and (button not in ("pilot_change", "full_change") or not isinstance(draft, dict)):
+        raise ValueError("an issue goes with a change button")
+    index = unit_index(ident) if payload.get("unit") is not None or draft is not None else None
+    with issues.LOCK, player._log_lock(ident):  # noqa: SLF001 - one decision at a time, across threads and processes
+        key = payload.get("key")
+        prior = player.find_key(ident, key) if isinstance(key, str) else None
+        if prior is None and draft is not None:
+            # 1. check everything first
+            issue_event = _prepare_event(ident, dict(draft, op="open", context=payload.get("context")), index)
+            digest = _draft_sha(issue_event)
+            prior = next((d for d in reversed(player.read_log(ident)) if d.get("op") == "decide" and d.get("draft_sha") == digest
+                          and _recent(d.get("t"), REPEAT_SECONDS)), None)
+        else:
+            issue_event, digest = None, None
+        if prior is not None:
+            opened = _issue_event(ident, prior.get("issue")) if prior.get("draft_sha") else None
+            return dict(decision=prior, issue=opened, repeated=True, message="已记录你的决定，等待 Agent 读取。")
+        verdict, extra = None, {}
+        if button in ("repair_accept", "repair_more") and isinstance(payload.get("issue"), int) and draft is None:
+            known = {i["issue"]: i for i in issues.replay(ident)["issues"]}
+            item = known.get(payload["issue"])
+            if item is None:
+                raise ValueError("unknown issue")
+            op = "verify" if button == "repair_accept" else "reopen"
+            if item["status"] == "fixed" or (op == "reopen" and item["status"] == "verified"):
+                note = payload.get("note") or ("工作台：这次可以了" if op == "verify" else "工作台：继续调整")
+                verdict = issues.validate(dict(op=op, issue=item["issue"], note=note), index or {}, by="user")
+                extra["issue_op"] = op
+        if digest:
+            extra["draft_sha"] = digest
+        clean = {k: v for k, v in payload.items() if k not in ("issue_draft", "issue")} if draft is not None else \
+            {k: v for k, v in payload.items() if k != "issue_draft"}
+        decision = player.check(ident, clean, index, extra)
+        # 2. everything is valid: write the issue, the verdict, then the decision
+        if issue_event is not None:
+            issue_event = _write_event(ident, issue_event)
+            decision["issue"] = issue_event["issue"]
+        if verdict is not None:
+            issues.append(ident, verdict)
+        decision = player.append_decision(ident, decision)
+    return dict(decision=decision, issue=issue_event, message="已记录你的决定，等待 Agent 读取。")
 
 
 # ---------------------------------------------------------------- projects (dashboard)
@@ -215,6 +337,25 @@ def static_output(rel):
     return path
 
 
+class BodyError(ValueError):
+    pass
+
+
+def _body_text(raw):
+    """A request body as text: UTF-8 (what the page sends); else the Chinese Windows encoding a console curl uses
+    (GB18030 covers GBK). Anything else is refused with what to do instead."""
+    if not raw:
+        return "{}"
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        pass
+    try:
+        return raw.decode("gb18030")
+    except UnicodeDecodeError:
+        raise BodyError("请求内容不是 UTF-8 文本（也不是中文 Windows 的 GBK）。把 JSON 存成 UTF-8 文件，用 curl --data-binary @文件 发送。") from None
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -276,8 +417,9 @@ class Handler(BaseHTTPRequestHandler):
             if parts[0] == "output":
                 return self._file(static_output("/".join(parts[1:])))
             if parts == ["api", "health"]:
+                # version and build: the code this server started with, so a newer launcher does not reuse it (open_workbench)
                 from open_workbench import instance_id
-                return self._json(dict(app="dnf-workbench", instance=instance_id()))
+                return self._json(dict(app="dnf-workbench", instance=instance_id(), pid=os.getpid(), **IDENTITY))
             if parts == ["api", "dashboard"]:
                 return self._json(dashboard())
             if parts[:2] == ["api", "ani"] and len(parts) == 3:
@@ -323,6 +465,17 @@ class Handler(BaseHTTPRequestHandler):
                         frame = int(q["k"]) if kind in ("frame", "encoded_frame") else None
                         return self._file(buff.file(project, parts[4], kind, frame), download=kind in ("mov", "bink"))
                     raise KeyError("buff route")
+                if parts[3] == "product":
+                    import product
+                    return self._json(product.detail(progress.project(pid)))
+                if parts[3] == "media":
+                    import product
+                    path, kind = product.media(progress.project(pid), q["path"])
+                    return self._send(path.read_bytes(), kind, cache="no-store")
+                if parts[3] == "sound":
+                    import product
+                    progress.project(pid)
+                    return self._send(product.original_sound(q["path"]), "audio/ogg", cache="max-age=3600")
                 if parts[3] == "cover.png":
                     return self._send(cover_png(pid), "image/png", cache="max-age=60")
                 if parts[3] == "download":
@@ -396,6 +549,17 @@ class Handler(BaseHTTPRequestHandler):
                 if what == "atlas":
                     body, kind = ask(ident, "/atlas", asset=q["asset"], unit=q["unit"], side=q["side"], weapon=q.get("weapon", "0"), box=q.get("box", ""), v=q.get("v", ""))
                     return self._send(body, kind or "image/webp", cache="max-age=86400")
+                if what == "player":
+                    return self._json(player_overview(ident))
+                if what == "decisions":
+                    import player
+                    if not (DESIGN / ident / "patch.json").exists():
+                        raise KeyError(ident)
+                    return self._json(dict(decisions=player.decisions(ident, include_done=q.get("all") == "1")))
+                if what == "repair-file":
+                    import player
+                    path, kind = player.repair_file(ident, q["path"])
+                    return self._send(path.read_bytes(), kind, cache="no-store")
                 if what == "version":
                     body, _ = ask(ident, "/version", asset=q["asset"], unit=q["unit"])
                     units_cache.pop(ident, None)
@@ -405,9 +569,9 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, TypeError) as error:
             return self._json(dict(error=str(error)), 400)
         except urllib.error.HTTPError as error:
-            if error.code == 409:
+            if error.code in (409, 500):  # 500: the worker's own plain-Chinese diagnostic, passed on as is
                 with error:
-                    return self._send(error.read(), code=409)
+                    return self._send(error.read(), code=error.code)
             return self._json(dict(error=str(error)), 502)
         except (RuntimeError, urllib.error.URLError) as error:
             return self._json(dict(error=str(error)), 502)
@@ -429,11 +593,22 @@ class Handler(BaseHTTPRequestHandler):
         if origin and urlparse(origin).hostname not in ("127.0.0.1", "localhost"):
             return self._json(dict(error="cross-site request refused"), 403)
         try:
-            payload = json.loads(self.rfile.read(length) or b"{}")
+            payload = json.loads(_body_text(self.rfile.read(length)))
             if not isinstance(payload, dict):
                 raise ValueError("expected an object")
+            if parts == ["api", "shutdown"]:
+                # `dnfmodel workbench --stop`: the token is in this workspace's .local folder, so only someone who can read
+                # the workspace (the launcher on this computer) stops the server; a web page cannot.
+                if not STOP_TOKEN or payload.get("token") != STOP_TOKEN:
+                    return self._json(dict(error="bad token"), 403)
+                self._json(dict(stopping=True, pid=os.getpid()))
+                threading.Thread(target=self.server.shutdown, daemon=True).start()
+                return None
             if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "frame-edit":
                 return self._frame_edit(parts[2], payload=payload)
+            if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "decision":
+                result = post_decision(parts[2], payload)
+                return self._json(dict(result, state=design_state(parts[2]) if result["issue"] or result["decision"].get("issue_op") else None))
             if len(parts) == 4 and parts[:2] == ["api", "p"] and parts[3] == "event":
                 event = post_event(parts[2], payload)
                 return self._json(dict(event=event, state=design_state(parts[2])))
@@ -474,6 +649,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(reveal(parts[2], payload))
         except (ValueError, TypeError, KeyError) as error:
             return self._json(dict(error=str(error)), 400)
+        except (RuntimeError, urllib.error.URLError) as error:  # the design's frame worker could not answer
+            return self._json(dict(error=str(error)), 502)
         return self._json(dict(error="not found"), 404)
 
     def log_message(self, *args):
@@ -491,16 +668,43 @@ def warm():
                 print(f"warm {p['current']}: {error}", flush=True)
 
 
+STOP_TOKEN = None
+IDENTITY = {}  # version and build of the code this server started with (open_workbench.identity())
+
+
+def _stop_file():
+    from open_workbench import instance_id
+    return ROOT / ".local" / f"workbench-{instance_id()[:16]}.stop"
+
+
 def main():
+    global STOP_TOKEN
     sys.stdout.reconfigure(encoding="utf-8")
     port = int(next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--port=")), 8800))
-    print(f"workbench http://127.0.0.1:{port}/", flush=True)
+    from open_workbench import identity
+    IDENTITY.update(identity())  # before serving: the code as it was at start, not as it is when someone asks later
+    print(f"workbench http://127.0.0.1:{port}/ {IDENTITY['version']} {IDENTITY['build']}", flush=True)
+    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    STOP_TOKEN = os.urandom(16).hex()
+    stop_file = _stop_file()
+    try:
+        stop_file.parent.mkdir(parents=True, exist_ok=True)
+        stop_file.write_text(json.dumps(dict(pid=os.getpid(), port=port, token=STOP_TOKEN, **IDENTITY)), "ascii")
+    except OSError as exc:
+        STOP_TOKEN = None
+        print(f"stop file not written: {exc}", flush=True)
     threading.Thread(target=warm, daemon=True).start()
     try:
-        ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+        server.serve_forever()
     finally:
+        server.server_close()
         for w in workers.values():
             w["process"].terminate()
+        try:
+            if json.loads(stop_file.read_text("ascii")).get("token") == STOP_TOKEN:
+                stop_file.unlink()
+        except (OSError, ValueError):
+            pass
 
 
 if __name__ == "__main__":

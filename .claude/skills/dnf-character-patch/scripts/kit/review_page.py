@@ -31,6 +31,11 @@ data_cache = {}
 version_seen = [-10.0, 0]
 
 
+
+def _visible(image, threshold=128):
+    """Bounding box of the pixels that are really there (alpha >= threshold)."""
+    return image.getchannel("A").point(lambda a: 255 if a >= threshold else 0).getbbox()
+
 def _new(i):
     return Image.open(FRAMES / f"{i:04d}.png").convert("RGBA")
 
@@ -92,7 +97,8 @@ def _actions():
         rows = []
         for i in frames:
             native, new = native_world(i), _new(i)
-            old_box, new_box = native.getbbox(), new.getbbox()
+            # Visible outline only: near-transparent matting noise must not make a figure look twice as tall.
+            old_box, new_box = _visible(native), _visible(new)
             if not old_box or not new_box:
                 if P.data.get("partial_review"):
                     print(f"跳过未完成的 {name}，第 {i+1} 帧为空。", flush=True)

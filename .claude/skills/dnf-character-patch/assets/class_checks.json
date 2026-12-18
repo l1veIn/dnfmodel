@@ -1,0 +1,346 @@
+{
+ "schema": 1,
+ "note": "Checked numbers of the original, no pixels: used by dnfmodel classdb to tell whether this machine's client still measures the same. Coordinates: 500x500 world, x right, y down; face/torso = box centre (exclusive max) of the face layer and the upper coat layer, shoe_bottom = lowest shoe-layer row; sides = shoe bottoms by screen side (idle frames only).",
+ "fighter": {
+  "frames": 136,
+  "source": "赤燕验收证据 fighter-motion-evidence.json（本机 136 槽客户端，工作台帧 1–25）",
+  "rows": [
+   {
+    "slot": 0,
+    "face": [
+     250.5,
+     283.0
+    ],
+    "torso": [
+     251.5,
+     297.0
+    ],
+    "shoe_bottom": 385,
+    "sides": [
+     385,
+     380
+    ]
+   },
+   {
+    "slot": 1,
+    "face": [
+     250.5,
+     283.0
+    ],
+    "torso": [
+     251.5,
+     297.0
+    ],
+    "shoe_bottom": 385,
+    "sides": [
+     385,
+     380
+    ]
+   },
+   {
+    "slot": 2,
+    "face": [
+     250.5,
+     284.0
+    ],
+    "torso": [
+     251.5,
+     298.0
+    ],
+    "shoe_bottom": 385,
+    "sides": [
+     385,
+     380
+    ]
+   },
+   {
+    "slot": 3,
+    "face": [
+     250.5,
+     284.0
+    ],
+    "torso": [
+     251.5,
+     298.0
+    ],
+    "shoe_bottom": 385,
+    "sides": [
+     385,
+     380
+    ]
+   },
+   {
+    "slot": 4,
+    "face": [
+     247.5,
+     287.0
+    ],
+    "torso": [
+     244.5,
+     300.5
+    ],
+    "shoe_bottom": 384,
+    "sides": [
+     384,
+     384
+    ]
+   },
+   {
+    "slot": 5,
+    "face": [
+     248.5,
+     287.0
+    ],
+    "torso": [
+     245.5,
+     300.5
+    ],
+    "shoe_bottom": 384,
+    "sides": [
+     384,
+     384
+    ]
+   },
+   {
+    "slot": 6,
+    "face": [
+     249.5,
+     288.0
+    ],
+    "torso": [
+     246.0,
+     301.5
+    ],
+    "shoe_bottom": 384,
+    "sides": [
+     384,
+     384
+    ]
+   },
+   {
+    "slot": 7,
+    "face": [
+     248.5,
+     289.0
+    ],
+    "torso": [
+     245.0,
+     302.5
+    ],
+    "shoe_bottom": 384,
+    "sides": [
+     384,
+     384
+    ]
+   },
+   {
+    "slot": 8,
+    "face": [
+     247.5,
+     288.0
+    ],
+    "torso": [
+     244.5,
+     301.5
+    ],
+    "shoe_bottom": 384,
+    "sides": [
+     384,
+     384
+    ]
+   },
+   {
+    "slot": 9,
+    "face": [
+     256.0,
+     284.0
+    ],
+    "torso": [
+     256.0,
+     298.0
+    ],
+    "shoe_bottom": 385
+   },
+   {
+    "slot": 10,
+    "face": [
+     256.0,
+     283.0
+    ],
+    "torso": [
+     256.5,
+     297.0
+    ],
+    "shoe_bottom": 386
+   },
+   {
+    "slot": 11,
+    "face": [
+     256.0,
+     282.0
+    ],
+    "torso": [
+     256.0,
+     296.0
+    ],
+    "shoe_bottom": 385
+   },
+   {
+    "slot": 12,
+    "face": [
+     256.0,
+     283.0
+    ],
+    "torso": [
+     256.5,
+     297.0
+    ],
+    "shoe_bottom": 385
+   },
+   {
+    "slot": 13,
+    "face": [
+     256.0,
+     284.0
+    ],
+    "torso": [
+     256.0,
+     298.0
+    ],
+    "shoe_bottom": 382
+   },
+   {
+    "slot": 14,
+    "face": [
+     256.0,
+     283.0
+    ],
+    "torso": [
+     256.0,
+     297.0
+    ],
+    "shoe_bottom": 381
+   },
+   {
+    "slot": 15,
+    "face": [
+     256.0,
+     282.0
+    ],
+    "torso": [
+     255.0,
+     296.0
+    ],
+    "shoe_bottom": 383
+   },
+   {
+    "slot": 16,
+    "face": [
+     256.0,
+     283.0
+    ],
+    "torso": [
+     255.0,
+     297.0
+    ],
+    "shoe_bottom": 385
+   },
+   {
+    "slot": 17,
+    "face": [
+     277.0,
+     301.0
+    ],
+    "torso": [
+     265.0,
+     311.0
+    ],
+    "shoe_bottom": 378
+   },
+   {
+    "slot": 18,
+    "face": [
+     278.0,
+     300.0
+    ],
+    "torso": [
+     264.5,
+     310.0
+    ],
+    "shoe_bottom": 381
+   },
+   {
+    "slot": 19,
+    "face": [
+     279.0,
+     298.0
+    ],
+    "torso": [
+     265.0,
+     308.5
+    ],
+    "shoe_bottom": 386
+   },
+   {
+    "slot": 20,
+    "face": [
+     278.0,
+     299.0
+    ],
+    "torso": [
+     265.5,
+     309.0
+    ],
+    "shoe_bottom": 387
+   },
+   {
+    "slot": 21,
+    "face": [
+     277.0,
+     301.0
+    ],
+    "torso": [
+     264.0,
+     309.5
+    ],
+    "shoe_bottom": 376
+   },
+   {
+    "slot": 22,
+    "face": [
+     278.0,
+     300.0
+    ],
+    "torso": [
+     264.5,
+     308.5
+    ],
+    "shoe_bottom": 380
+   },
+   {
+    "slot": 23,
+    "face": [
+     279.0,
+     298.0
+    ],
+    "torso": [
+     265.0,
+     308.5
+    ],
+    "shoe_bottom": 385
+   },
+   {
+    "slot": 24,
+    "face": [
+     278.0,
+     299.0
+    ],
+    "torso": [
+     264.0,
+     309.5
+    ],
+    "shoe_bottom": 385
+   }
+  ]
+ }
+}

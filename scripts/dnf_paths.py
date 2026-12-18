@@ -12,9 +12,15 @@ from pathlib import Path
 import sys
 import tempfile
 
-CONFIG = Path(__file__).resolve().parents[1] / ".local/dnf.json"
+try:  # the saved choice belongs to the player workspace; a lone copy of this file keeps it next to itself
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from dnfmodel_env import LOCAL  # noqa: E402
+except ImportError:
+    LOCAL = Path(__file__).resolve().parents[1] / ".local"
+
+CONFIG = LOCAL / "dnf.json"
 ENV = "DNF_IMAGEPACKS2"
-HINT = "请把 DNF 游戏目录或 ImagePacks2 文件夹的完整路径发给 Codex。"
+HINT = "请玩家把 DNF 游戏目录或 ImagePacks2 文件夹的完整路径发过来。"
 _LIBRARIES = (
     "WeGameApps", "WeGame/WeGameApps", "WeGameApps/rail_apps",
     "腾讯游戏", "Tencent Games", "Games", "Games/WeGameApps",
@@ -118,7 +124,7 @@ def _explicit(value, source):
     if not isinstance(value, str) or not (value := value.strip().strip('"').strip()):
         raise GamePathError(f"{source}没有有效路径。{HINT}")
     try:
-        base = Path(os.path.expandvars(value)).expanduser()
+        base = Path(value) if "%" in value and Path(value).exists() else Path(os.path.expandvars(value)).expanduser()
         if base.name.casefold() == "dnf.exe" and base.is_file():
             base = base.parent
         if base.name.casefold() == "imagepacks2":
@@ -142,14 +148,41 @@ def resolve_game(path=None):
     if path is not None:
         return _explicit(path, "指定位置")
     if ENV in os.environ:
-        return _explicit(os.environ[ENV], f"环境变量 {ENV} 指向的位置")
+        try:
+            return _explicit(os.environ[ENV], f"环境变量 {ENV} 指向的位置")
+        except GamePathError as exc:
+            raise _env_conflict(os.environ[ENV], exc) from None
     try:
         value = json.loads(CONFIG.read_text(encoding="utf-8-sig"))["imagepacks2"]
     except FileNotFoundError:
         return _choose(discover_games(), "未在常见安装位置找到 DNF 原版资源")
     except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise GamePathError(f"无法读取 {CONFIG.name}，请让 Codex 重新指定游戏路径或清除本地设置。") from exc
+        raise GamePathError(f"无法读取 {CONFIG.name}，请重新指定游戏路径（dnfmodel game --set <路径>）或清除本地设置（dnfmodel game --clear）。") from exc
     return _explicit(value, "工作台已保存的位置")
+
+
+def _env_conflict(value, exc):
+    """The override is wrong. Say what else is known, so nobody asks the player for a path that is already saved."""
+    usable = []
+    try:
+        saved = json.loads(CONFIG.read_text(encoding="utf-8-sig"))["imagepacks2"]
+        usable.append(("已保存的位置", _explicit(saved, "已保存的位置")))
+    except (OSError, ValueError, KeyError, TypeError, GamePathError):
+        pass
+    try:
+        for found in discover_games():
+            if all(Path(found) != Path(p) for _, p in usable):
+                usable.append(("本机找到的客户端", found))
+    except OSError:
+        pass
+    head = (f"环境变量 {ENV} 指向“{str(value).strip()}”，那里没有可读的原版角色 NPK。"
+            "这个变量比保存的设置优先，所以没有自动改用别的位置。")
+    if not usable:
+        return GamePathError(head + "本机也没有保存或找到其他可用的客户端。" + HINT, exc.candidates)
+    listed = "；".join(f"{label}：{path}" for label, path in usable)
+    return GamePathError(head + f"可用的有 {listed}。不用让玩家重新发路径：只在这次的命令里去掉这个变量"
+                         f"（PowerShell：Remove-Item Env:{ENV}；cmd：set {ENV}=），或把它改成上面的位置。"
+                         "这个变量多半是别的工具留下的，要不要永久删除由玩家决定。", [p for _, p in usable])
 
 
 def configure_game(path):

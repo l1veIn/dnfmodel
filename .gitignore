@@ -55,6 +55,9 @@ __pycache__/
 *.log
 *.stackdump
 kb/cache/
+# Class motion analysis caches measured from the local client (rebuilt per machine, never shipped)
+kb/motion/
+kb/classes/
 
 # Browser and Baidu downloads in progress, and archives dropped in the project root
 *.downloading

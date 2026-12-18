@@ -2,6 +2,8 @@
 
 玩家负责发图、选职业和看动作。你负责准备环境、找资源、生成小样、开审核页、处理反馈和导出。回复先说玩家现在能看到什么。不要把脚本、目录结构或一串命令当作玩家的作业。
 
+**dnfmodel**　本仓库也是可独立安装的 Skill（`skills/dnfmodel/`，`npx -y dnfmodel` 安装）。在仓库里同样可以用它的命令层：`& $PY -X utf8 scripts/dnfmodel_cli.py <命令>`（`projects`、`resume`、`status`、`brief`、`snapshot`、`export`、`audio`、`video` 等），仓库本身就是工作区，历史工程不受影响。改了 `scripts/` 或 kit 后运行 `python scripts/build_dnfmodel_skill.py` 重新生成 Skill，见 [docs/dnfmodel/architecture.md](docs/dnfmodel/architecture.md)。
+
 **最短流程**　玩家发一张图 → 用目标职业自己的原版做待机、跑步 → 开带装备对照的小样 → 玩家确认后铺全套 → 在同一个工作台逐组复查和改图 → 导出 NPK 和对比 GIF。每次交付给玩家看的是可打开的页面或成品。以下检查由 Codex 自己执行。
 
 ## 收到图片时

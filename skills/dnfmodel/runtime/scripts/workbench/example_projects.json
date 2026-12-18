@@ -1,0 +1,23 @@
+{
+  "dragon": {
+    "designs": ["gpt_dragon_slayer", "gpt_dragon_slayer_v02", "gpt_dragon_slayer_v03"],
+    "current": "gpt_dragon_slayer_v03",
+    "npk": ["A_GPTDragon_FSlayer"]
+  },
+  "claude": {
+    "designs": ["claude_gunner"],
+    "current": "claude_gunner",
+    "npk": ["A_Claude_FGunner"]
+  },
+  "whale": {
+    "designs": ["fatfish_whale_maid"],
+    "current": "fatfish_whale_maid",
+    "npk": ["A_FatfishWhaleMaid_FMage"]
+  },
+  "fatfish": {
+    "designs": [],
+    "current": null,
+    "npk": ["A_Fatfish_FMage"],
+    "legacy_output": "Fatfish_Final_v06"
+  }
+}

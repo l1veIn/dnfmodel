@@ -1,0 +1,57 @@
+.frame-edit {
+  width: min(1080px, calc(100% - 32px));
+  max-height: calc(100% - 24px);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+}
+.frame-edit::backdrop { background: rgba(0, 0, 0, .63); }
+.frame-edit-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.frame-edit-header h2 { margin: 0; font-size: 19px; }
+.frame-edit-status { margin: 7px 0 10px; min-height: 20px; color: var(--muted); }
+.frame-edit-status.error { color: var(--open); }
+.frame-edit-workspace { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 14px; }
+.frame-edit-scene { min-width: 0; }
+.frame-edit-view-tools { margin-bottom: 8px; }
+.frame-edit-scroller {
+  height: clamp(230px, 54vh, 570px);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.frame-edit-surface {
+  position: relative;
+  width: max-content;
+  background-color: #454e5c;
+  background-image: conic-gradient(#525c6a 25%, #454e5c 0 50%, #525c6a 0 75%, #454e5c 0);
+  background-size: 16px 16px;
+}
+.frame-edit #frameEditCanvas { max-width: none; touch-action: none; border-radius: 0; cursor: crosshair; }
+.frame-edit-surface[data-grid="true"]::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background-image: linear-gradient(to right, #0a101f35 1px, transparent 1px), linear-gradient(to bottom, #0a101f35 1px, transparent 1px);
+  background-size: var(--frame-edit-zoom) var(--frame-edit-zoom);
+}
+.frame-edit-pointer { margin: 5px 0 0; min-height: 20px; font-variant-numeric: tabular-nums; }
+.frame-edit-tools { display: grid; align-content: start; gap: 8px; min-width: 0; margin: 0; padding: 10px; border: 1px solid var(--line); border-radius: 7px; }
+.frame-edit-tools p { margin: 0; }
+.frame-edit-field { display: grid; gap: 3px; color: var(--muted); }
+.frame-edit-field select { min-width: 0; }
+.frame-edit-color input[type="color"] { width: 34px; height: 29px; padding: 2px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); }
+.frame-edit input[type="number"] { width: 60px; padding: 3px 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; }
+.frame-edit-head { display: grid; gap: 8px; padding-top: 9px; border-top: 1px solid var(--line); }
+.frame-edit-head h3 { margin: 0; font-size: 14px; }
+.frame-edit-save { padding-top: 9px; border-top: 1px solid var(--line); }
+.frame-edit button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 700px) {
+  .frame-edit { width: calc(100% - 14px); padding: 10px; }
+  .frame-edit-workspace { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .frame-edit-scroller { height: clamp(190px, 42vh, 330px); }
+}

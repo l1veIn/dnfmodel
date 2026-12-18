@@ -49,7 +49,8 @@ class CharacterPreview:
             raise ValueError('Native weapon insertion layer is missing')
         self.label = spec.get('label', '原版武器')
         self.note = spec['note']
-        self.options = [{'id': key, 'label': row['label']} for key, row in self.weapons.items()]
+        # layers name the exact equipment images, so an issue can record which item was shown, not only its kind.
+        self.options = [{'id': key, 'label': row['label'], 'layers': list(row.get('layers', []))} for key, row in self.weapons.items()]
         self.trial = spec.get('foreground_trial')
         self.foreground = {}
         if self.trial:

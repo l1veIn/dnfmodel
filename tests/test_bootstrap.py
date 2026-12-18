@@ -87,9 +87,14 @@ class StartupTests(unittest.TestCase):
             reply.status = 200
             reply.read.side_effect = [
                 b'<a id="navAni">',
-                json.dumps(dict(app="dnf-workbench", instance=other)).encode(),
+                json.dumps(dict(app="dnf-workbench", instance=other, **launcher.identity())).encode(),
+                # this workspace, but started before servers reported their version (install.md D1): not reused
                 json.dumps(dict(app="dnf-workbench", instance=ident)).encode(),
+                json.dumps(dict(app="dnf-workbench", instance=ident, version=launcher.identity()["version"], build="0" * 16)).encode(),
+                json.dumps(dict(app="dnf-workbench", instance=ident, pid=1, **launcher.identity())).encode(),
             ]
+            self.assertFalse(launcher.ready(8800))
+            self.assertFalse(launcher.ready(8800))
             self.assertFalse(launcher.ready(8800))
             self.assertFalse(launcher.ready(8800))
             self.assertTrue(launcher.ready(8800))
@@ -115,7 +120,9 @@ class StartupTests(unittest.TestCase):
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / rel, self.root / rel)
         env = dict(os.environ, PATH="", DNF_WORKBENCH_OFFLINE="1")
-        cmd = [os.environ["COMSPEC"], "/d", "/c", app, "--check"]
+        # An explicit .\ path: with NoDefaultCurrentDirectoryInExePath set (as agent shells do), cmd.exe does not look in the
+        # current folder, so a bare name with an empty PATH is "not recognized" before the launcher even runs.
+        cmd = [os.environ["COMSPEC"], "/d", "/c", ".\\" + app, "--check"]
         fail = subprocess.run(cmd, cwd=self.root, env=env, timeout=15, capture_output=True)
         self.assertEqual(fail.returncode, 3)
         self.assertFalse((self.root / ".local").exists())

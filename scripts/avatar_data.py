@@ -17,7 +17,8 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dnfmodel_env import WORK as ROOT  # noqa: E402
 DLL = ROOT / "tools" / "downloads" / "dnf_avatar_studio_1.8.1" / "avatar_data.dll"
 OUT = ROOT / "kb" / "sources" / "avatar_studio"
 SLOTS = ("skin", "cap", "hair", "face", "neck", "coat", "belt", "pants", "shoes", "weapon")

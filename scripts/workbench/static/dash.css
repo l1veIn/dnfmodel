@@ -242,3 +242,13 @@ ul.plain, ol.plain { list-style: none; margin: 0; padding: 0; display: flex; fle
 .stDeleteConfirm { border: 1px solid var(--open); border-radius: 6px; padding: 7px; margin-top: 6px; }
 .stDeleteConfirm p { margin: 0 0 6px; }
 @media (max-width: 740px) { .buffDetailGrid { grid-template-columns: 1fr; } .buffCards { grid-template-columns: 1fr; } }
+
+/* dnfmodel project panel */
+.product .nextstep { font-weight: 600; margin: .2rem 0 .6rem; }
+.product ul.modules { list-style: none; padding: 0; margin: 0 0 .6rem; display: grid; gap: .3rem; }
+.product li.mod { display: flex; gap: .6rem; align-items: baseline; flex-wrap: wrap; }
+.product li.mod .st { min-width: 4.5em; font-size: .85em; padding: 0 .4em; border-radius: 4px; background: #2b3242; color: #cfd6e4; text-align: center; }
+.product li.mod.done .st { background: #1f5130; color: #c7f0d1; }
+.product li.mod.in_progress .st, .product li.mod.check .st { background: #5a4a1a; color: #f6e3a8; }
+.product audio { height: 32px; max-width: 240px; }
+.product img.vprev { max-width: 100%; max-height: 260px; background: repeating-conic-gradient(#3a3f4b 0 25%, #2e323c 0 50%) 0 0/16px 16px; }

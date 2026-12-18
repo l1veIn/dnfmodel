@@ -13,11 +13,13 @@ import tempfile
 import threading
 from functools import lru_cache
 from pathlib import Path
+import sys
 
 from PIL import Image
 from dnf_paths import GAME
 
-ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 KB = ROOT / "kb" / "kb.sqlite"
 CACHE = ROOT / "kb" / "cache"
 PAD = 6
@@ -35,7 +37,7 @@ def npk_entries(path_text):
 
 @lru_cache(maxsize=128)
 def load_img(path_text, img_path):
-    from survey_gunner_effects import reader
+    from dnf_img import reader
     entry = npk_entries(path_text)[img_path]
     with open(path_text, "rb") as stream:
         stream.seek(entry["offset"])
@@ -46,16 +48,92 @@ def reset():
     npk_entries.cache_clear()
     load_img.cache_clear()
     official_npk.cache_clear()
+    official_status.cache_clear()
+    client_npks.cache_clear()
+
+
+# Official resources are the client's own NPKs, whose names start with "sprite" (players' patches use other names).
+# The resource library kb/kb.sqlite is only an index of them: it is built by scripts/dnf_kb.py in the development checkout
+# and does not exist in a new player workspace, and it goes stale when the client updates. So the client folder itself is
+# the authority, and the library is only a shortcut.
+
+
+@lru_cache(maxsize=4)
+def client_npks(game_text):
+    """Lower-case name -> path of the client's official NPKs."""
+    return {p.name.lower(): p for p in Path(game_text).iterdir()
+            if p.suffix.lower() == ".npk" and p.name.lower().startswith("sprite") and p.is_file()}
+
+
+def _library_npk(img_path, game):
+    if not KB.exists():
+        return None
+    try:
+        db = sqlite3.connect(f"file:{KB}?mode=ro", uri=True)
+        try:
+            row = db.execute("select n.name from img i join npk n on n.id=i.npk where i.path=? and lower(n.name) like 'sprite%' limit 1", (img_path,)).fetchone()
+        finally:
+            db.close()
+    except sqlite3.Error:
+        return None
+    return Path(game) / row[0] if row and (Path(game) / row[0]).is_file() else None
+
+
+def _client_npk(img_path, game):
+    """(path of the client NPK holding img_path or None, {npk name: read error}), from the NPK indexes themselves.
+
+    The client names an NPK after the folder of its IMGs ('/' -> '_'), e.g. sprite/character/fighter/equipment/growtype/kaiser/x.img
+    is in sprite_character_fighter_equipment_growtype_kaiser.NPK, so that NPK and its parent folders' NPKs are read first. Then
+    every NPK of the same family down to the class folder (sprite_character_fighter*), which covers split and (tn) packages."""
+    npks = client_npks(str(game))
+    folders = img_path.lower().split("/")[:-1]
+    errors, tried = {}, set()
+
+    def holds(name):
+        tried.add(name)
+        try:
+            return img_path in npk_entries(str(npks[name]))
+        except (OSError, ValueError) as error:  # a damaged NPK is reported, never mistaken for "the client has no such IMG"
+            errors[npks[name].name] = f"{type(error).__name__}: {error}"
+            return False
+
+    for n in range(len(folders), 0, -1):
+        name = "_".join(folders[:n]) + ".npk"
+        if name in npks and holds(name):
+            return npks[name], errors
+    if len(folders) >= 2:
+        for n in range(len(folders), max(2, min(len(folders), 3)) - 1, -1):
+            prefix = "_".join(folders[:n])
+            for name in sorted(npks):
+                if name not in tried and (name.startswith(prefix + "_") or name.startswith(prefix + "(") or name == prefix + ".npk") and holds(name):
+                    return npks[name], errors
+    return None, errors
+
+
+@lru_cache(maxsize=4096)
+def official_status(img_path):
+    """Where the official original of img_path is, for the pages: dict(state, npk, errors).
+
+    state: found (npk is its path), no_client (no game folder configured), absent (the client really has no such IMG) or
+    unreadable (not found, and some candidate NPKs could not be read, so the answer is uncertain)."""
+    if GAME is None:
+        return dict(state="no_client", npk=None, errors={})
+    found = _library_npk(img_path, GAME)
+    errors = {}
+    if found is None:
+        try:
+            found, errors = _client_npk(img_path, GAME)
+        except OSError as error:  # the game folder itself cannot be listed
+            found, errors = None, {str(GAME): f"{type(error).__name__}: {error}"}
+    if found is not None:
+        return dict(state="found", npk=str(found), errors=errors)
+    return dict(state="unreadable" if errors else "absent", npk=None, errors=errors)
 
 
 @lru_cache(maxsize=4096)
 def official_npk(img_path):
-    if GAME is None or not KB.exists():
-        return None
-    db = sqlite3.connect(f"file:{KB}?mode=ro", uri=True)
-    row = db.execute("select n.name from img i join npk n on n.id=i.npk where i.path=? and lower(n.name) like 'sprite%' limit 1", (img_path,)).fetchone()
-    db.close()
-    return str(GAME / row[0]) if row else None
+    """Path of the client NPK holding the official img_path, or None."""
+    return official_status(img_path)["npk"]
 
 
 def geometry(img):

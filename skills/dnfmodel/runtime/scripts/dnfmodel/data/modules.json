@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "note": "制作模块。support: ready 已有工具并经过测试；guided 有工具，需要 Agent 按参考文档推进；experimental 可做但未在实机验证；manual 需要玩家另备工具或资源。",
+  "modules": [
+    {"id": "base_design", "label": "角色设定", "support": "ready",
+     "detail": "整理参考图、发型、配色、服装、饰品、比例，形成可复用的视觉设定。", "reference": "references/character-design.md"},
+    {"id": "pilot", "label": "待机和跑步小样", "support": "ready",
+     "detail": "按目标职业原版动作画待机和跑步，工作台左原版右新版、叠同一把武器。", "reference": "references/production.md"},
+    {"id": "full_motion", "label": "全部角色动作", "support": "ready",
+     "detail": "补齐职业主骨架的全部帧位，常用动作精修。", "reference": "references/production.md"},
+    {"id": "weapon_fit", "label": "武器贴合", "support": "ready",
+     "detail": "握点检查，覆盖多种武器、双持、空手和遮挡。", "reference": "references/weapon-grip.md"},
+    {"id": "npk_export", "label": "NPK 打包", "support": "ready",
+     "detail": "打包并回读校验，导出安装说明。", "reference": "references/export.md"},
+    {"id": "showcase", "label": "GIF 对比展示", "support": "ready",
+     "detail": "左原版右新版的对比动图和预览页。", "reference": "references/export.md"},
+    {"id": "custom_weapon", "label": "自定义武器", "support": "guided",
+     "detail": "替换一种武器装扮的外观，单独成包。", "reference": "references/effects.md"},
+    {"id": "buff", "label": "Buff 演出", "support": "guided",
+     "detail": "Buff 立绘动画，Bink 1 透明视频。编码需要玩家自备 RAD Video Tools。", "reference": "references/video.md"},
+    {"id": "skill_fx", "label": "技能特效", "support": "experimental",
+     "detail": "技能中的人物和道具。很多特效是 V5 格式，只能整幅改写，内存开销大。", "reference": "references/effects.md"},
+    {"id": "awakening_art", "label": "觉醒插图", "support": "guided",
+     "detail": "觉醒切入立绘与一觉插图，写入对应 IMG。", "reference": "references/video.md"},
+    {"id": "awakening_video", "label": "觉醒动画演出", "support": "guided",
+     "detail": "用视频或关键帧做成切入帧序列。没有视频模型时先出分镜和提示词。", "reference": "references/video.md"},
+    {"id": "voice", "label": "角色配音", "support": "experimental",
+     "detail": "攻击、技能、觉醒、受击、死亡、Buff 语音，替换 SoundPacks 中的同名 ogg。", "reference": "references/audio.md"},
+    {"id": "sfx", "label": "攻击与打击音效", "support": "experimental",
+     "detail": "挥动、命中、技能音效，替换 SoundPacks 中的同名 ogg。", "reference": "references/audio.md"}
+  ]
+}

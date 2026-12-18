@@ -13,9 +13,25 @@
   <label class="field">配置 <select id="project"></select></label>
   <span id="summary" class="muted"></span>
   <span class="spacer"></span>
+  <button id="modeSwitch" type="button" hidden title="简洁视图只放要你判断的内容；专业视图有全部动作、逐帧和问题单">专业视图</button>
   <button id="allIssues" type="button" aria-pressed="false">问题总表</button>
   <button id="reload" type="button" title="重新读取帧和审核记录（final 或打包之后）">刷新</button>
 </header>
+<div id="simple" class="simple" hidden>
+  <div class="simple-head">
+    <div><h2 id="sTitle"></h2><p id="sLead" class="muted"></p></div>
+    <span class="spacer"></span>
+    <div id="sStages" class="tabs" role="tablist" aria-label="制作阶段"></div>
+  </div>
+  <div id="sDecided" class="decided" role="status" aria-live="polite" hidden></div>
+  <div id="sBody"></div>
+  <section id="sMark" class="card mark" hidden>
+    <h3 id="sMarkTitle">哪里不对？</h3>
+    <p id="sMarkWhere" class="muted"></p>
+    <textarea id="sMarkNote" placeholder="说一句就行，比如“手没握住”“这里露了”。不写也可以。"></textarea>
+    <div class="row"><button id="sMarkSubmit" type="button" class="primary">记下来</button><button id="sMarkCancel" type="button">取消</button></div>
+  </section>
+</div>
 <div class="app">
   <aside class="units">
     <div class="tabs" id="assets" role="tablist"></div>
@@ -37,6 +53,7 @@
 
   <main id="viewer">
     <div class="title"><h2 id="unitTitle">读取中…</h2><span id="unitSub" class="muted"></span></div>
+    <p id="sceneNote" class="scene-note" hidden></p>
     <div id="stage"></div>
     <div class="controls">
       <button id="play" type="button">暂停</button>
@@ -158,6 +175,7 @@
   </div>
 </dialog>
 <script src="/static/frame_edit.js"></script>
+<script src="/static/simple.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

@@ -13,8 +13,7 @@ from dnf_paths import require_game
 from character_catalog import resolve_character, LABELS
 from dnf_resources import read_npk
 
-ROOT = Path(__file__).resolve().parents[1]
-KIT = ROOT / ".claude/skills/dnf-character-patch"
+from dnfmodel_env import WORK as ROOT, KIT, TOOL, ensure_workspace
 DESIGN = ROOT / "design"
 
 
@@ -71,6 +70,17 @@ def plan_for(role, plan, segments):
     return clips
 
 
+def mark_inferred(clips, core):
+    """Groups named from a class's shipped common groups without a hand-written guide carry "inferred": the names are the
+    tool's reading of the client (character_motions.json core, checked by class_survey.refine_core), not checked frame by
+    frame. sheet plan warns when the pilot is built from them."""
+    names = set(core or {})
+    for clip in clips:
+        if clip["name"] in names:
+            clip["inferred"] = True
+    return clips
+
+
 def preview_for(role, plan, game):
     layers = role["equipment_layers"]
     label = role["weapon"]
@@ -89,7 +99,8 @@ def reference_sheets(key, data, clips):
     from PIL import Image, ImageDraw
     os.environ["PATCH_ID"] = key
     sys.path.insert(0, str(KIT / "scripts"))
-    from kit import source, motion
+    sys.path.insert(0, str(TOOL / "scripts"))
+    from kit import source, motion, grips
     from kit.config import P
     from kit.hands import sprite_hands
     from workbench.character_preview import load
@@ -108,12 +119,15 @@ def reference_sheets(key, data, clips):
             img = source.native_world(i)
             poses.append(img)
             armed.append(overlay.compose(img, i, "native", overlay.default))
-            meta = data["review_frames"].get(str(i), {})
-            hint = meta.get("grip")
-            points = [hint] if hint else ([] if meta.get("no_grip") else
-                                          [[round(x), round(y)] for x, y, *_ in sprite_hands(i)])
-            if not hint and len(points) == 1:
-                data["review_frames"].setdefault(str(i), {}).update(grip=points[0], estimated=True)
+            parsed = grips.of(data, i)
+            if parsed["kind"] == "unknown":
+                # Every detected point is kept, one or two (two fists of a fighter, two pistols): sheet plan, import, check,
+                # status and grip-check all read the same record, marked as the tool's estimate until someone checks it.
+                points = [[round(x), round(y)] for x, y, *_ in sprite_hands(i)]
+                if points:
+                    data["review_frames"].setdefault(str(i), {}).update(grips.record(points, "detected"))
+            else:
+                points = parsed["points"]
             hints.append(points)
         boxes = [im.getbbox() for im in poses + armed if im.getbbox()]
         if not boxes:
@@ -158,13 +172,28 @@ def main():
                 parser.error("请提供 PNG、JPG 或 WebP 人物参考图。")
             ext = image.format.lower()
             image.verify()
-    game = require_game()
     index = DESIGN / "projects.json"
     registry = read(index) if index.exists() else {"projects": []}
+    ensure_workspace()
     root = DESIGN / key
-    if any(p.exists() for p in (root, ROOT / "materials" / (key + "_source"), ROOT / "output" / (key + "_v01"))) or any(
-            key.casefold() in {i.casefold() for i in [p["id"], *p["designs"]]} for p in registry["projects"]):
+
+    def taken(rows):
+        # An entry left by the interview (dnfmodel brief start) for this same ID is ours to fill in, not a clash.
+        return any(key.casefold() in {i.casefold() for i in [p["id"], *p["designs"]]} for p in rows
+                   if not (p.get("stage") == "interview" and p["id"] == key))
+
+    leftovers = [p for p in (ROOT / "materials" / (key + "_source"), ROOT / "output" / (key + "_v01")) if p.exists()]
+    mine = next((p for p in registry["projects"] if p["id"] == key), None)
+    # Back at a snapshot from before `new` (the interview): patch.json is gone, but the registry entry is this project's own
+    # and the original materials and drawn frames outside that snapshot are still there. Building the class project again
+    # fills patch.json back in and keeps every drawn frame; anything else with this ID is a different project.
+    reentry = (not (root / "patch.json").exists() and mine is not None and mine.get("designs", [key]) == [key]
+               and (leftovers or mine.get("stage") == "interview"))
+    if not reentry and ((root / "patch.json").exists() or leftovers or taken(registry["projects"])):
         raise SystemExit("这个项目 ID 已存在，未写入。继续原项目或使用不同的 ID。")
+    if reentry and leftovers:
+        print("接着用这个项目已有的原版资料和已画的帧，重新建立职业工程（不删除任何已画的帧）。")
+    game = require_game()  # after the ID check: a clash is reported the same with or without a client
     role = resolve_character(args.role, game, args.weapon)
     preset = (read(KIT / "assets/fslayer_246.json") if role["id"] == "swordman_at" else
               read(KIT / "assets/character_motions.json").get(role["prefix"], {}))
@@ -203,16 +232,41 @@ def main():
     write(root / "patch.json", data)
     write(root / "workbench/character_preview.json", preview)
     subprocess.run(cmd + [key, "composites"], cwd=ROOT, env=env, check=True)
-    clips = plan_for(role, preset, read(root/"segments_auto.json")["clips"])
-    write(root / "clips.json", {"clips": clips, "note":"结合原版动作总图核对各组，待辨认段只按画面连续性初分。"})
+    segments = read(root/"segments_auto.json")["clips"]
+    core_notes = []
+    if preset.get("core") and not preset.get("clips"):
+        # No hand-written guide for this class: check the shipped common groups against the client before naming them.
+        os.environ["PATCH_ID"] = key  # kit.config reads it once, on first import (reference_sheets below needs this project)
+        sys.path.insert(0, str(KIT / "scripts"))
+        from kit import class_survey
+        skel = class_survey.skeleton(role, game)
+        core, core_notes, _ = class_survey.refine_core(skel, class_survey.Layers(skel, game), preset["core"], segments)
+        preset = dict(preset, core=core)
+        if core.get("待机"):
+            data["standing_frames"] = core["待机"]
+    clips = plan_for(role, preset, segments)
+    note = "结合原版动作总图核对各组，待辨认段只按画面连续性初分。"
+    if preset.get("core") and not preset.get("clips"):
+        mark_inferred(clips, preset["core"])
+        note = ("这个职业没有手写指南：标了 inferred 的常用段（待机、走路、跑步、跳跃等）是工具按随工具发布的预设和画面测量推断的，"
+                "没有逐帧核实；画小样前先看原版总图确认。" + note)
+    write(root / "clips.json", {"clips": clips, "note": note, **({"core_notes": core_notes} if core_notes else {})})
+    for line in core_notes:
+        print("动作分段：" + line)
     reference_sheets(key, data, clips)
     write(root / "patch.json", data)
     if index.exists():
         registry = read(index)
-    if any(key.casefold() in {i.casefold() for i in [p["id"], *p["designs"]]} for p in registry["projects"]):
+    if taken(registry["projects"]) and not reentry:
         raise SystemExit("准备素材时该项目 ID 已登记，保留现有登记。")
-    registry["projects"].insert(0, {"id": key, "name": role["name"] + "改" + name, "character": name, "class": role["name"],
-        "profession": role["id"], "designs": [key], "current": key, "npk": [data["npk_stem"]], "exact_stem": True})
+    entry = {"id": key, "name": role["name"] + "改" + name, "character": name, "class": role["name"],
+             "profession": role["id"], "designs": [key], "current": key, "npk": [data["npk_stem"]], "exact_stem": True}
+    old = next((p for p in registry["projects"] if p["id"] == key), None)
+    if old is not None:
+        old.pop("stage", None)
+        old.update(entry)
+    else:
+        registry["projects"].insert(0, entry)
     write(index, registry)
     print("原版已准备，尚未绘制。补全 patch.json 的角色特征、参考图与来源，再做小样。")
     print(f"改版透明帧写入 output/{data['out']}/native_frames/，按原始编号保存，如 0009.png。")
@@ -229,3 +283,4 @@ def cli():
 
 if __name__ == "__main__":
     cli()
+
