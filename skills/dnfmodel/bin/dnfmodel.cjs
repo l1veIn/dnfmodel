@@ -81,6 +81,27 @@ function copyTree(src, dst) {
   }
 }
 
+// What a build is: the version number alone is not enough (two candidate builds can share one), so installs and backups
+// also compare a hash of the skill's files (relative path + bytes, without the install marker and Python caches).
+function treeHash(dir) {
+  const h = crypto.createHash("sha256");
+  const walk = (folder, rel) => {
+    let entries;
+    try { entries = fs.readdirSync(folder, { withFileTypes: true }); } catch { return; }
+    entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+    for (const entry of entries) {
+      if (entry.name === "__pycache__" || entry.name === MARKER || entry.name === "node_modules" || entry.name.endsWith(".pyc")) continue;
+      const full = path.join(folder, entry.name), name = rel ? rel + "/" + entry.name : entry.name;
+      if (entry.isDirectory()) walk(full, name);
+      else if (entry.isFile()) h.update(name + "\0").update(fs.readFileSync(full)).update("\0");
+    }
+  };
+  walk(dir, "");
+  return h.digest("hex").slice(0, 12);
+}
+let ownHash = null;
+function buildHash() { return ownHash || (ownHash = treeHash(SKILL_DIR)); }
+
 function sameDir(a, b) {
   try { return fs.realpathSync(a).toLowerCase() === fs.realpathSync(b).toLowerCase(); } catch { return false; }
 }
@@ -99,27 +120,30 @@ function backupsOf(agent) {
     const version = readText(path.join(dir, "runtime", "VERSION")).trim() || marker.version || "unknown";
     let time = Date.parse(marker.backed_up || "");
     if (Number.isNaN(time)) { try { time = fs.statSync(dir).mtimeMs; } catch { time = 0; } }
-    return { name, dir, version, time };
+    return { name, dir, version, time, content: marker.content || treeHash(dir) };
   }).sort((a, b) => a.time - b.time || a.name.localeCompare(b.name));
 }
 
 function backupInstalled(agent, dir, reason = "replaced") {
   const old = JSON.parse(readText(path.join(dir, MARKER)) || "{}");
   const version = readText(path.join(dir, "runtime", "VERSION")).trim() || old.version || "unknown";
+  const content = treeHash(dir);
   const now = new Date();
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\..+/, "");
   const folder = path.join(STATE, "skill-backups");
-  const target = path.join(folder, `${agent}-${version}-${stamp}`);
+  const target = path.join(folder, `${agent}-${version}-${stamp}-${content.slice(0, 8)}`);
   const tmp = path.join(folder, `.partial-${agent}-${process.pid}`);  // not "<agent>-…", so backupsOf never lists it
   fs.rmSync(tmp, { recursive: true, force: true });
   copyTree(dir, tmp);
-  fs.writeFileSync(path.join(tmp, MARKER), JSON.stringify({ ...old, version, agent, backed_up: now.toISOString(), reason, from: dir }, null, 2));
-  for (const row of backupsOf(agent)) if (row.version === version && row.dir !== target) fs.rmSync(row.dir, { recursive: true, force: true });
+  fs.writeFileSync(path.join(tmp, MARKER), JSON.stringify({ ...old, version, content, agent, backed_up: now.toISOString(), reason, from: dir }, null, 2));
+  for (const row of backupsOf(agent)) {
+    if (row.version === version && row.content === content && row.dir !== target) fs.rmSync(row.dir, { recursive: true, force: true });
+  }
   fs.rmSync(target, { recursive: true, force: true });
   fs.renameSync(tmp, target);
   const all = backupsOf(agent);
   for (const row of all.slice(0, Math.max(0, all.length - KEEP_BACKUPS))) fs.rmSync(row.dir, { recursive: true, force: true });
-  return { version, path: target };
+  return { version, content, path: target };
 }
 
 // First run of an installed version (whatever put it there): keep a copy so a later overwrite can be rolled back.
@@ -128,7 +152,9 @@ function snapshotInstalled() {
     for (const [agent, dir] of Object.entries(agentDirs())) {
       if (!fs.existsSync(path.join(dir, "SKILL.md")) || !isOurSkill(dir)) continue;
       const version = readText(path.join(dir, "runtime", "VERSION")).trim();
-      if (!version || backupsOf(agent).some(row => row.version === version)) continue;
+      if (!version) continue;
+      const content = treeHash(dir);
+      if (backupsOf(agent).some(row => row.version === version && row.content === content)) continue;
       backupInstalled(agent, dir, "first-run");
     }
   } catch (error) {
@@ -147,7 +173,9 @@ function installSkill(agents, force) {
     if (fs.existsSync(dir)) {
       if (!isOurSkill(dir)) throw new Error(`${dir} 已有一个不是 dnfmodel 的 Skill，未覆盖。`);
       const current = readText(path.join(dir, "runtime", "VERSION")).trim();
-      if (current === VERSION && !force) { done.push({ agent, dir, status: "up-to-date", version: VERSION }); continue; }
+      // Same version and same files: nothing to do. Same version, other files (another build of a candidate, a hand-edited
+      // copy): replace it, with a backup, like an upgrade.
+      if (current === VERSION && treeHash(dir) === buildHash() && !force) { done.push({ agent, dir, status: "up-to-date", version: VERSION }); continue; }
       backup = backupInstalled(agent, dir);
       const lstat = fs.lstatSync(dir);
       if (lstat.isSymbolicLink()) fs.unlinkSync(dir); else fs.rmSync(dir, { recursive: true, force: true });
@@ -155,9 +183,10 @@ function installSkill(agents, force) {
     const tmp = dir + ".installing";
     fs.rmSync(tmp, { recursive: true, force: true });
     copyTree(SKILL_DIR, tmp);
-    fs.writeFileSync(path.join(tmp, MARKER), JSON.stringify({ version: VERSION, agent, installed: new Date().toISOString(), source: SKILL_DIR }, null, 2));
+    fs.writeFileSync(path.join(tmp, MARKER), JSON.stringify({ version: VERSION, content: buildHash(), agent, installed: new Date().toISOString(), source: SKILL_DIR }, null, 2));
     fs.renameSync(tmp, dir);
-    done.push({ agent, dir, status: backup ? "upgraded" : "installed", version: VERSION, previous: backup && backup.version, backup: backup && backup.path });
+    const status = !backup ? "installed" : backup.version === VERSION ? "rebuilt" : "upgraded";
+    done.push({ agent, dir, status, version: VERSION, previous: backup && backup.version, backup: backup && backup.path });
   }
   return done;
 }
@@ -189,8 +218,11 @@ function rollback(agent) {
   const dir = agentDirs()[agent];
   if (!dir) throw new Error(`未知的 Agent：${agent}（可选 codex、claude）`);
   const current = fs.existsSync(dir) ? readText(path.join(dir, "runtime", "VERSION")).trim() : "";
-  // The newest backup of a different version: the current version's own snapshot is not a step back.
-  const rows = backupsOf(agent).filter(row => row.version !== current);
+  const content = fs.existsSync(dir) ? treeHash(dir) : "";
+  // The newest backup of a different build: the installed build's own snapshot is not a step back. Prefer another version;
+  // another build of the same version (a re-issued candidate) is the fallback.
+  const others = backupsOf(agent).filter(row => row.content !== content);
+  const rows = others.some(row => row.version !== current) ? others.filter(row => row.version !== current) : others;
   if (!rows.length) {
     throw new Error(`没有 ${agent} 的其他版本备份${current ? `（当前 ${current}）` : ""}。只有在这台电脑上运行过的版本才有备份；`
       + "也可以用 npx -y dnfmodel@<版本号> setup 安装指定版本。");
@@ -396,7 +428,9 @@ async function main() {
     const noPython = !!flag(args, "--no-python");
     const installed = installSkill(agents, force);
     for (const row of installed) {
-      const text = { "already-here": "就是当前目录", "up-to-date": `已是 ${row.version}`, installed: `已安装 ${row.version}`, upgraded: `已从 ${row.previous} 升级到 ${row.version}（旧版备份在 ${row.backup}）` }[row.status];
+      const text = { "already-here": "就是当前目录", "up-to-date": `已是 ${row.version}`, installed: `已安装 ${row.version}`,
+        upgraded: `已从 ${row.previous} 升级到 ${row.version}（旧版备份在 ${row.backup}）`,
+        rebuilt: `已换成新的 ${row.version} 构建（原来那份同版本号、内容不同，备份在 ${row.backup}）` }[row.status];
       say(`[${row.agent}] ${row.dir}：${text}`);
     }
     if (noPython) return 0;

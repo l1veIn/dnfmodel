@@ -98,5 +98,58 @@ class SetupOutcomeTests(unittest.TestCase):
         self.assertEqual(data["next"]["kind"], "ask_game_dir")
 
 
+@unittest.skipUnless(NODE, "node not installed")
+class SameVersionTests(unittest.TestCase):
+    """Two builds that carry the same version number: the newer one must not be skipped as "already installed"."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="dnfmodel 同版本 ", ignore_cleanup_errors=True)
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name)
+        self.home = self.base / "玩家 乙"
+        self.home.mkdir()
+        self.state = self.base / "state"
+        self.env = {k: v for k, v in os.environ.items() if k not in ("CLAUDE_CONFIG_DIR", "PYTHONPATH", "PATCH_ID")}
+        self.env.update(USERPROFILE=str(self.home), HOME=str(self.home), DNFMODEL_STATE=str(self.state),
+                        DNFMODEL_HOME=str(self.base / "工作区"), DNFMODEL_PYTHON=sys.executable, PYTHONUTF8="1")
+        self.installed = self.home / ".agents" / "skills" / "dnfmodel"
+
+    def build(self, name, note):
+        copy = self.base / name
+        shutil.copytree(SKILL, copy, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        (copy / "runtime" / "VERSION").write_text("0.3.1\n", "utf-8")
+        with (copy / "SKILL.md").open("a", encoding="utf-8") as f:
+            f.write(f"\n<!-- build {note} -->\n")
+        return copy
+
+    def setup_from(self, copy):
+        r = subprocess.run([NODE, str(copy / "bin" / "dnfmodel.cjs"), "setup", "--agent", "codex", "--no-python"],
+                           capture_output=True, text=True, encoding="utf-8", env=self.env, cwd=self.base, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return r
+
+    def test_different_build_same_version_is_replaced_and_backed_up(self):
+        old, new = self.build("构建 旧", "old"), self.build("构建 新", "new")
+        self.setup_from(old)
+        self.assertIn("build old", (self.installed / "SKILL.md").read_text("utf-8"))
+        r = self.setup_from(new)
+        self.assertIn("build new", (self.installed / "SKILL.md").read_text("utf-8"), r.stderr)
+        self.assertNotIn("已是", r.stderr)
+        backups = list((self.state / "skill-backups").iterdir())
+        self.assertTrue(any("build old" in (b / "SKILL.md").read_text("utf-8") for b in backups), backups)
+        # The same build again is a no-op.
+        again = self.setup_from(new)
+        self.assertIn("已是 0.3.1", again.stderr)
+
+    def test_rollback_reaches_the_other_build_of_the_same_version(self):
+        old, new = self.build("构建 旧", "old"), self.build("构建 新", "new")
+        self.setup_from(old)
+        self.setup_from(new)
+        r = subprocess.run([NODE, str(new / "bin" / "dnfmodel.cjs"), "rollback", "--agent", "codex"],
+                           capture_output=True, text=True, encoding="utf-8", env=self.env, cwd=self.base, timeout=300)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("build old", (self.installed / "SKILL.md").read_text("utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
