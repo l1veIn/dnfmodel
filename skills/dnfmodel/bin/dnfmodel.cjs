@@ -355,8 +355,8 @@ async function ensurePython() {
   return py;
 }
 
-function forward(py, args) {
-  const env = { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8", DNFMODEL_STATE: STATE };
+function forward(py, args, extra = {}) {
+  const env = { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8", DNFMODEL_STATE: STATE, ...extra };
   delete env.PYTHONHOME; delete env.PYTHONPATH; delete env.PATCH_ID;
   const r = cp.spawnSync(py, ["-X", "utf8", path.join(RUNTIME, "scripts", "dnfmodel_cli.py"), ...args], { stdio: "inherit", env, windowsHide: true });
   if (r.error) throw r.error;
@@ -376,6 +376,8 @@ function agentsFrom(value) {
 const HELP = `dnfmodel ${VERSION}
   npx -y dnfmodel                 安装 Skill、准备运行环境并检查（同 setup）
   dnfmodel setup [--agent codex|claude|all|none] [--no-python] [--force]
+                                  退出码：0 Skill 已装好且找到游戏；2 Skill 已装好，还要问玩家游戏目录
+                                  （或从多个客户端里选一个）；3 运行环境有问题
   dnfmodel uninstall [--agent ...] [--purge-runtime]   移除 Skill，不删除补丁工程
   dnfmodel rollback [--agent codex|claude]             回到上一个安装的版本
   dnfmodel where                                       显示各目录
@@ -399,9 +401,9 @@ async function main() {
     }
     if (noPython) return 0;
     const py = await ensurePython();
-    const code = forward(py, ["setup", ...args]);
-    say(`\n可以开始了：打开 ${installed.map(r => r.agent === "codex" ? "Codex，输入 $dnfmodel 我要制作一个角色补丁" : "Claude Code，输入 /dnfmodel 我要制作一个角色补丁").join("；或打开 ") || "Codex 或 Claude Code"}`);
-    return code;
+    // The Python side ends with the outcome (ready / ask for the game folder / fix the runtime) and its exit code
+    // (0 / 2 / 3, see setup_outcome in scripts/dnfmodel/cli.py); it is told which agents the skill went to.
+    return forward(py, ["setup", ...args], { DNFMODEL_INSTALLED_AGENTS: installed.map(r => r.agent).join(",") });
   }
   if (command === "install-skill") {
     args.shift();

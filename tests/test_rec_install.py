@@ -40,5 +40,63 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(json.loads((ROOT / "package.json").read_text("utf-8"))["version"], "0.3.1")
 
 
+class SetupOutcomeTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="dnfmodel 安装 ", ignore_cleanup_errors=True)
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name)
+        self.drives = self.base / "假盘"
+        self.drives.mkdir()
+        self.env = {k: v for k, v in os.environ.items() if k not in ("DNF_IMAGEPACKS2", "PATCH_ID", "PYTHONPATH")}
+        self.env.update(DNFMODEL_HOME=str(self.base / "玩家 工作区"), DNFMODEL_STATE=str(self.base / "state"), PYTHONUTF8="1",
+                        FAKE_ROOTS=str(self.drives), DNFMODEL_INSTALLED_AGENTS="codex")
+
+    def client(self, name):
+        folder = self.drives / "WeGameApps" / name / "ImagePacks2"
+        folder.mkdir(parents=True)
+        (folder / "sprite_character_fighter_atequipment_avatar_skin.NPK").write_bytes(HEADER)
+        return folder
+
+    def setup_cmd(self, *args):
+        return subprocess.run([sys.executable, "-X", "utf8", "-c", DRIVER, str(ROOT / "scripts"), "setup", *args],
+                              capture_output=True, text=True, encoding="utf-8", env=self.env, cwd=self.base, timeout=300)
+
+    def last_line(self, r):
+        return [line for line in r.stdout.splitlines() if line.strip()][-1]
+
+    def test_no_client_is_not_ready(self):
+        r = self.setup_cmd()
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertNotIn("环境就绪", r.stdout)
+        self.assertNotIn("可以开始了", r.stdout)
+        last = self.last_line(r)
+        self.assertIn("Skill 已装好", last)
+        self.assertIn("游戏安装目录", last)  # the sentence the agent relays to the player
+
+    def test_several_clients_are_listed(self):
+        a, b = self.client("地下城与勇士 甲"), self.client("地下城与勇士 乙")
+        r = self.setup_cmd()
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertNotIn("可以开始了", r.stdout)
+        tail = r.stdout[r.stdout.rindex("Skill 已装好"):]
+        self.assertIn(str(a.resolve()), tail)
+        self.assertIn(str(b.resolve()), tail)
+
+    def test_one_client_is_ready(self):
+        self.client("地下城与勇士：创新世纪")
+        r = self.setup_cmd()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        last = self.last_line(r)
+        self.assertIn("可以开始了", last)
+        self.assertIn("$dnfmodel", last)
+
+    def test_json_keeps_the_two_outcomes_apart(self):
+        r = self.setup_cmd("--json")
+        data = json.loads(r.stdout)
+        self.assertTrue(data["skill_installed"])
+        self.assertFalse(data["ready"])
+        self.assertEqual(data["next"]["kind"], "ask_game_dir")
+
+
 if __name__ == "__main__":
     unittest.main()
