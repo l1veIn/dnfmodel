@@ -426,6 +426,8 @@ def cmd_resume(a):
         lines.insert(0, _ambiguity_line(picked, row))
     if s.get("references"):
         lines.append("参考图：" + "、".join(s["references"]))
+    elif s.get("design") and s.get("stage") != "访谈中":
+        lines.append("参考图：未提供（工程里还没有玩家的参考图，按聊天里的图或文字描述画）")
     if s["last_snapshot"]:
         lines.append(f"最近快照：{s['last_snapshot']['name']}")
     if s["last_export"]:
@@ -586,8 +588,9 @@ def cmd_motion(a):
 
 
 def _frames_text(frames, limit=12):
+    """Numbers for "第 … 帧": every caller adds the 帧, so a cut list ends "等，共 32" (not "等 32 帧 帧")."""
     text = "、".join(str(f) for f in frames[:limit])
-    return text + (f" 等 {len(frames)} 帧" if len(frames) > limit else "")
+    return text + (f" 等，共 {len(frames)}" if len(frames) > limit else "")
 
 
 def _slots(text):
@@ -663,7 +666,9 @@ def cmd_issue_fix(a):
         event["frames_sha"] = followup.current_shas(design, slots)
     issues.append(design, event)
     frames = "、".join(str(f + 1) for f in item.get("frames", []))
-    print(f"#{a.number}（{item['unit']}" + (f" 第 {frames} 帧" if frames else "") + "）已标为已修，等玩家在工作台复核。")
+    emit(dict(project=row["id"], issue=a.number, unit=item["unit"], frames=[f + 1 for f in item.get("frames", [])], status="fixed",
+              note=event["note"], frames_version=event.get("frames_version")), getattr(a, "json", False),
+         f"#{a.number}（{item['unit']}" + (f" 第 {frames} 帧" if frames else "") + "）已标为已修，等玩家在工作台复核。")
 
 
 VERIFY_NOT_READY = 4  # workbench --verify: the service answers, but there is nothing to show the player yet (see "reason")
@@ -1051,7 +1056,7 @@ def parser():
     sp = add("issues", cmd_issues, "工作台里标记的问题")
     sp.add_argument("project")
     sp.add_argument("--all", action="store_true")
-    sp = add("issue-fix", cmd_issue_fix, "把问题标记为已修待复核", json_flag=False)
+    sp = add("issue-fix", cmd_issue_fix, "把问题标记为已修待复核")
     sp.add_argument("project")
     sp.add_argument("number", type=int)
     sp.add_argument("note")

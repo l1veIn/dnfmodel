@@ -66,7 +66,7 @@ def package_state(design, data=None):
 def old_package_text(info):
     """One sentence on a package that is not the frames now, for status, stage and export."""
     if info["state"] == "old":
-        return (f"{info['npk']} 打包时的画面和现在不一样" + (f"（第 {_frames(info['changed'])} 帧不同）" if info.get("changed") else "")
+        return (f"{info['npk']} 打包时的画面和现在不一样" + (f"（{_frames(info['changed'])}不同）" if info.get("changed") else "")
                 + "，包里不是现在的样子")
     if info["state"] == "unknown":
         return f"不知道 {info['npk']} 是哪一版画面打的包（不是 dnfmodel export 打的，或打包后文件变了）"
@@ -171,13 +171,13 @@ def export(pid, label="", skip_grip=False, skip_build=False, allow_old=False):
     if still:
         notes.append(f"握点检查报告和现在的第 {still[:12]} 帧对不上（检查后画面又变了{'，--skip-grip 没有重跑' if skip_grip else ''}），"
                      "这部分结果不算数，导出后请重跑握点检查。")
-        player.append(f"第 {_frames(still)} 帧在最后一次检查之后又改过，拿武器的样子还没重新检查。")
+        player.append(f"{_frames(still)}在最后一次检查之后又改过，拿武器的样子还没重新检查。")
     elif skip_grip and not grip.exists():
         notes.append("--skip-grip：没有握点检查报告，这次导出没有检查拿武器的样子。")
         player.append("这次没有检查拿武器的样子。")
     if report.get("flagged"):
         notes.append(f"握点检查有 {len(report['flagged'])} 帧待看（工作台帧号 {report['flagged'][:12]}）。导出不阻止，但请先确认是遮挡而不是脱手。")
-        player.append(f"第 {_frames(report['flagged'])} 帧拿武器的手可能没对上（也可能只是被挡住），进游戏前带上武器看一眼。")
+        player.append(f"{_frames(report['flagged'])}拿武器的手可能没对上（也可能只是被挡住），进游戏前带上武器看一眼。")
     try:
         sys.path.insert(0, str(env.HERE / "workbench"))
         import issues as review_log
@@ -213,10 +213,11 @@ def export(pid, label="", skip_grip=False, skip_build=False, allow_old=False):
     unchecked = plans.unverified_grips(design, data)
     if unchecked:
         notes.append(f"有 {len(unchecked)} 帧的握持没人核对过（工作台帧号 {[s + 1 for s in unchecked[:12]]}）。")
-        player.append(f"有 {len(unchecked)} 帧拿武器的样子还没人逐帧对过（第 {_frames([s + 1 for s in unchecked])} 帧）。")
+        player.append(f"有 {len(unchecked)} 帧拿武器的样子还没人逐帧对过（{_frames([s + 1 for s in unchecked])}）。")
     hidden = plans.hidden_grips(design, data)
     stage_view = stage_manifest(design, data)
     notes += [n for n in stage_view.get("notes", []) if n not in notes]
+    player += [p for p in stage_view.get("player_notes", []) if p not in player]
     if stage_view.get("not_reviewed"):
         notes.append(f"有 {len(stage_view['not_reviewed'])} 组动作 Agent 还没看图复核（{'、'.join(stage_view['not_reviewed'][:8])}）。导出不阻止，先告诉玩家。")
         rest = stage_view["not_reviewed"]
@@ -328,17 +329,18 @@ def _more(items, shown, unit="处"):
 
 
 def _frames(numbers, most=12):
-    """Player frame numbers in plain words: 3、4、19 (and N more)."""
+    """Player frame numbers in plain words, the unit included: 第 3、4、19 帧; a cut list says how many in all,
+    第 1、2、…、12 帧等 32 帧 (the caller adds no 帧 of its own: regression "等 32 帧 帧")."""
     numbers = list(numbers)
-    text = "、".join(map(str, numbers[:most]))
-    return text + (f" 等 {len(numbers)} 帧" if len(numbers) > most else "")
+    text = "第 " + "、".join(map(str, numbers[:most])) + " 帧"
+    return text + (f"等 {len(numbers)} 帧" if len(numbers) > most else "")
 
 
 def _issue_place(item):
     """Where an issue is, in the player's words: 跑步第 19 帧."""
     frames = [s + 1 for s in (item.get("frames") or [])]
     name = item.get("unit") or ""  # character issues are filed per action group (its name)
-    return f"{name}第 {_frames(frames, 4)} 帧" if frames else (name or f"第 {item['issue']} 条")
+    return f"{name}{_frames(frames, 4)}" if frames else (name or f"第 {item['issue']} 条")
 
 
 def stage_manifest(design, data):
@@ -360,7 +362,22 @@ def stage_manifest(design, data):
         notes.append(f"第 {s['ungrouped'][:12]} 帧不在任何动作分段里，没被检查过。")
     if hidden:
         notes.append(f"有 {len(hidden)} 帧的手被挡住、看不到握持（Agent 看过，工作台帧号 {sorted(hidden)[:12]}）：不算核对通过，请玩家带武器看一眼。")
+    player = []
+    # The player's approval no longer counts (the frames changed, the player asked for a redraw, or an older version did not
+    # record what the player saw): the readme says so, not only status (regression D-7).
+    again = [a for w in s.get("waiting", []) if w.get("kind") == "reapprove" for a in w.get("actions", [])]
+    if again:
+        notes += [w["text"] + "导出不阻止，但要告诉玩家这一版还没被认可。" for w in s.get("waiting", []) if w.get("kind") == "reapprove"]
+        player.append(f"你之前确认过的{'、'.join(again[:6])}{_more(again, 6, '组')}，这一版改过了（或者当时没记下你看到的画面），"
+                      "你的确认还不算数：分享前请在工作台再看一眼。")
+    # Groups the tool split by itself and could not name (classes without a hand-written guide): checked less (regression D-11).
+    unnamed = [n for n in plans.clips(design) if n.startswith("待辨认")]
+    if unnamed:
+        notes.append(f"还有 {len(unnamed)} 组动作是“待辨认”（工具按画面自动分的段，没有名字，也没有职业规则可查）："
+                     f"{'、'.join(unnamed[:6])}{_more(unnamed, 6, '组')}。导出不阻止，先告诉玩家。")
+        player.append(f"有 {len(unnamed)} 组动作是工具按画面自动分的段，没认出具体是什么动作，检查得比其他动作粗，进游戏后留意一下这些动作。")
     return dict(phase=s["phase"], phase_text=s["phase_text"], counts=s.get("counts", {}), no_clips=bool(s.get("no_clips")),
+                reapprove=again, unnamed=unnamed, player_notes=player,
                 ungrouped=s.get("ungrouped", []), grip_hidden=sorted(hidden),
                 machine_not_passed=[g["action"] for g in groups if g["machine"]["state"] not in ("pass",)],
                 not_reviewed=[g["action"] for g in groups if g["agent"]["state"] != "ok"],

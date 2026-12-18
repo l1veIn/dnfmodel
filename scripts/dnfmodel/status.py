@@ -221,7 +221,8 @@ def project_status(row):
                       grip_unverified=[s for s in unverified if s in pilot])
     production = _production(design, data)
     decisions = _decisions(design) if data or brief else []
-    references = [x for x in [(data.get("character") or {}).get("reference_image")] if x]
+    # patch.json starts with the placeholder "TODO path" when `new` had no picture (regression D-5): that is no reference
+    references = [x for x in [(data.get("character") or {}).get("reference_image")] if x and not str(x).startswith("TODO")]
     for path in [*(env.DESIGN / design).glob("front.*"), *(env.DESIGN / design / "refs").glob("*")]:
         if env.rel(path) not in references:
             references.append(env.rel(path))

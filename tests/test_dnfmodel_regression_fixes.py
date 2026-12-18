@@ -190,5 +190,83 @@ class InferredPoses(Base):
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 
 
+class Small(Base):
+    """Low-priority items of the regression: issue-fix --json, 参考图 placeholder, "帧 帧", readme on approvals and 待辨认."""
+
+    def py(self, code):
+        import subprocess
+        import textwrap
+        head = "import sys, json\nsys.path[:0] = [sys.argv[1], sys.argv[1] + '/workbench']\n"
+        r = subprocess.run([sys.executable, "-X", "utf8", "-c", head + textwrap.dedent(code), str(SCRIPTS)], capture_output=True,
+                           text=True, encoding="utf-8", env=self.env, cwd=self.base, timeout=600)
+        if r.returncode:
+            self.fail(r.stderr)
+        return json.loads([x for x in r.stdout.splitlines() if x.strip()][-1])
+
+    def test_issue_fix_answers_json(self):
+        design, _ = self.project(drawn=range(20))
+        log = design / "workbench" / "issues.jsonl"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text(json.dumps(dict(t="2026-12-18 03:00:00", op="open", by="user", asset="character", unit="跑步", frames=[9],
+                                       marks=[dict(frame=9, x=262, y=330, r=5)], note="手不对", issue=1), ensure_ascii=False) + "\n", "utf-8")
+        r = self.json_cli("issue-fix", PID, "1", "改了手")
+        self.assertEqual((r["issue"], r["status"], r["frames"], r["note"]), (1, "fixed", [10], "改了手"))
+        self.assertEqual(self.json_cli("issues", PID)["issues"][0]["status"], "fixed")
+
+    def test_placeholder_reference_reads_as_not_given(self):
+        design, _ = self.project()
+        data = json.loads((design / "patch.json").read_text("utf-8"))
+        data["character"]["reference_image"] = "TODO path"
+        (design / "patch.json").write_text(json.dumps(data, ensure_ascii=False), "utf-8")
+        self.assertNotIn("TODO path", self.json_cli("status", PID)["references"])
+        text = self.run_cli("resume", PID).stdout
+        self.assertNotIn("TODO", text.split("参考图")[-1].splitlines()[0] if "参考图" in text else "")
+        self.assertIn("参考图：未提供", text)
+
+    def test_frame_lists_say_frame_once(self):
+        r = self.py("""
+            from dnfmodel import export, cli
+            print(json.dumps([export._frames(range(1, 33)), export._frames([3, 4]), "第 " + cli._frames_text(list(range(1, 33))) + " 帧"],
+                             ensure_ascii=False))
+        """)
+        for text in r:
+            self.assertNotIn("帧 帧", text)
+            self.assertNotIn("帧帧", text)
+        self.assertEqual(r[1], "第 3、4 帧")
+        self.assertTrue(r[0].startswith("第 1、2") and r[0].endswith("等 32 帧"), r[0])
+
+    def manifest(self):
+        return self.py("""
+            from dnfmodel import export, common
+            print(json.dumps(export.stage_manifest('flowchar', common.patch_data('flowchar')), ensure_ascii=False))
+        """)
+
+    def test_readme_says_an_old_approval_needs_another_look(self):
+        """D-7: the approval of an older version (no pixels recorded) does not count; the export readme must say so."""
+        design, _ = self.project(drawn=range(20))
+        (design / "production.json").write_text(json.dumps(dict(approved_actions={"待机": dict(t="2026-12-18 00:31:00", source="user",
+                                                                                              note="小样确认")}), ensure_ascii=False), "utf-8")
+        m = self.manifest()
+        self.assertIn("待机", m["reapprove"])
+        self.assertTrue(any("待机" in p and "再看一眼" in p for p in m["player_notes"]), m["player_notes"])
+
+    def test_readme_names_the_unnamed_groups(self):
+        """D-11: groups still called 待辨认 are mentioned to the player."""
+        design, _ = self.project(drawn=range(20))
+        clips = json.loads((design / "clips.json").read_text("utf-8"))
+        clips["clips"].append(dict(name="待辨认 1", action="待辨认 1", start=16, end=19, inferred=True))
+        clips["clips"][3]["end"] = 15
+        (design / "clips.json").write_text(json.dumps(clips, ensure_ascii=False), "utf-8")
+        m = self.manifest()
+        self.assertEqual(m["unnamed"], ["待辨认 1"])
+        self.assertTrue(any("自动分的段" in p for p in m["player_notes"]), m["player_notes"])
+        self.assertTrue(any("待辨认 1" in n for n in m["notes"]), m["notes"])
+
+    def test_nothing_to_say_when_approvals_hold_and_groups_are_named(self):
+        self.project(drawn=range(20))
+        m = self.manifest()
+        self.assertEqual((m["reapprove"], m["unnamed"], m["player_notes"]), ([], [], []))
+
+
 if __name__ == "__main__":
     unittest.main()
