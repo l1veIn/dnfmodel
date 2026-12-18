@@ -397,7 +397,10 @@ def _scrub(text):
         pass
     places.append((Path(os.path.expanduser("~")), "<用户目录>"))
     for folder, label in sorted(places, key=lambda x: -len(str(x[0]))):
-        for form in {str(folder), str(folder).replace("\\", "/"), json.dumps(str(folder))[1:-1]}:
+        # JSON files written with ensure_ascii=False keep Chinese folder names as they are; older ones escape them (\uXXXX)
+        forms = {str(folder), str(folder).replace("\\", "/"), json.dumps(str(folder))[1:-1],
+                 json.dumps(str(folder), ensure_ascii=False)[1:-1]}
+        for form in forms:
             if len(form) > 3:
                 text = text.replace(form, label)
     return text

@@ -1189,8 +1189,13 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
                 hand_pick = picked[0]
                 target_point = [(hand_pick[0] - crop[0]) * zoom + zoom // 2, (hand_pick[1] - crop[1]) * zoom + zoom // 2]
     problem = problem or note or (f"{part}需要修正" if part else "整帧需要重画")
-    zh, en = _prompt_texts(level, part, problem, character.get("identity") or row.get("character") or "", character.get("hands_rule") or "",
-                           target_point, w * zoom, h * zoom)
+    identity = character.get("identity") or row.get("character") or ""
+    identity_notes = []
+    if not identity.strip() or "TODO" in identity:  # never hand patch.json's placeholder to the image model
+        identity = "(write the character's look here from the visual bible before drawing)"
+        identity_notes.append("patch.json 里还没写角色外观（character.identity 是空的或 TODO）：提示词里留了占位句，"
+                                         "出图前按视觉设定把它换成一句外观描述，或先补 patch.json 再重新 prepare。")
+    zh, en = _prompt_texts(level, part, problem, identity, character.get("hands_rule") or "", target_point, w * zoom, h * zoom)
     scope_text = "；".join(notes) if notes else ("整帧（没有指定部位）" if level == 3 else "")
     inside_regions = _region_counts(labels, mask & (figure | _dilate(figure, 2))) if mask.any() else {}
     text = PROMPT.format(title=data.get("title") or row.get("name"), frame=slot + 1, slot=slot, action=action or "无",
@@ -1205,13 +1210,13 @@ def prepare(pid, slot, part=None, region=None, issue=None, whole=False, feather=
                kind="local" if level == 2 else "whole", part=part, region=region, issue=issue, marks=marks, problem=problem,
                scope_notes=notes, scope_box=_box(mask), crop=crop, zoom=zoom, feather=feather, hand=hand_pick,
                regions_source=info["source"], base_sha=_frame_fp(design, data, slot), created=now(), status="prepared", candidates=[], adoptions=[],
-               references=refs, reference_image=ref_image, weapon=_WEAPON["value"], warnings=mark_notes)
+               references=refs, reference_image=ref_image, weapon=_WEAPON["value"], warnings=mark_notes + identity_notes)
     _save_job(design, job)
     files = ["original.png", "context.png", "context_marked.png", "mask.png", "mask_context.png", "protect.png",
              "protect_context.png", "reference_original.png" if orig is not None else None, "regions.png", "prompt.md"]
     return dict(project=row["id"], job=job_id, folder=env.rel(folder), frame=slot + 1, slot=slot, level=level, scope=notes,
                 scope_box=job["scope_box"], inside_regions=inside_regions, crop=crop, zoom=zoom, regions=info["how"],
-                files=[f for f in files if f], references=refs, protection=protection(design, data, slot), warnings=mark_notes,
+                files=[f for f in files if f], references=refs, protection=protection(design, data, slot), warnings=mark_notes + identity_notes,
                 next=(f"先别出图：看 {env.rel(folder / 'context_marked.png')} 和工作台里的画面，核对玩家标的位置（见上面的 ⚠）。"
                       + (f"看不出玩家指哪里就用 dnfmodel issue-ask {row['id']} {issue} \"想问的话\" 问玩家，" if issue is not None else "")
                       + f"这张返修单用不上就 dnfmodel repair drop {row['id']} {job_id} --reason \"原因\" 作废；"
