@@ -177,7 +177,7 @@ def project_status(row):
     unverified = plans.unverified_grips(design, data) if data else []
     hidden = plans.hidden_grips(design, data) if data else []
     hold = (f"握点没核对 {len(unverified)} 帧（第 {'、'.join(str(s + 1) for s in unverified[:8])}{' 等' if len(unverified) > 8 else ''} 帧，"
-            "导入时没给拳头位置，看检查图后用 --anchors 重导或 sheet check --grip-ok 记录）。") if unverified else ""
+            "没人对着新画面确认过拳头在握点上，看检查图后用 --anchors 重导或 sheet check --grip-ok 记录）。") if unverified else ""
     if grip:
         latest = max(grip, key=lambda r: r["mtime"])
         whole = next((r for r in grip if r["weapon"] == "all"), None)
@@ -351,7 +351,8 @@ def next_step(mods, issues, pending, data, pilot=None, design=None, production=N
         follow = {"stop": "玩家只要小样，确认后即可导出小样或结束。"}.get(after, "确认后问玩家要不要做全套。")
     if pilot.get("grip_unverified") and not pilot.get("approved") and not finished:
         frames = "、".join(str(s + 1) for s in pilot["grip_unverified"])
-        return (f"小样第 {frames} 帧的握持还没人核对（导入时没给拳头位置，握点检查看不出围巾或袖子挡住了握住武器的地方）。"
+        return (f"请玩家看之前先自查：小样第 {frames} 帧的握持还没人核对（没人对着新画面确认过拳头在握点上，"
+                "握点检查也看不出围巾或袖子挡住了握住武器的地方）。"
                 "先看 sheet check 的检查图：拳头不在握点上就按图里拳头位置用 --anchors 重新导入；"
                 "看过没问题用 sheet check <工程> --slots <文件序号> --grip-ok --note \"看到了什么\" 记下，再请玩家确认小样。" + follow)
     if pilot.get("slots") and not pilot.get("approved") and not finished:

@@ -79,6 +79,7 @@ class Stage(Base):
     def checks(self, flagged=()):
         """The program checks: the real motion review, and a grip report in kit/grip_check.py's format (synthetic)."""
         self.run_cli("motion", self.pid, "--json")
+        self.flagged = set(flagged)
         out = self.work / "output" / f"{self.pid}_v01"
         rows = []
         for p in sorted((out / "native_frames").glob("*.png")):
@@ -110,6 +111,12 @@ class Stage(Base):
         return {g["action"]: g for g in s["groups"]}
 
     def agent_ok(self, *names):
+        """The agent looked at these groups: each hold it could see in the check images (sheet check --grip-ok; frames the
+        grip check flagged need their own look, as the stage asks), then the whole group (stage --agent-ok). Frames placed
+        straight into native_frames count as "hold not checked" until then (regression D-2)."""
+        slots = [s for s in self.slots(*names) if s not in getattr(self, "flagged", ()) and (self.native / f"{s:04d}.png").is_file()]
+        if slots:
+            self.run_cli("sheet", "check", self.pid, "--slots", ",".join(map(str, slots)), "--grip-ok", "--note", "检查图里拳头包住握点")
         args = [x for n in names for x in ("--agent-ok", n)]
         self.run_cli("stage", self.pid, *args, "--note", "开关装备看了整组，手脚、循环和握持都对")
 
@@ -337,6 +344,7 @@ class Stage(Base):
         self.make()
         self.draw(self.slots("休闲待机", "奔跑"))
         self.checks()
+        self.run_cli("sheet", "check", self.pid, "--slots", ",".join(map(str, self.slots("奔跑"))), "--grip-ok", "--note", "拳头包住握点")
         py = lambda code: subprocess.run([sys.executable, "-X", "utf8", "-c", code, str(ROOT / "scripts")], capture_output=True,  # noqa: E731
                                          text=True, encoding="utf-8", env=self.env, check=True).stdout
         py("import sys; sys.path.insert(0, sys.argv[1]); from dnfmodel import stage; "

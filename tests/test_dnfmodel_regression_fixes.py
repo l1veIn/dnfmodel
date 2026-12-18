@@ -106,5 +106,15 @@ class SheetScale(Base):
         self.assertEqual(r["flagged"], [], r["frames"])
 
 
+class GripCount(Base):
+    """D-2: frames placed straight into native_frames whose grip comes from the reference sheet were not counted as
+    "nobody checked the hold"."""
+
+    def test_directly_placed_frames_count_as_unchecked(self):
+        self.project(drawn=list(range(20)))  # grips from the reference (review_frames grip, not estimated), no record
+        s = self.json_cli("status", PID)
+        self.assertEqual(s["grip_unverified"], list(range(1, 21)))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -68,7 +68,7 @@
 1. `dnfmodel sheet import ... --dry-run` 看 `segments.png` 和检查图，再正式导入。拳头偏了：在动作表上找拳心，`--anchors "9:196,372|240,380"` 加 `--align grip-feet`；超出 ±8% 说明手臂画得不对，重画。
 2. `dnfmodel sheet check <ID> --slots 9-12` 看检查图：原版带武器 | 新版带武器 | 新版空手 | 握点放大。
 3. `dnfmodel patch <ID> grip-check`（导出前 `--weapon=all`）。看 `flagged`、`manual`；`missing` 导出前必须为空。
-4. 亲眼看过后再确认：`dnfmodel sheet check <ID> --slots 9-12 --grip-ok --hand both --note "两只拳都包住拳套，肘部连贯"`。两个握点的帧必须写 `--hand 1`、`--hand 2` 或 `both`，`--note` 写两只手各自看到了什么。没看图不要确认。
+4. 亲眼看过后再确认：`dnfmodel sheet check <ID> --slots 9-12 --grip-ok --hand both --note "两只拳都包住拳套，肘部连贯"`。两个握点的帧必须写 `--hand 1`、`--hand 2` 或 `both`，`--note` 写两只手各自看到了什么。没看图不要确认。直接放进 native_frames 或从旧画稿拷来的帧也一样：原版上有握点、新画面没人确认过，就算“握持没人核对”（原版握点核对过不代表新画的手握对了；多职业回归里女鬼剑 234 帧这样的帧曾只被算成 12 帧）。
 5. 工作台开关装备连播常用动作和玩家点名的帧。
 
 ## 返修策略

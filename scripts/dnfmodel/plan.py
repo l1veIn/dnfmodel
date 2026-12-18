@@ -738,11 +738,23 @@ def _estimated_grip(meta):
         return bool(meta.get("grip_candidates"))
 
 
+def _has_grip(meta):
+    """True when the original frame has grip points (from the reference, the agent or only a tool's estimate)."""
+    try:
+        from kit import grips
+        return grips.parse(meta)["kind"] == "set"
+    except ImportError:  # no kit (a stripped install): read the same fields directly
+        meta = meta or {}
+        return not meta.get("no_grip") and bool(meta.get("grip") or meta.get("grip_candidates"))
+
+
 def unverified_grips(design, data=None):
     """File numbers of drawn frames whose hold (any hand) nobody has checked on the current pixels.
 
     Two kinds: frames with a review record that is unverified or stale (imported without a fist position, or redrawn since),
-    and frames drawn straight into native_frames whose grip points the tool only estimated, with no record at all."""
+    and frames with grip points but no record at all, whichever way they came in: drawn straight into native_frames, copied
+    from an older drawing (regression D-2: 234 such frames of a female slayer were not counted because their grip points
+    came from the reference sheet; a checked point on the original says nothing about the hand in the new drawing)."""
     data = data if data is not None else (patch_data(design) or {})
     have = set(drawn(design, data))
     review = grip_review(design)
@@ -753,7 +765,7 @@ def unverified_grips(design, data=None):
         if state is not None:
             if state["state"] == "unverified":
                 out.append(s)
-        elif _estimated_grip(hints.get(str(s))):
+        elif _has_grip(hints.get(str(s))) or _estimated_grip(hints.get(str(s))):
             out.append(s)
     return sorted(out)
 

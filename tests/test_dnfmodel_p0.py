@@ -128,7 +128,9 @@ class GripReportStale(P0Base):
     def test_a_frame_changed_after_the_grip_check_reopens_weapon_fit(self):
         _, native = self.project(drawn=list(range(20)))
         self.write_report(native, 20)
-        fit = lambda: next(m for m in self.json_cli("status", "flowchar")["modules"] if m["id"] == "weapon_fit")
+        # The agent looked at every hold (frames placed straight into native_frames are "not checked" until then, D-2).
+        self.run_cli("sheet", "check", "flowchar", "--slots", "0-19", "--grip-ok", "--note", "拳头包住握点")
+        fit = lambda:next(m for m in self.json_cli("status", "flowchar")["modules"] if m["id"] == "weapon_fit")
         self.assertEqual(fit()["status"], "done", "precondition: a clean report of the current frames")
         world = Image.new("RGBA", (500, 500))
         world.alpha_composite(figure(140, 70, (10, 200, 10, 255)), (200, 240))  # a repair redraws frame 6
