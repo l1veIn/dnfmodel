@@ -1,6 +1,6 @@
 """Install and first launch as the recording shows them (output/录制-女格斗-df03b8c/agents/install.md).
 
-- The candidate version is 0.3.1, and an install over a different build with the same version number replaces it.
+- The candidate version is 0.3.2, and an install over a different build with the same version number replaces it.
 - "Skill installed" and "game resources ready" are separate outcomes: without a client the last words never say
   环境就绪 / 可以开始了, they say what the agent has to ask the player; several clients are listed.
 
@@ -37,7 +37,7 @@ DRIVER = textwrap.dedent("""
 
 class VersionTests(unittest.TestCase):
     def test_candidate_version(self):
-        self.assertEqual(json.loads((ROOT / "package.json").read_text("utf-8"))["version"], "0.3.1")
+        self.assertEqual(json.loads((ROOT / "package.json").read_text("utf-8"))["version"], "0.3.2")
 
 
 class SetupOutcomeTests(unittest.TestCase):

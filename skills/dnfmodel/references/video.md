@@ -1,6 +1,6 @@
 # Buff、觉醒插图、觉醒动画和演出
 
-**只有玩家选了这些模块才读这一页。** 先问玩家已有什么视频能力，不预设任何一家服务。没有任何视频模型也能做：玩家在网页或别的工具里生成后放进收件箱，或者直接给一张图。
+**只有玩家选了这些模块才读这一页。** 画什么、怎么构图、交付前看什么（手指、脸、文字）见 [美术指南](art-direction.md)：Buff 要在窄画面里顶满高度、帅气登场，觉醒插图和切入要有漫画感。先问玩家已有什么视频能力，不预设任何一家服务。没有任何视频模型也能做：玩家在网页或别的工具里生成后放进收件箱，或者直接给一张图。
 
 ## 游戏里能换什么（技术边界）
 
@@ -51,14 +51,15 @@ dnfmodel video generate <ID> --kind buff --prompt "<提示词>" --image <立绘.
 dnfmodel video import <ID> <文件> --kind cutin
 dnfmodel video process <ID> <素材ID> --key magenta --start 0.5 --end 2.0 --frames 11 --fps 15 --size 470x668 --crop 400x600+10+20
 dnfmodel media check <ID> <素材ID>
+dnfmodel video review <ID> <素材ID> --ok --note "两只手各五指，脸和设定一致，没有文字"
 dnfmodel video build <ID> <素材ID> --buff-name 06_gunner_F_buf_meca.bk2
 dnfmodel video build <ID> <素材ID> --img-path sprite/character/gunner/effect/cutin/atgunner_mechanic_neo.img
 dnfmodel video list <ID>
 dnfmodel video official --class gunner_at
 ```
 
-- `process` 抠背景（`--key` 可选 auto、green、magenta、black、white、luma、none，默认按四角颜色自动判断）、去溢色、按所有帧的并集裁切、按规格缩放和对齐、重采样帧率，生成透明帧序列和预览（WebP/GIF），预览会出现在工作台工程页。其余参数都可省略。一张 PNG 做 `--kind buff` 就是静态 Buff 插图（19 帧相同）。
-- **资源检查**：`process` 后自动检查，`dnfmodel media check <ID>` 可以再看全部素材。逐项给出“通过 / 注意 / 不通过 / 缺数据”：透明背景（全透明、带方形背景）、画布尺寸、帧数（一觉插图必须单帧；切入要到打包时按原版 IMG 核对，之前是“缺数据”）、Buff 帧率、放大倍数（原素材太小会发糊）、洋红或绿色残留、角色碰到画布边缘、Bink 编码器有没有。缺数据不算通过。抠图前后都要看：头发边缘、半透明特效、和背景同色的衣服。
+- `process` 抠背景（`--key` 可选 auto、green、magenta、black、white、luma、none，默认按四角颜色自动判断）、去溢色、按所有帧的并集裁切、按规格缩放和对齐、重采样帧率，生成透明帧序列和预览（WebP/GIF），预览会出现在工作台工程页。Buff 贴底边并缩放到顶满高度（上方留 2%），姿势太横时才按宽度缩小。其余参数都可省略。一张 PNG 做 `--kind buff` 就是静态 Buff 插图（19 帧相同）。
+- **资源检查**：`process` 后自动检查，`dnfmodel media check <ID>` 可以再看全部素材。逐项给出“通过 / 注意 / 不通过 / 缺数据”：透明背景（全透明、带方形背景）、画布尺寸、帧数（一觉插图必须单帧；切入要到打包时按原版 IMG 核对，之前是“缺数据”）、Buff 帧率、放大倍数（原素材太小会发糊）、洋红或绿色残留、角色碰到画布边缘、Bink 编码器有没有。Buff 另查“顶满高度”（人物最高占画面高度 90% 以上）。“看图确认”要你逐帧看过手指、脸、肢体、服装、文字和构图后用 `video review` 记下，画面重新处理后要重看。缺数据不算通过。抠图前后都要看：头发边缘、半透明特效、和背景同色的衣服。
 - 切入动画的帧数不对时，按提示用 `--frames <原版帧数>` 重新抽帧。
 - Buff 编码需要 RAD Video Tools（玩家自行从 RAD 官网获取）。没有时 `build` 准备好帧序列和清单，状态为“等待编码器”。玩家装好后 `dnfmodel video provider --bink <radvideo64.exe>` 再 `build`。编码后会解码回读比对。
 - 进度只按真实文件算：Buff 要有编码好的 `.bk2`，切入和插图要有打出来的 NPK，文件被删了就不算完成；打包后又重新 `process` 的，要重新 `build` 才算完成。只备好帧、还在等编码器的 Buff 显示“缺少条件”。

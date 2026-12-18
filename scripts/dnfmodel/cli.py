@@ -948,6 +948,13 @@ def cmd_video(a):
         r = video.process(pid, a.item, a.key, None, a.tolerance, a.softness, a.start, a.end, a.frames, a.fps, size, crop)
         p = r["processed"]
         return emit(r, a.json, f"{r['id']}：{p['frames']} 帧 {p['size'][0]}×{p['size'][1]}，预览 {p['preview']}")
+    if a.cmd == "review":
+        if not a.item:
+            raise UserError("需要素材 ID：dnfmodel video review <工程> <素材ID> --ok --note \"看到了什么\"")
+        if not (a.ok or a.problem):
+            raise UserError("看完选一个：--ok（没问题）或 --problem（有问题），再用 --note 写一句看到了什么。")
+        r = video.review(pid, a.item, a.ok, a.note)
+        return emit(r, a.json, f"{r['item']}：已记下（{'没问题' if r['ok'] else '有问题'}）{r['note']}")
     if a.cmd == "build":
         r = video.build(pid, a.item, a.img_path, a.buff_name, a.allow_count_mismatch, a.custom_path)
         return emit(r, a.json, json.dumps(r, ensure_ascii=False, indent=2))
@@ -1168,7 +1175,7 @@ def parser():
     sp.add_argument("--confirm-paid", action="store_true", help="玩家已同意本次付费调用")
 
     sp = add("video", cmd_video, "Buff、觉醒插图和动画演出")
-    sp.add_argument("cmd", choices=["provider", "plan", "import", "generate", "process", "build", "list", "official"])
+    sp.add_argument("cmd", choices=["provider", "plan", "import", "generate", "process", "review", "build", "list", "official"])
     sp.add_argument("project", nargs="?")
     sp.add_argument("item", nargs="?", help="import 时为文件，process/build 时为素材 ID")
     sp.add_argument("--kind", choices=["buff", "cutin", "still", "closeup"])
@@ -1199,7 +1206,10 @@ def parser():
     sp.add_argument("--buff-name")
     sp.add_argument("--allow-count-mismatch", action="store_true")
     sp.add_argument("--custom-path", action="store_true", help="build 时允许别的职业或客户端里核对不到的目标（标为未核对，不算完成）")
-    sp.add_argument("--note")
+    sp.add_argument("--note", help="import：备注；review：看到了什么")
+    look = sp.add_mutually_exclusive_group()
+    look.add_argument("--ok", action="store_true", help="review：手指、脸、肢体、服装、文字、构图都看过，没问题")
+    look.add_argument("--problem", action="store_true", help="review：看到了问题（写在 --note 里）")
     sp.add_argument("--confirm-paid", action="store_true")
 
     sp = add("secret", cmd_secret, "付费服务的密钥：status 查看，set 在自己的终端里保存，delete 删除")

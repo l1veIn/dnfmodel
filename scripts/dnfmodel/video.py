@@ -36,7 +36,8 @@ from .common import UserError, append_jsonl, env, now, out_dir, patch_data, proj
 SPECS = {
     "buff": dict(label="Buff 立绘动画", size=(470, 668), fps=15, frames=19, background="transparent",
                  target="Video/Character/Cutscene_buf/<官方文件名>.bk2", format="Bink 1 + alpha（RAD Video Tools 编码）",
-                 anchor="bottom", verified="Claude 女枪 Buff 已由玩家实机确认；其他职业沿用同一格式，未逐一实机验证。"),
+                 anchor="bottom", fill="height",
+                 verified="Claude 女枪 Buff 已由玩家实机确认；其他职业沿用同一格式，未逐一实机验证。"),
     "cutin": dict(label="觉醒切入动画", size=(1067, 600), fps=None, frames=None, background="transparent",
                   target="sprite_character_<职业>_effect_cutin.NPK 中的 effect/cutin/<名称>.img", format="IMG 透明帧序列",
                   anchor="center", verified="龙娘 v07、鲸鱼娘 v06 切入已离线回读，未实机验证。帧数必须与原版 IMG 相同。"),
@@ -75,6 +76,46 @@ def spec(kind):
 # ---------------------------------------------------------------- planning
 
 
+# Art direction per kind (references/art-direction.md). Beats are the storyboard; style is written into the prompt.
+BEATS = {
+    "buff": ["登场：人物从画面下方或一侧带着动势进入，衣摆和头发被带起",
+             "亮相：转向镜头，摆出招牌姿势和表情，停留最久",
+             "定格：保持亮相姿势，只有头发、衣摆和光效轻微飘动，可接回首帧"],
+    "cutin": ["入场：一格漫画分镜从侧面斜切滑入，带速度线",
+              "定格：分镜里人物大特写，招牌表情和招式，觉醒台词时刻",
+              "离场：集中线和光效炸开，分镜带出画面"],
+    "still": ["一格漫画分镜：人物上半身大特写，招牌表情和招式"],
+    "closeup": ["特写：面部与标志物", "动作：一个代表性招式"],
+}
+MANGA = ("日式漫画风格：粗细变化明显的黑色手绘描边（外轮廓最粗），人物外围是手绘漫画分格框（略不规则的黑色粗框，可以斜放），"
+         "格内用集中线或速度线和网点做背景，赛璐璐两三档明暗、高对比，只用角色的主色做点缀")
+STYLE = {
+    "buff": lambda w, h: (f"竖长窄画面 {w}x{h}：人物从画面底边一直顶到上边，头顶贴近上边（留不到画面高度 3% 的空隙），"
+                          "下半身可以被底边截断；身体和手臂收在画面宽度里，不要向两侧伸展。"
+                          "正面或四分之三侧面，镜头略仰，脸和表情清楚，轮廓剪影一眼认得出；突出人物风采，帅气出场。"
+                          "背后可以有角色主色的光效，不要场景"),
+    "cutin": lambda w, h: f"{MANGA}。画面 {w}x{h}，分镜格可以斜切画面但人物的脸完整不出画",
+    "still": lambda w, h: f"{MANGA}。画面 {w}x{h}，分镜格放在画面中间，四周留出底色",
+    "closeup": lambda w, h: f"画面 {w}x{h}，镜头固定，角色完整不出画",
+}
+# What an agent looks at before showing a keyframe, clip or still to the player. No program can judge these.
+LOOK = ["手：每只露出来的手五根手指，没有多指、少指、粘连或扭反，拇指在正确的一侧，握拳像拳头，握东西时手指包住",
+        "脸：五官对称、和视觉设定是同一张脸，眼睛没有错位或融化；整段视频每一帧都是同一个人",
+        "身体：手臂和腿的数量、关节弯折方向正确，没有多出或缺失的肢体，衣服和身体没有穿插",
+        "服装：标志性服饰、发型、主色和视觉设定一致，没有凭空多出的饰品",
+        "文字：画面里没有文字、拟声字、签名、水印或乱码",
+        "抠图：头发和半透明光效边缘没有洋红或绿色残边"]
+LOOK_KIND = {
+    "buff": "构图：人物顶满画面高度、头顶没被切掉、两侧没碰边；看起来是帅气登场，不是站着不动",
+    "cutin": "画风：缩到游戏大小（1067×600）仍能看出粗描边和漫画分格框",
+    "still": "画风：缩到游戏大小（415×339）仍能看出粗描边和漫画分格框，脸占画面足够大",
+}
+
+
+def look_list(kind):
+    return LOOK + ([LOOK_KIND[kind]] if kind in LOOK_KIND else [])
+
+
 def plan(pid, kind, beats=None):
     """Storyboard, keyframes and prompts. Works with no video model at all."""
     row, design = _design(pid)
@@ -88,29 +129,33 @@ def plan(pid, kind, beats=None):
         from .bible import _identity
         identity = _identity((env.DESIGN / design / "visual_bible.md").read_text("utf-8"))
     identity = identity.strip().rstrip("。") + "。" if identity.strip() else "（外观描述待补：先完成 dnfmodel bible。）"
-    beats = beats or {
-        "buff": ["起势：角色从下方抬头进入画面", "亮相：表情和标志动作，停留最久", "收势：回到可循环的姿态"],
-        "cutin": ["入场：横向滑入或镜头推进", "定格：大幅特写，觉醒台词时刻", "离场：光效或速度线带出"],
-        "still": ["单张构图：上半身特写，标志性表情和武器"],
-        "closeup": ["特写：面部与标志物", "动作：一个代表性招式"],
-    }[kind]
+    beats = beats or BEATS[kind]
     w, h = s["size"]
-    prompt = (f"{name}，{identity} 2D 动画角色演出，{len(beats)} 个镜头：" + "；".join(beats) +
-              f"。画面 {w}x{h} 比例，镜头固定，角色完整不出画，"
-              + ("纯色洋红 #FF00FF 背景，便于抠图，无文字无水印。" if s["background"] == "transparent" else "无文字无水印。"))
-    keyframes = [dict(beat=b, file=f"keyframe_{i+1:02d}.png", note="与视觉设定一致，透明或纯洋红背景") for i, b in enumerate(beats)]
+    shots = (f"{len(beats)} 个镜头：" + "；".join(beats)) if len(beats) > 1 else beats[0]
+    work = "2D 静态插图" if kind == "still" else "2D 动画角色演出"
+    prompt = (f"{name}，{identity} {work}，{shots}。{STYLE[kind](w, h)}。"
+              "手部结构正确，每只手五根手指。"
+              + ("画面外的底色用纯色洋红 #FF00FF，便于抠图，无文字无水印无拟声字。" if s["background"] == "transparent"
+                 else "无文字无水印。"))
+    keyframes = [dict(beat=b, file=f"keyframe_{i+1:02d}.png", note="与视觉设定一致，纯洋红底色") for i, b in enumerate(beats)]
+    tips = {"buff": ["时长 2–3 秒即可，游戏里只有约 1.3 秒（19 帧），过长会在抽帧时压缩得很快。",
+                     "人物要顶满画面高度；姿势横向展开时只能整体缩小，高度就顶不满。",
+                     "亮相后保持姿势，首帧和末帧接近时更自然。"],
+            "cutin": ["时长 2–4 秒即可，打包时会按原版帧数抽帧。", "漫画分格框和速度线是画面的一部分，框外留洋红底色。"],
+            "still": ["漫画分格框和网点是画面的一部分，框外留洋红底色。"],
+            "closeup": ["只作展示用途。"]}[kind]
     doc = dict(kind=kind, label=s["label"], created=now(), spec=dict(s, size=list(s["size"])), beats=beats, prompt=prompt,
-               keyframes=keyframes, import_hint=f"生成视频后：dnfmodel video import {row['id']} <文件> --kind {kind}",
-               tips=["时长 2–4 秒即可，过长会在抽帧时压缩。",
-                     "背景用纯色（推荐洋红），不要渐变或场景，方便抠成透明。",
-                     "角色不要被画面边缘裁掉，留出四周空白。",
-                     "首帧和末帧接近时，Buff 循环更自然。"])
+               keyframes=keyframes, look=look_list(kind),
+               import_hint=f"生成后：dnfmodel video import {row['id']} <文件> --kind {kind}",
+               tips=tips + ["背景只用纯色（推荐洋红），不要渐变或场景，方便抠成透明。"])
     out = folder(design) / f"{kind}_plan.json"
     write_json(out, doc)
     md = [f"# {s['label']} · {name}", "", f"游戏格式：{s['format']}，画布 {w}×{h}。{s['verified']}", "", "## 分镜", ""]
     md += [f"{i+1}. {b}" for i, b in enumerate(beats)]
     md += ["", "## 提示词", "", prompt, "", "## 关键帧", ""] + [f"- {k['file']}：{k['beat']}" for k in keyframes]
     md += ["", "## 做好以后", "", doc["import_hint"], ""] + [f"- {t}" for t in doc["tips"]]
+    md += ["", "## 给玩家看之前逐帧看", ""] + [f"- {t}" for t in doc["look"]]
+    md += ["", f"看过后记下：dnfmodel video review {row['id']} <素材ID> --ok --note \"看了什么\"（有问题用 --problem）。"]
     (folder(design) / f"{kind}_plan.md").write_text("\n".join(md) + "\n", "utf-8", newline="\n")
     return dict(plan=env.rel(out), markdown=env.rel(folder(design) / f"{kind}_plan.md"), prompt=prompt, spec=doc["spec"])
 
@@ -520,10 +565,18 @@ def process(pid, item_id, key="auto", key_color=None, tolerance=60.0, softness=4
         shutil.rmtree(out_frames)
     out_frames.mkdir(parents=True)
     uw, uh = union[2] - union[0], union[3] - union[1]
-    scale = min(w * (1 - 2 * margin) / uw, h * (1 - 2 * margin) / uh)
+    if s.get("fill") == "height":  # Buff: from the bottom edge to just under the top, as wide as the pose allows
+        scale = min(w * (1 - 2 * margin) / uw, h * (1 - FILL_TOP) / uh)
+    else:
+        scale = min(w * (1 - 2 * margin) / uw, h * (1 - 2 * margin) / uh)
     nw, nh = max(1, round(uw * scale)), max(1, round(uh * scale))
     ox = (w - nw) // 2
-    oy = h - nh - round(h * margin) if s["anchor"] == "bottom" else (h - nh) // 2
+    if s.get("fill") == "height":
+        oy = h - nh
+    elif s["anchor"] == "bottom":
+        oy = h - nh - round(h * margin)
+    else:
+        oy = (h - nh) // 2
     hashes = []
     rendered = []
     for k, index in enumerate(picks):
@@ -547,7 +600,7 @@ def process(pid, item_id, key="auto", key_color=None, tolerance=60.0, softness=4
     checker[0].save(gif, save_all=True, append_images=checker[1:], duration=duration, loop=0)
     alpha_visible = [float((np.asarray(im)[..., 3] > 24).mean()) for im in rendered]
     item["processed"] = dict(frames=len(rendered), size=[w, h], fps=preview_fps, folder=env.rel(out_frames), preview=env.rel(preview),
-                             preview_gif=env.rel(gif), crop=list(union), key=key, frame_sha256=hashes,
+                             preview_gif=env.rel(gif), crop=list(union), key=key, frame_sha256=hashes, scale=round(scale, 4),
                              coverage=dict(min=round(min(alpha_visible), 3), max=round(max(alpha_visible), 3)), t=now())
     if item.get("built"):  # the old build stays (export still has it) until the next build archives it
         item["rebuild_needed"] = True
@@ -560,6 +613,8 @@ def process(pid, item_id, key="auto", key_color=None, tolerance=60.0, softness=4
 # ---------------------------------------------------------------- resource checks
 
 CHECK_WORDS = {"ok": "通过", "warn": "注意", "fail": "不通过", "missing": "缺数据"}
+FILL_TOP = 0.02    # a Buff leaves at most this much of the height above the head
+FILL_MIN = 0.90    # below this share of the canvas height a Buff does not "fill the screen"
 _RANK = {"ok": 0, "missing": 1, "warn": 2, "fail": 3}
 
 
@@ -611,10 +666,11 @@ def _check_item(design, item):
     crop = p.get("crop")
     if crop and len(crop) == 4:
         uw, uh = max(crop[2] - crop[0], 1), max(crop[3] - crop[1], 1)
-        scale = min(size[0] * 0.92 / uw, size[1] * 0.92 / uh)
+        scale = p.get("scale") or min(size[0] * 0.92 / uw, size[1] * 0.92 / uh)
         add("清晰度", "warn" if scale > 1.5 else "ok",
             f"角色部分放大了约 {scale:.1f} 倍" + ("，可能发糊。尽量用更大的原素材。" if scale > 1.5 else ""))
-    empty, opaque, edge, spill = 0, 0, 0, 0.0
+    empty, opaque, edge, spill, tallest, widest = 0, 0, 0, 0.0, 0, 0
+    fill_height = s.get("fill") == "height"
     for f in files:
         a = np.asarray(Image.open(f).convert("RGBA"))
         alpha = a[..., 3]
@@ -626,7 +682,11 @@ def _check_item(design, item):
         box = alpha[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
         if (box > 240).mean() > 0.98:  # the subject fills its own bounding box: a rectangle of background came along
             opaque += 1
-        if ys.min() == 0 or xs.min() == 0 or ys.max() == alpha.shape[0] - 1 or xs.max() == alpha.shape[1] - 1:
+        tallest = max(tallest, int(ys.max() - ys.min() + 1))
+        widest = max(widest, int(xs.max() - xs.min() + 1))
+        # A Buff stands on the bottom edge on purpose; only the top and the sides cut it.
+        if ys.min() == 0 or xs.min() == 0 or xs.max() == alpha.shape[1] - 1 or (
+                not fill_height and ys.max() == alpha.shape[0] - 1):
             edge += 1
         rgb = a[..., :3].astype(np.int32)[visible]
         keys = np.array([[255, 0, 255], [0, 255, 0]])
@@ -644,12 +704,51 @@ def _check_item(design, item):
     elif empty < n:
         add("抠图残留", "ok", "没有明显的背景色残留")
     if edge:
-        add("画布边缘", "warn", f"{edge}/{n} 帧里角色碰到画布边缘，可能被裁掉。原素材四周留空，或调 --crop。")
+        where = "头顶或两侧" if fill_height else "画布边缘"
+        add("画布边缘", "warn", f"{edge}/{n} 帧里角色碰到{where}，可能被裁掉。原素材四周留空，或调 --crop。")
+    if fill_height and empty < n:
+        share = tallest / size[1]
+        if share >= FILL_MIN:
+            add("顶满高度", "ok", f"人物最高占画面高度的 {share * 100:.0f}%")
+        else:
+            why = ("姿势横向展开，窄画面里只能整体缩小" if widest >= size[0] * 0.9
+                   else "素材里人物没有从底边顶到上边，或者有大片透明光效把裁切范围撑大了")
+            add("顶满高度", "warn", f"人物最高只占画面高度的 {share * 100:.0f}%（要 {FILL_MIN * 100:.0f}% 以上）：{why}。"
+                                    "按 art-direction 重新生成竖向、收拢的姿势，或用 --crop 只框人物。")
+    looked = item.get("looked") or {}
+    things = "、".join(t.split("：")[0] for t in look_list(item["kind"]))
+    if not looked or looked.get("frames") != p.get("frame_sha256"):
+        add("看图确认", "missing", ("画面改过，要重新看" if looked else "还没看图")
+            + f"：逐帧看{things}（清单见 plan 或 art-direction），再 dnfmodel video review。")
+    elif looked.get("ok"):
+        add("看图确认", "ok", f"已看：{looked.get('note') or '未写说明'}")
+    else:
+        add("看图确认", "fail", f"看到问题：{looked.get('note')}。重新生成或修改后再看；同一处最多试 2 次，之后交给玩家判断。")
     if item["kind"] == "buff":
         tool = Path(read_json(env.STATE / "providers.json", {}).get("video", {}).get("bink") or os.environ.get("DNFMODEL_RADVIDEO") or "")
         add("Bink 编码器", "ok" if tool.is_file() else "missing",
             "RAD Video Tools 已设置" if tool.is_file() else "没有 RAD Video Tools：可以先准备帧序列，编码要玩家自己安装后再 build。")
     return rows
+
+
+def review(pid, item_id, ok, note):
+    """The agent's own look at the processed frames (look_list): fingers, face, limbs, costume, text, edges, composition.
+    Tied to the frame hashes: reprocessing makes it stale."""
+    if not note or not note.strip():
+        raise UserError("写一句看到了什么：--note \"两只手各五指、脸和设定一致、没有文字\"。")
+    row, design = _design(pid)
+    data = manifest(design)
+    item = next((i for i in data["items"] if i["id"] == item_id), None)
+    if not item:
+        raise UserError(f"没有素材 {item_id}。用 dnfmodel video list 查看。")
+    p = item.get("processed")
+    if not p:
+        raise UserError(f"{item_id} 还没有处理成游戏帧：先 dnfmodel video process，再看图。")
+    item["looked"] = dict(ok=bool(ok), note=note.strip(), frames=p.get("frame_sha256"), t=now())
+    rows = _check_item(design, item)
+    item["checks"] = dict(rows=rows, worst=max((r["status"] for r in rows), key=_RANK.get), t=now())
+    save(design, data)
+    return dict(item=item_id, ok=bool(ok), note=item["looked"]["note"], rows=rows)
 
 
 def check(pid, item_id=None):

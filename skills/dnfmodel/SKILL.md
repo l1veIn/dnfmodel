@@ -71,7 +71,7 @@ node "SKILL_DIR/bin/dnfmodel.cjs" <命令> [参数] [--json]
 | “手看着怪怪的”“感觉不对劲” | 自己先查常用动作的手、握点和动作，挑最可疑的一两处，用一句不带术语的话问是不是这里 | [review](references/review.md#说不清哪里的反馈) |
 | “我在工作台点好了” | `dnfmodel decisions <ID>` 看玩家点了什么，照做后 `--ack` | [review](references/review.md) |
 | “还缺什么” | `dnfmodel stage <ID>` / `status`，用玩家的话解释 | [production](references/production.md) |
-| 配音、音效 / Buff、觉醒动画（玩家主动要） | 这时才问服务和预算 | [audio](references/audio.md) · [video](references/video.md) |
+| 配音、音效 / Buff、觉醒插图和动画（玩家主动要） | 这时才问服务和预算；Buff 顶满窄画面高度、帅气登场，觉醒插图和切入要漫画感；交付前逐帧看手指、脸、文字并 `video review` | [audio](references/audio.md) · [video](references/video.md) · [美术指南](references/art-direction.md) |
 | 技能特效、自定义武器、只换某件时装 | 专项流程 | [effects](references/effects.md) |
 | 报错、找不到游戏、工作台打不开 | `dnfmodel doctor` | [troubleshooting](references/troubleshooting.md) |
 
