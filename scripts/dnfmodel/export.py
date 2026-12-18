@@ -320,7 +320,31 @@ def export(pid, label="", skip_grip=False, skip_build=False, allow_old=False):
     target = final
     append_jsonl(env.DESIGN / design / "exports.jsonl", dict(op="export", folder=env.rel(target), npk=npk.name, sha256=sha256(npk), label=label,
                                                             frames_digest=digest))
-    return dict(folder=str(target), files=files, notes=notes, player_notes=player, npk=npk.name, contains_mock=mock)
+    deliver = delivery(target, npk.name)
+    return dict(folder=str(target), files=files, notes=notes, player_notes=player, npk=npk.name, contains_mock=mock,
+                deliver=deliver, deliver_text=delivery_text(deliver, len(have), stage_view))
+
+
+DELIVER = (("folder", "文件夹"), ("npk", "补丁 NPK"), ("gif", "对比 GIF（左原版右新版）"), ("preview", "预览页"), ("install", "安装说明"))
+
+
+def delivery(folder, npk_name):
+    """Absolute paths of what the player opens after an export, the ones that exist: folder, npk, gif, preview, install."""
+    folder = Path(folder)
+    paths = dict(folder=folder, npk=folder / npk_name, gif=folder / "hero_compare.gif", preview=folder / "index.html",
+                 install=folder / "安装说明.txt")
+    return {k: str(p) for k, p in paths.items() if p.exists()}
+
+
+def delivery_text(deliver, frames=None, stage_view=None):
+    """One short block an agent can pass on to the player as it is."""
+    counts = (stage_view or {}).get("counts") or {}
+    head = f"已导出 {frames} 帧" if frames else "已导出"
+    if counts.get("groups"):
+        head += (f"：{counts['groups']} 组动作，程序查过 {counts.get('machine', 0)} 组，Agent 看过 {counts.get('agent', 0)} 组，"
+                 f"玩家确认过 {counts.get('player', 0)} 组")
+    head += "。离线校验通过，游戏里的样子要进游戏确认。"
+    return "\n".join([head] + [f"{label}：{deliver[k]}" for k, label in DELIVER if deliver.get(k)])
 
 
 def _more(items, shown, unit="处"):

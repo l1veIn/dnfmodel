@@ -320,6 +320,19 @@ def urgent_next(design, issues=None, decisions=None):
 
 
 def next_step(mods, issues, pending, data, pilot=None, design=None, production=None, decisions=None):
+    text = _next_step(mods, issues, pending, data, pilot, design, production, decisions)
+    exported = (production or {}).get("exported") or {}
+    if exported.get("current") and data and not decisions and not urgent_next(design, issues, decisions):
+        # The same fact the workbench shows first: exported from exactly these frames. What is still open is listed after it
+        # and does not hold the export back (the stage phase alone used to read "第二步" here after an export).
+        files = exported.get("files") or {}
+        where = files.get("folder") or exported.get("folder") or ""
+        done = (production or {}).get("phase") == "done"
+        return f"已导出最新画面：{where}。" + ("" if done else f"导出不等下面这些，玩家要再改时再做：{text}")
+    return text
+
+
+def _next_step(mods, issues, pending, data, pilot=None, design=None, production=None, decisions=None):
     by = {m["id"]: m for m in mods}
     pilot = pilot or {}
     production = production or {}

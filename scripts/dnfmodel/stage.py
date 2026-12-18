@@ -252,11 +252,18 @@ def observe(design, data=None, record=None):
                 sha = plans.frame_sha(design, data, slot)
             flagged = any((e or {}).get("notes") for e in (row.get("equipment") or {}).values())
             manual = row.get("origin") in ("special", "unknown") or len(row.get("points") or []) > 1
+            # Is the weapon there in the original at all (grip_check measures its layer)? An explicit "holds nothing" with
+            # the weapon in the air is a throw or a drop, looked at frame by frame; without it the hold does not apply.
+            gear = any(((e or {}).get("original") or {}).get("visible") for e in (row.get("equipment") or {}).values())
             seen = grip.setdefault(str(slot), [])
             hit = next((o for o in seen if o["sha"] == sha and o["weapon"] == weapon and o["report_mtime"] == mtime), None)
             if hit:
+                if "gear" not in hit:  # recorded before this field: the same report says it
+                    hit.update(gear=gear, origin=row.get("origin"))
+                    changed = True
                 continue
-            seen.insert(0, dict(sha=sha, weapon=weapon, flagged=flagged, manual=manual, report_mtime=mtime, t=now()))
+            seen.insert(0, dict(sha=sha, weapon=weapon, flagged=flagged, manual=manual, gear=gear, origin=row.get("origin"),
+                                report_mtime=mtime, t=now()))
             del seen[HISTORY * 2:]
             changed = True
     return changed
@@ -269,12 +276,31 @@ def _grip_applies(data, slots, record, reports):
     return reports or any(str(s) in (record.get("grip") or {}) for s in slots)
 
 
+def _grip_kind(data, slot):
+    """set | none | unknown: what patch.json says the original holds in this frame (kit/grips.py, read the one way)."""
+    meta = (data.get("review_frames") or {}).get(str(slot))
+    try:
+        from kit import grips
+        return grips.parse(meta)["kind"]
+    except ImportError:  # no kit (a stripped install): read the same fields directly
+        meta = meta or {}
+        if meta.get("no_grip") or ("grip" in meta and not meta.get("grip")):
+            return "none"
+        return "set" if meta.get("grip") or meta.get("grip_candidates") else "unknown"
+
+
 def _grip_group(design, data, slots, shas, record, reports):
-    """pass | flag | manual | unchecked | n/a for one drawn group, with the frames behind it."""
+    """pass | flag | manual | unchecked | n/a for one drawn group, with the frames behind it.
+
+    Four kinds of frames are kept apart: grip points to look at; "unknown" (nobody recorded what the original holds: a
+    manual frame whose next step is `sheet targets`); explicitly holding nothing (`sheet targets --none`, or the reference's
+    no-grip poses) with no weapon in the original - the hold does not apply ("none"), the group look still does; and
+    explicitly nothing while the original's weapon is in the air (a throw, a drop) - looked at frame by frame (manual).
+    A covered hand (hidden) is recorded by the agent's look, see _group."""
     if not _grip_applies(data, slots, record, reports):
         return "n/a", {}
     seen = record.get("grip") or {}
-    flagged, manual, unchecked = [], [], []
+    flagged, manual, unchecked, none = [], [], [], []
     for s in slots:
         obs = [o for o in seen.get(str(s), []) if o["sha"] == shas.get(s)]
         if not obs:
@@ -285,9 +311,13 @@ def _grip_group(design, data, slots, shas, record, reports):
             latest.setdefault(o["weapon"], o)
         if any(o["flagged"] for o in latest.values()):
             flagged.append(s)
+        elif _grip_kind(data, s) == "none":
+            (manual if any(o.get("gear", True) for o in latest.values()) else none).append(s)
         elif any(o["manual"] for o in latest.values()):
             manual.append(s)
-    frames = dict(flagged=flagged, manual=manual, unchecked=unchecked)
+    frames = dict(flagged=flagged, manual=manual, unchecked=unchecked, none=none)
+    if none and len(none) == len(slots):
+        return "n/a", frames
     state = "unchecked" if unchecked else "flag" if flagged else "manual" if manual else "pass"
     return state, frames
 
@@ -322,6 +352,19 @@ def _motion_findings(report, name, reviews=None, shas=None):
             f["status"] = {"ok": "agent_ok", "redraw": "agent_redraw"}.get(r.get("verdict"), f.get("status"))
         out.append(f)
     return out
+
+
+def _report_points(design, data, slot):
+    try:
+        from .sheet import _report_points as points
+        return points(design, data, slot)
+    except Exception:  # noqa: BLE001 - only decides which next step to name
+        return []
+
+
+def _slots_text(slots):
+    """File numbers (from 0) as short ranges for a command line: 9-16,20."""
+    return _frames_text([s - 1 for s in slots]).replace("、", ",").replace("–", "-")
 
 
 def _grip_looked(design, data, slot, review):
@@ -477,15 +520,24 @@ def _group(design, data, name, slots, phase, ctx):
     redraw_f = [f for f in findings if f.get("status") == "agent_redraw"]
     look = sorted(set(gframes.get("flagged", [])) | set(gframes.get("manual", [])))
     unlooked = [s for s in look if not _grip_looked(design, data, s, review)]
-    unverified = [s for s in slots if s in unverified_all]
+    # explicitly holding nothing: an unverified fist record from an earlier import says nothing (there is no fist to check)
+    unverified = [s for s in slots if s in unverified_all and _grip_kind(data, s) != "none"]
     pending = []
     if open_f:
         pending.append(f"{len(open_f)} 条动作检查发现没看（dnfmodel motion 报告里的证据图，看完用 motion --review）")
     grip_todo = sorted(set(unlooked) | set(unverified))
-    if grip_todo:
-        pending.append(f"第 {_frames_text(grip_todo)} 帧的握持没人看过（看带装备的检查图后记下：dnfmodel sheet check {design} "
-                       f"--frames {_frames_text(grip_todo).replace('、', ',').replace('–', '-')} --grip-ok --hand both --note \"看到了什么\"；"
+    # Frames nobody can confirm yet: no grip point anywhere (patch.json says nothing, the report measured none). Asking for
+    # --grip-ok there loops (sheet check refuses a frame without a point): the next step is to say what the original holds.
+    untargeted = [s for s in grip_todo if _grip_kind(data, s) == "unknown" and not _report_points(design, data, s)]
+    lookable = [s for s in grip_todo if s not in untargeted]
+    if lookable:
+        pending.append(f"第 {_frames_text(lookable)} 帧的握持没人看过（看带装备的检查图后记下：dnfmodel sheet check {design} "
+                       f"--frames {_frames_text(lookable).replace('、', ',').replace('–', '-')} --grip-ok --hand both --note \"看到了什么\"；"
                        "拳头不在握把上就用 --anchors 重导）")
+    if untargeted:
+        pending.append(f"第 {_frames_text(untargeted)} 帧没有登记原版握点，还不能确认握持。先看原版这几帧："
+                       f"手里没拿武器就 dnfmodel sheet targets {design} --none {_slots_text(untargeted)}（握持记为不适用，整组仍要看）；"
+                       f"拿着就 --set <文件序号>:x,y 登记世界坐标；有游戏客户端可先 --detect")
     if (own and own.get("verdict") == "redraw") or redraw_f:
         agent = dict(state="redraw", text="Agent 看过，要重画：" + ((own or {}).get("note") or (redraw_f[0].get("review_note") if redraw_f else "")))
     elif machine["state"] == "todo":
@@ -760,7 +812,7 @@ def _waiting(design, c):
     if stuck:
         out.append(dict(kind="repairs", blocking=False, actions=sorted({r["action"] for r in stuck}),
                         keys=[r["key"] for r in stuck],
-                        text="这些地方自动修了两次还不理想，已各留最好的一版，请玩家一起看一次：" +
+                        text="这些地方已试 2 次，交给玩家判断（不再自动修，各留了最好的一版，不挡导出）：" +
                         "；".join(f"{r['action']} 第 {r['frames_text']} 帧（{r['check']}）" for r in stuck),
                         player="这些地方修了两次还不太理想，各留了最好的一版，请你一起看一次：" +
                         "；".join(f"{r['action']} 第 {r['frames_text']} 帧" for r in stuck)))
@@ -890,8 +942,24 @@ def summary(design, data=None, limit=3):
                             machine=sum(g["machine"]["state"] in ("pass", "flag", "no_data", "hidden") for g in groups),
                             agent=sum(g["agent"]["state"] == "ok" for g in groups),
                             player=sum(g["player"]["state"] == "approved" for g in groups)),
-                self_check=self_check_text(c),
+                self_check=self_check_text(c), exported=export_view(design, data, c["have"]),
                 next=_urgent_next(design) or _next(c, waiting, batches))
+
+
+def export_view(design, data, have):
+    """The last export, apart from the phase: an export is never blocked by what is still to look at, so "exported" and
+    "every group looked at" are different facts. current: made from exactly the frames there are now. None: never exported."""
+    rows = [r for r in read_jsonl(env.DESIGN / design / "exports.jsonl") if r.get("op", "export") == "export"]
+    if not rows:
+        return None
+    last = rows[-1]
+    folder = env.WORK / last["folder"] if last.get("folder") else None
+    files = {}
+    if folder and folder.is_dir():
+        from .export import delivery
+        files = delivery(folder, last.get("npk") or "")
+    return dict(current=_exported_since(design, data, have), t=last.get("t"), npk=last.get("npk"), folder=last.get("folder"),
+                files=files)
 
 
 def _urgent_next(design):
@@ -1060,7 +1128,7 @@ def record_attempt(design, action, frames, check, score, candidate=None, note=""
             repairs[key] = r
             save(design, record)
             best = _repair_view(r)["best"]
-            raise UserError(f"{action} 第 {r['frames_text']} 帧（{r['check']}）已经自动重试 {len(r['attempts'])} 次，不再自动重试。"
+            raise UserError(f"{action} 第 {r['frames_text']} 帧（{r['check']}）已试 {len(r['attempts'])} 次，交给玩家判断，不再自动重试。"
                             f"保留了最好的一版（第 {best['n']} 次，评分 {best['score']}" + (f"，{best['candidate']}" if best.get('candidate') else "")
                             + "），和其他没解决的地方一起给玩家看一次。玩家要求再试时用 dnfmodel stage <工程> --more-tries "
                             f"\"{key}\" --note \"玩家原话\"。")
@@ -1265,7 +1333,7 @@ def cmd_stage(a):
         left = r["limit"] - r["attempts"]
         text = (f"已记录第 {r['attempts']} 次修复（{r['action']} 第 {r['frames_text']} 帧，{r['check']}），最好的是第 {r['best']['n']} 次。"
                 + ("已修好。" if r["status"] == "resolved" else f"还能自动再试 {left} 次。" if left > 0 else
-                   "自动重试次数用完了：留着最好的一版，和别的没解决的地方一起给玩家看一次。"))
+                   f"已试 {r['attempts']} 次，交给玩家判断：留着最好的一版，和别的没解决的地方一起给玩家看一次，不再自动修这一处，也不挡导出。"))
         return emit(r, a.json, text)
     if a.resolve:
         r = resolve(design, a.resolve, a.note or "")

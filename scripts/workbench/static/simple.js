@@ -322,6 +322,9 @@
     if (!st.available) out.push(["muted", `${st.message}。`]);
     else {
       const n = st.counts || {};
+      const ex = V.info.exported;
+      if (ex && ex.current) out.push(["", "已导出最新画面（下面的数字是制作记录：没看完的不挡导出）。"]);
+      else if (ex) out.push(["warn", "导出之后画面又改过，成品文件夹里还是旧画面。"]);
       out.push(["", `${st.stage || "阶段未注明"}` + (n.groups ? `：${n.groups} 组动作，画完 ${n.drawn ?? "?"} 组，程序查过 ${n.machine ?? "?"} 组，Agent 看过 ${n.agent ?? "?"} 组，你确认过 ${n.player ?? "?"} 组。` : "。")]);
       // The stage text is written for the agent; drop command names in brackets for the player.
       if (st.next) out.push(["muted small", `Agent 下一步：${st.next.replace(/（[^）]*[A-Za-z][^）]*）/g, "")}`]);
@@ -346,8 +349,23 @@
     return out;
   }
 
+  function finishedCard() {
+    // After an export: where the files are, in one place. Paths are shown as text to copy; nothing here installs anything.
+    const ex = V.info.exported;
+    if (!ex || !ex.current) return null;
+    const n = (V.info.checks.stage || {}).counts || {};
+    const rows = [["补丁 NPK", ex.npk], ["对比 GIF（左原版右新版）", ex.gif], ["预览页", ex.preview], ["安装说明", ex.install], ["文件夹", ex.folder]]
+      .filter(([, path]) => path);
+    return make("section", {className: "card"}, make("h3", {textContent: "成品已经导出"}),
+      make("p", {textContent: `已导出 ${V.info.frames.drawn} 帧` + (n.groups ? `，${n.groups} 组动作里你确认过 ${n.player ?? 0} 组、Agent 看过 ${n.agent ?? 0} 组` : "")
+        + "。离线校验通过，进游戏看一眼才算最终确认。"}),
+      make("ul", {className: "checks"}, ...rows.map(([label, path]) => make("li", {textContent: `${label}：${path}`}))));
+  }
+
   function renderFull(root) {
     const units = coreUnits();
+    const done = finishedCard();
+    if (done) root.append(done);
     root.append(make("p", {className: "lead", textContent: units.length ? "全套动作：常用动作会一个接一个自动播放，左边原版，右边新角色。" : "还没有画好的动作。"}));
     if (!units.length) return;
     root.append(make("div", {className: "row"}, weaponPicker()));

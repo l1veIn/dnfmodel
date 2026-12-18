@@ -154,6 +154,9 @@ def run(patch, choice=None, frames=None):
         look.mkdir(exist_ok=True)
         for old in look.glob("*.png"):
             old.unlink()  # pictures of an earlier --frames run would read as this one
+    def airborne(r):  # explicitly holding nothing while the original's weapon is visible: a throw or a drop
+        return r["origin"] == "special" and any(e["original"]["visible"] for e in r["equipment"].values())
+
     rows, missing = [], []
     for i in range(patch.frames):
         if not (patch.out / "native_frames" / f"{i:04d}.png").is_file():
@@ -194,9 +197,12 @@ def run(patch, choice=None, frames=None):
     summary = dict(project=patch.id, frames=len(rows), total=patch.frames, comparisons=len(rows)*len(kinds),
                    anchors=dict(Counter(r["origin"] for r in rows)),
                    flagged=[r["frame"] for r in rows if any(e["notes"] for e in r["equipment"].values())],
-                   manual=[r["frame"] for r in rows if r["origin"] in ("special", "unknown") or len(r["points"]) > 1],
+                   manual=[r["frame"] for r in rows if r["origin"] == "unknown" or airborne(r) or len(r["points"]) > 1],
+                   not_applicable=[r["frame"] for r in rows if r["origin"] == "special" and not airborne(r)],
                    two_grips=[r["frame"] for r in rows if len(r["points"]) > 1],
-                   manual_means="manual 是这份报告自己看不准、要人看图的帧：无握点的特殊姿势、找不到握点、或有两个握点（两只手各自要看）。"
+                   manual_means="manual 是这份报告自己看不准、要人看图的帧：找不到握点（先用 sheet targets 登记）、登记为无握点但原版武器还在画面里"
+                                "（抛出或掉落，逐帧看）、或有两个握点（两只手各自要看）。not_applicable 是登记为无握点且原版不见武器的帧："
+                                "握持不适用，整组仍要目视。"
                                 "它和 sheet 的“握点没核对”不是一回事：后者记的是导入后有没有人对过拳头位置，"
                                 "manual 里的帧即使已经核对过也会一直列在这里。",
                    visual_review_required=True, numbering=NUMBERING,
