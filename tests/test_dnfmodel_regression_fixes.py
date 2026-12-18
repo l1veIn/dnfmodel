@@ -146,5 +146,49 @@ class BatchHeight(Base):
         self.assertEqual(r["identity"]["checks"]["batch_drift"], "pass", r["identity"])
 
 
+class InferredPoses(Base):
+    """D-15: an inferred idle group holding two poses (standing, then a hand on the chin) was prompted as one held pose."""
+
+    def setUp(self):
+        super().setUp()
+        design, _ = self.project()
+        ref = self.work / "materials" / f"{PID}_source" / "reference_composite" / "frames"
+        for k in range(4):  # 待机 frames 3-4 (files 2, 3): the hand goes up to the chin
+            world_figure(120, (90, 90, 120, 255), lean=0, arm=k >= 2).save(ref / f"{k:04d}.png")
+        clips = json.loads((design / "clips.json").read_text("utf-8"))
+        clips["clips"][0]["inferred"] = True
+        (design / "clips.json").write_text(json.dumps(clips, ensure_ascii=False), "utf-8")
+
+    def prompt(self):
+        plan = self.json_cli("sheet", "plan", PID, "--clip", "待机")
+        return (self.work / plan["prompt"]).read_text("utf-8"), plan
+
+    def test_prompt_does_not_claim_one_pose(self):
+        text, plan = self.prompt()
+        self.assertNotIn("keep the same pose in every cell", text)
+        self.assertIn("Cells 1 and 2: one held pose", text)
+        self.assertIn("Cells 3 and 4: one held pose", text)
+        self.assertTrue(any("换了姿势" in w and "第 1、2 帧" in w and "第 3、4 帧" in w for w in plan["warnings"]), plan["warnings"])
+
+    def test_known_or_steady_group_keeps_the_family_prompt(self):
+        design = self.work / "design" / PID
+        clips = json.loads((design / "clips.json").read_text("utf-8"))
+        clips["clips"][0]["inferred"] = False
+        (design / "clips.json").write_text(json.dumps(clips, ensure_ascii=False), "utf-8")
+        text, _ = self.prompt()
+        self.assertIn("keep the same pose in every cell", text)
+
+    def test_inferred_group_that_holds_its_pose_keeps_the_family_prompt(self):
+        ref = self.work / "materials" / f"{PID}_source" / "reference_composite" / "frames"
+        for k in range(4):  # breathing only: the outline moves a pixel or two
+            world_figure(120 + (k % 2), (90, 90, 120, 255), lean=0).save(ref / f"{k:04d}.png")
+        text, plan = self.prompt()
+        self.assertIn("keep the same pose in every cell", text)
+        self.assertFalse(any("换了姿势" in w for w in plan["warnings"]), plan["warnings"])
+
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -335,7 +335,7 @@ def plan(pid, actions=(), slots=(), batch=None, cols=None, zoom=None, record_pil
                      " the dot. No weapon, no props.")
     else:
         fist_line = " No weapon, no props."
-    motion, rules_text, rule_rows = _motion_lines(data, cells, groups)
+    motion, rules_text, rule_rows = _motion_lines(data, cells, groups, design, plans.inferred_actions(design), warnings)
     refs = [p for p in (env.DESIGN / design).glob("front.*")]
     alerts = "".join(f"\n> 注意：{w}\n" for w in warnings) + "".join(f"\n> 说明：{n}\n" for n in notes)
     prompt = PROMPT.format(title=f"{row['name']} · {'、'.join(names) or '指定帧'}", identity=identity, style=style, motion=motion,
@@ -521,9 +521,38 @@ def _cells_en(indexes):
     return ("Cell " if len(indexes) == 1 else "Cells ") + text
 
 
-def _motion_lines(data, cells, groups):
+POSE_SPLIT = 0.18  # TRIAL: outline change (aligned XOR share) from the first frame of a run that starts another pose. Measured
+                   # on the client: breathing idles of 5 classes stay at or under 0.144 (女格斗家 battle idle); the inferred
+                   # 女圣职者 待机 1-9 jumps to 0.195-0.38 when the hand goes to the chin (regression D-15).
+HELD_FAMILIES = ("idle", "battle_idle")  # motion_rules families whose prompt asks for one pose held through the group
+
+
+def pose_runs(design, data, group):
+    """Runs of the original's frames that hold one pose: [[slot, ...], ...] in order; a single run when the pose holds (or
+    the original frames cannot be read)."""
+    from .motion import _xor_aligned
+    masks = []
+    for s in group:
+        path = plans._reference_frame(design, data, s)
+        if not path.is_file():
+            return [list(group)]
+        with Image.open(path) as im:
+            masks.append(np.asarray(im.convert("RGBA").getchannel("A")) >= 128)
+    runs, first = [[group[0]]], 0
+    for k in range(1, len(group)):
+        if _xor_aligned(masks[first], masks[k]) > POSE_SPLIT:
+            runs.append([group[k]])
+            first = k
+        else:
+            runs[-1].append(group[k])
+    return runs
+
+
+def _motion_lines(data, cells, groups, design=None, inferred=(), warnings=None):
     """(model prompt lines, the agent's rules section, per-action rule records). For the model: per action, which cells and
-    a few spatial and phase relations from the shared rules; numbers stay out. For the agent: class facts with sources."""
+    a few spatial and phase relations from the shared rules; numbers stay out. For the agent: class facts with sources.
+    An inferred group (no hand-written guide) whose original changes pose inside it gets per-cell pose lines instead of the
+    family's "one held pose" rules, and a warning appended to `warnings`."""
     motion = _rules()
     by_action = {}
     for c in cells:
@@ -539,7 +568,24 @@ def _motion_lines(data, cells, groups):
         if name and len(mine) < len(group):
             head += f"; only {'this frame' if len(mine) == 1 else 'these frames'} of a {len(group)}-frame action, matching the frames around them"
         lines.append(head + "):")
-        lines += [f"  - {p}" for p in rule["prompt"]]
+        # Only the families whose rules say "one pose, breathing" (idle, battle idle): a run or an attack changes pose anyway.
+        held = rule["family"] in HELD_FAMILIES
+        runs = pose_runs(design, data, group) if design and held and name in inferred and len(group) > 1 else [group]
+        if len(runs) > 1:
+            index = {c["slot"]: c["index"] for c in mine}
+            lines.append("  - The pose changes inside this action: copy each cell's sprite pose exactly, arms and hands included;"
+                         " do not hold one pose through all of these cells. Feet stay where each sprite's feet are.")
+            for run in runs:
+                cells_here = [index[s] for s in run if s in index]
+                if cells_here:
+                    lines.append(f"  - {_cells_en(cells_here)}: " + ("one held pose, as in those sprites, only breathing between them."
+                                                                    if len(cells_here) > 1 else "this pose, as in that sprite."))
+            if warnings is not None:
+                warnings.append(f"「{name}」的分段是推断的，原版在这一组里换了姿势：" + "；".join(
+                    f"第 {frames_text([s + 1 for s in run])} 帧" for run in runs) + " 各是一个姿势（原版轮廓变化超过试验阈值 "
+                    f"{round(POSE_SPLIT * 100)}%）。提示词已按格写姿势，没有要求整组保持同一姿势；先看原版总图，确实是两个动作就拆开 clips.json 再出表。")
+        else:
+            lines += [f"  - {p}" for p in rule["prompt"]]
         label = name or "未分段的帧"
         where = f"第 {frames_text(frames)} 帧" + (f"（整组第 {frames_text([s + 1 for s in group])} 帧）" if name and len(mine) < len(group) else "")
         text.append(f"- 「{label}」{where}：{rule['family_label']}，{'循环' if rule['loop'] else '单次'}。复核：{rule['review']}")
