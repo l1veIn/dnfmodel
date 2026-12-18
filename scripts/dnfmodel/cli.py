@@ -814,7 +814,8 @@ def cmd_export(a):
         rows = export.export_list(resolve_project(a.project)["id"])
         return emit(rows, a.json, export.export_list_text(rows))
     r = export.export(resolve_project(a.project)["id"], a.label or "", a.skip_grip, a.skip_build, a.allow_old_package)
-    emit(r, a.json, f"已导出到 {r['folder']}\n" + "\n".join(r["notes"]))
+    # The block first (the agent passes it on to the player as it is), the agent's own notes after it.
+    emit(r, a.json, (r.get("deliver_text") or f"已导出到 {r['folder']}") + "".join(f"\n（给 Agent）{n}" for n in r["notes"]))
 
 
 def cmd_audio(a):

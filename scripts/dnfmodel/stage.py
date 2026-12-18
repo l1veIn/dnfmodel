@@ -942,8 +942,24 @@ def summary(design, data=None, limit=3):
                             machine=sum(g["machine"]["state"] in ("pass", "flag", "no_data", "hidden") for g in groups),
                             agent=sum(g["agent"]["state"] == "ok" for g in groups),
                             player=sum(g["player"]["state"] == "approved" for g in groups)),
-                self_check=self_check_text(c),
+                self_check=self_check_text(c), exported=export_view(design, data, c["have"]),
                 next=_urgent_next(design) or _next(c, waiting, batches))
+
+
+def export_view(design, data, have):
+    """The last export, apart from the phase: an export is never blocked by what is still to look at, so "exported" and
+    "every group looked at" are different facts. current: made from exactly the frames there are now. None: never exported."""
+    rows = [r for r in read_jsonl(env.DESIGN / design / "exports.jsonl") if r.get("op", "export") == "export"]
+    if not rows:
+        return None
+    last = rows[-1]
+    folder = env.WORK / last["folder"] if last.get("folder") else None
+    files = {}
+    if folder and folder.is_dir():
+        from .export import delivery
+        files = delivery(folder, last.get("npk") or "")
+    return dict(current=_exported_since(design, data, have), t=last.get("t"), npk=last.get("npk"), folder=last.get("folder"),
+                files=files)
 
 
 def _urgent_next(design):

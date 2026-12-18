@@ -14,6 +14,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_dnfmodel_flow as flow  # noqa: E402  (module imports: their tests are not run again here)
+import test_dnfmodel_review2 as review2  # noqa: E402
 import test_dnfmodel_stage as base  # noqa: E402
 
 
@@ -123,10 +124,54 @@ class PilotKept(flow.Sheet):
         self.assertNotIn("reapproval_needed", r)
 
 
+FINISHED = """
+from dnfmodel import export, common, stage
+def fake(design, *args, check=True):
+    if args and args[0] == "build":
+        out = common.out_dir(design, common.patch_data(design))
+        npk = out / "A_flowchar_v01.NPK"
+        npk.write_bytes(b"package")
+        (out / "validation.json").write_text(json.dumps(dict(sha256=common.sha256(npk))), "utf-8")
+        (out / "preview").mkdir(exist_ok=True)
+        (out / "preview" / "hero_compare.gif").write_bytes(b"GIF89a")
+        (out / "preview" / "index.html").write_text("<html></html>", "utf-8")
+        (out / "安装说明.txt").write_text("放进 ImagePacks2", "utf-8")
+export.run_kit = fake
+r = export.export("flowchar", skip_build=False, skip_grip=True)
+repair = common.env.DESIGN / "flowchar" / "repair" / "auto1"     # an agent's own repair from before the export
+repair.mkdir(parents=True)
+(repair / "manifest.json").write_text(json.dumps(dict(unit="走路", slots=[12])), "utf-8")
+import player
+view = player.overview("flowchar")
+print(json.dumps(dict(deliver=r.get("deliver"), text=r.get("deliver_text"), exported=stage.summary("flowchar").get("exported"),
+                      view_stage=view["stage"], view_exported=view.get("exported")), ensure_ascii=False))
+"""
+
+
+class Finished(review2.Review):
+    """After a successful export every view says so and names the files, whatever else is still open."""
+
+    def test_after_export_the_files_are_named_once_and_the_plain_view_shows_the_result(self):
+        self.project(drawn=range(20))
+        self.run_cli("pilot", "flowchar", "set", "--clip", "叉腰待机", "--clip", "跑步")
+        self.run_cli("pilot", "flowchar", "approve")
+        r = self.py(FINISHED)
+        d = r["deliver"]
+        self.assertEqual(sorted(d), ["folder", "gif", "install", "npk", "preview"])
+        for key in d:
+            self.assertTrue(Path(d[key]).exists(), (key, d[key]))
+            self.assertIn(d[key], r["text"])
+        self.assertTrue(r["exported"]["current"], r["exported"])
+        self.assertEqual(r["view_stage"], "full", "an agent's own old repair does not put the finished project back in 返修")
+        self.assertEqual(r["view_exported"]["npk"], d["npk"])
+        status = self.json_cli("status", "flowchar")
+        self.assertIn("已导出最新画面", status["next"], "status says the same as the workbench")
+
+
 def load_tests(loader, tests, pattern):
     """Only the tests written here: the fixture class's own tests run in test_dnfmodel_stage."""
     suite = unittest.TestSuite()
-    for cls in (NoGrip, PilotKept):
+    for cls in (NoGrip, PilotKept, Finished):
         suite.addTests(cls(name) for name in sorted(vars(cls)) if name.startswith("test_"))
     return suite
 
