@@ -251,22 +251,50 @@ def _sync_registry(ident, data):
                                    "stage": "interview", "brief": f"design/{ident}/brief.json"})
     elif row.get("stage") == "interview":
         row.update(name=f"{cls}改{name}" if target else name, character=name, **{"class": cls})
+    elif (env.DESIGN / ident / "patch.json").exists():  # built (`new` ran first): the brief is attached, the row is kept
+        row.setdefault("brief", f"design/{ident}/brief.json")
     save_registry(reg)
 
 
+def _other_character(row, answers):
+    """Why `brief start` for a built project is about someone else (a different character or class than the project was
+    built for), or "" when it is the same project."""
+    name = answers.get("character.name")
+    if name not in (None, "") and row.get("character") and norm(str(name)) != norm(row["character"]):
+        return f"（那个工程做的是 {row['character']}）"
+    cls = answers.get("target.class")
+    if cls not in (None, "") and row.get("class"):
+        mine, theirs = class_info(cls), class_info(row["class"])
+        same = mine["id"] == theirs["id"] if mine and theirs else norm(str(cls)) == norm(row["class"])
+        if not same:
+            return f"（那个工程用的职业是 {row['class']}）"
+    return ""
+
+
 def start(ident, **answers):
+    """Start (or continue) the interview of ident. When `new` already built the project and it has no brief yet, the brief
+    is created for that project, with the character and class it was built with, so the player's wishes ("先做两组，满意后做
+    全套") can be recorded with brief set / note. An ID taken by a project of another character or class is refused."""
     if not valid_id(ident):
         raise UserError("工程 ID 用英文字母、数字、下划线或短横线，最长 60 个字符，例如 tsunade。")
     taken = next((p for p in projects() if p["id"].casefold() == ident.casefold()
                   or ident.casefold() in {d.casefold() for d in p.get("designs", [])}), None)
-    if taken and taken.get("stage") != "interview" and (env.DESIGN / ident / "patch.json").exists():
-        raise UserError(f"ID {ident} 已被工程“{taken['name']}”使用。继续那个工程，或换一个 ID。")
+    built = bool(taken) and taken.get("stage") != "interview" and (env.DESIGN / ident / "patch.json").exists()
+    if built:
+        other = _other_character(taken, answers)
+        if other:
+            raise UserError(f"ID {ident} 已被工程“{taken['name']}”使用{other}。继续那个工程，或换一个 ID。")
     env.ensure_workspace()
+    attached = built and not brief_path(ident).exists()
     data = load(ident, create=True)
     for key, value in answers.items():
         if value not in (None, ""):
             q = _question(key)
             data["answers"][key] = {"value": _coerce(q, value), "source": "user", "t": now()}
+    if built:  # what the project was built with answers these, unless the player said it here
+        for key, value in (("character.name", taken.get("character")), ("target.class", taken.get("class"))):
+            if value and key not in data["answers"]:
+                data["answers"][key] = {"value": _coerce(_question(key), value), "source": "agent", "t": now()}
     _gender_from_class(data)
     origin, said, notes = carried_preferences(ident)
     carried = {}
@@ -278,7 +306,7 @@ def start(ident, **answers):
         data["carried"] = dict(project=origin, answers=carried, notes=notes)
     save(ident, data)
     _sync_registry(ident, data)
-    return data
+    return dict(data, attached=taken["id"]) if attached else data
 
 
 def carried_text(data):

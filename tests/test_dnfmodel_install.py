@@ -7,6 +7,8 @@ D1: a workbench started by an older version, still running after the upgrade, wa
     what 0.2.0 (no stop token, no version) and the first 0.3.0 candidate (stop token, no version) answered; they stand in for
     the real old runtimes, which are not in this repository. Every server binds a free port; the test workspace's preferred
     port is a free port too (DNF_WORKBENCH_PORT), so nothing here talks to a workbench on 8800.
+D2: after `new`, `brief start` refused (ID taken) and `brief set` refused (no brief yet), so the player's "先做两组，满意后做全套"
+    could not be recorded.
 """
 from __future__ import annotations
 
@@ -191,6 +193,60 @@ class StaleWorkbench(Workspace):
         self.assertTrue(v["armed_frame_ok"])
         self.assertFalse(v["ready"])
         self.assertIn("简洁视图", v["reason"])
+
+
+class BriefAfterNew(Workspace):
+    """D2: `new` first (as AGENTS.md and "直接开始" do), then the interview."""
+
+    def setUp(self):
+        super().setUp()
+        self.fake_project("chiyan3")  # the registry row and patch.json `new` leaves, character 测试角色, class 女格斗家
+
+    def test_brief_start_attaches_a_brief_to_the_project(self):
+        r = self.run_cli("brief", "start", "chiyan3", "--class", "女格斗家")
+        self.assertIn("chiyan3", r.stdout)
+        self.run_cli("brief", "set", "chiyan3", "scope.preset=quick", "scope.after_pilot=full", "--source", "user")
+        self.run_cli("brief", "note", "chiyan3", "小样先做，满意后再铺全套")
+        shown = self.json_cli("brief", "show", "chiyan3")
+        self.assertEqual(shown["answers"]["scope.after_pilot"]["raw"], "full")
+        self.assertEqual(shown["answers"]["scope.after_pilot"]["source"], "user")
+        self.assertEqual(shown["answers"]["character.name"]["raw"], "测试角色", "taken from the project, not asked again")
+        brief = json.loads((self.work / "design" / "chiyan3" / "brief.json").read_text("utf-8"))
+        self.assertEqual(brief["notes"][0]["text"], "小样先做，满意后再铺全套")
+        # still one project, still built (not turned back into an interview entry)
+        rows = [p for p in json.loads((self.work / "design" / "projects.json").read_text("utf-8"))["projects"] if p["id"] == "chiyan3"]
+        self.assertEqual(len(rows), 1)
+        self.assertNotEqual(rows[0].get("stage"), "interview")
+        self.assertEqual(rows[0]["name"], "女格斗家改测试角色")
+        # the decision reaches resume (the acceptance run saw after "ask", after_by "unknown" here)
+        resume = self.json_cli("resume", "chiyan3")
+        self.assertEqual((resume["pilot"]["after"], resume["pilot"]["after_by"]), ("full", "player"))
+        self.assertEqual(resume["decisions"]["notes"][0]["text"], "小样先做，满意后再铺全套")
+
+    def test_brief_start_without_arguments_works_too(self):
+        self.run_cli("brief", "start", "chiyan3")
+        self.assertEqual(self.json_cli("brief", "show", "chiyan3")["answers"]["target.class"]["raw"], "女格斗家")
+
+    def test_a_different_character_on_a_taken_id_is_still_refused(self):
+        r = self.run_cli("brief", "start", "chiyan3", "--name", "纲手", ok=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("已被工程", r.stdout + r.stderr)
+        r = self.run_cli("brief", "start", "chiyan3", "--class", "女鬼剑士", ok=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertFalse((self.work / "design" / "chiyan3" / "brief.json").exists())
+
+    def test_starting_again_keeps_what_the_player_said(self):
+        self.run_cli("brief", "start", "chiyan3")
+        self.run_cli("brief", "set", "chiyan3", "scope.after_pilot=full", "--source", "user")
+        self.run_cli("brief", "start", "chiyan3", "--name", "测试角色")
+        self.assertEqual(self.json_cli("brief", "show", "chiyan3")["answers"]["scope.after_pilot"]["raw"], "full")
+
+    def test_set_without_a_brief_points_to_a_command_that_works(self):
+        r = self.run_cli("brief", "set", "chiyan3", "scope.after_pilot=full", ok=False)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("brief start chiyan3", r.stdout + r.stderr)
+        self.run_cli("brief", "start", "chiyan3")
+        self.run_cli("brief", "set", "chiyan3", "scope.after_pilot=full")
 
 
 if __name__ == "__main__":

@@ -27,6 +27,8 @@ dnfmodel estimate <ID>                   工作量和费用估算
 
 ID 用简短英文（`tsunade`、`rei_ayanami`），不要用中文或空格。
 
+先跑了 `new`、还没访谈也没关系：对这个工程运行 `dnfmodel brief start <ID>`，会给它补上需求记录（角色名和职业按工程填好），之后照常 `brief set` / `brief note` 记下玩家说的“先做两组，满意后做全套”。只有换了角色或职业（`--name`、`--class` 和工程对不上）才会拒绝，那是另一个角色，换一个 ID。
+
 ## 问题顺序和要点
 
 | 阶段 | 要问清 | 怎么问 |

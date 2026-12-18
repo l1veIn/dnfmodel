@@ -114,9 +114,11 @@ def cmd_brief(a):
     from . import brief
     if a.action == "start":
         data = brief.start(a.id, **{"character.name": a.name, "character.work": a.work, "target.class": getattr(a, "cls", None)})
-        r = dict(brief.next_questions(a.id), carried=data.get("carried"))
+        r = dict(brief.next_questions(a.id), carried=data.get("carried"), attached=data.get("attached"))
         carried = brief.carried_text(data)
-        return emit(r, a.json, f"已开始记录 {a.id} 的需求。\n" + (carried + "\n" if carried else "") + _questions_text(r))
+        head = (f"工程 {a.id} 已经建好，现在给它补上需求记录（角色名和职业按工程填好）。玩家说过的偏好用 brief set / brief note 记下。"
+                if data.get("attached") else f"已开始记录 {a.id} 的需求。")
+        return emit(r, a.json, head + "\n" + (carried + "\n" if carried else "") + _questions_text(r))
     if a.action == "drop":
         r = brief.drop(a.id)
         return emit(r, a.json, f"已从项目列表去掉访谈中的 {a.id}。" + (f"需求记录还在 {r['brief']}，以后 brief start {a.id} 可以接着用。" if r["brief"] else ""))
