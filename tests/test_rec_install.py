@@ -141,6 +141,16 @@ class SameVersionTests(unittest.TestCase):
         again = self.setup_from(new)
         self.assertIn("已是 0.3.1", again.stderr)
 
+    def test_rebuilds_of_one_version_do_not_push_out_older_versions(self):
+        older = self.build("构建 早", "early")
+        (older / "runtime" / "VERSION").write_text("0.3.0\n", "utf-8")
+        self.setup_from(older)
+        for i in range(4):
+            self.setup_from(self.build(f"构建 {i}", f"rebuild {i}"))
+        versions = [b.name.split("-")[1] for b in (self.state / "skill-backups").iterdir()]
+        self.assertIn("0.3.0", versions)
+        self.assertLessEqual(versions.count("0.3.1"), 2, versions)
+
     def test_rollback_reaches_the_other_build_of_the_same_version(self):
         old, new = self.build("构建 旧", "old"), self.build("构建 新", "new")
         self.setup_from(old)

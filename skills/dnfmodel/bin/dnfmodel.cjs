@@ -106,11 +106,12 @@ function sameDir(a, b) {
   try { return fs.realpathSync(a).toLowerCase() === fs.realpathSync(b).toLowerCase(); } catch { return false; }
 }
 
-// Backups live in STATE/skill-backups/<agent>-<version>-<time>, one per agent and version (the newest copy wins), at most
-// KEEP_BACKUPS per agent. Both install routes get them: `npx dnfmodel setup` backs up before it replaces a version, and every
+// Backups live in STATE/skill-backups/<agent>-<version>-<time>-<content>, one per agent and build (version + content hash; the
+// newest copy wins), at most KEEP_BUILDS builds of a version and KEEP_BACKUPS versions per agent. Both install routes get them: `npx dnfmodel setup` backs up before it replaces a version, and every
 // run of the launcher snapshots an installed version it has not seen yet, which covers `npx skills add` (it overwrites the
 // folder without a backup). So rollback can go back to any version that ran on this machine at least once.
-const KEEP_BACKUPS = 3;
+const KEEP_BACKUPS = 3;  // versions
+const KEEP_BUILDS = 2;   // builds of one version (same number, other files)
 function backupsOf(agent) {
   const folder = path.join(STATE, "skill-backups");
   if (!fs.existsSync(folder)) return [];
@@ -141,8 +142,14 @@ function backupInstalled(agent, dir, reason = "replaced") {
   }
   fs.rmSync(target, { recursive: true, force: true });
   fs.renameSync(tmp, target);
-  const all = backupsOf(agent);
-  for (const row of all.slice(0, Math.max(0, all.length - KEEP_BACKUPS))) fs.rmSync(row.dir, { recursive: true, force: true });
+  // Keep the newest KEEP_BUILDS builds of each version and the newest KEEP_BACKUPS versions, so re-issued builds of one
+  // version never push the previous version out of reach of rollback.
+  const kept = new Map();
+  for (const row of backupsOf(agent).reverse()) {
+    const builds = kept.get(row.version) || [];
+    if (builds.length >= KEEP_BUILDS || (!kept.has(row.version) && kept.size >= KEEP_BACKUPS)) fs.rmSync(row.dir, { recursive: true, force: true });
+    else { builds.push(row); kept.set(row.version, builds); }
+  }
   return { version, content, path: target };
 }
 
