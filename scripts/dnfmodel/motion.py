@@ -1197,8 +1197,25 @@ def confirmed_sample(design):
     return slots, note
 
 
-def identity_checks(design, data, groups, have, native, rules, override=None):
-    """Colours of every batch and every action against the confirmed sample. Returns dict(checks, findings, sample, batches)."""
+def _batch_height(slots, img, orig):
+    """Median visible height of these drawn frames against the original's (None when nothing could be measured)."""
+    ratios = []
+    for s in slots:
+        o = orig(s) if orig else None
+        n = img(s)
+        if o is None or n is None:
+            continue
+        h_o = _height(np.asarray(o.convert("RGBA"))[..., 3] >= 128)
+        h_n = _height(np.asarray(n.convert("RGBA"))[..., 3] >= 128)
+        if h_o and h_n:
+            ratios.append(h_n / h_o)
+    return float(np.median(ratios)) if ratios else None
+
+
+def identity_checks(design, data, groups, have, native, rules, override=None, orig=None):
+    """Colours and size of every batch and colours of every action against the confirmed sample. orig(slot): the original
+    frame image, for the size of each batch against the original (regression D-3: a pilot batch 12 % shorter than the frames
+    placed beside it passed, the colours being the same). Returns dict(checks, findings, sample, batches)."""
     t = dict(TRIAL, **{k: v for k, v in (rules.get("thresholds") or {}).items() if isinstance(v, (int, float))})
     sample, note = confirmed_sample(design)
     sample = [s for s in sample if s in have]
@@ -1262,15 +1279,25 @@ def identity_checks(design, data, groups, have, native, rules, override=None):
 
     batch_rows = {}
     flag_b = False
+    ref_height = _batch_height(ref_slots, img, orig)
     for b, slots in sorted(by_batch.items(), key=lambda kv: min(kv[1])):
         items = [i for i in drift(slots) if i[0] == "shift"]  # a batch of other poses may hide a colour: only shifts
-        batch_rows[b] = dict(frames=[s + 1 for s in slots], shifts=len(items))
+        height = _batch_height(slots, img, orig)
+        batch_rows[b] = dict(frames=[s + 1 for s in slots], shifts=len(items), height=None if height is None else round(height, 3))
         if items and set(slots) - set(ref_slots):
             flag_b = True
             found.append(dict(check="batch_drift", action="人物一致性", frames=[s + 1 for s in slots],
                               measured=sorted(set(slots) | set(ref_slots)), expected=f"参照：{ref_note}", actual=f"批次 {b}：" + describe(items), confidence="medium",
                               severity="problem", suggestion="这一批的颜色和确认过的小样不同（画风漂移）：并排看这批和小样的脸部拼图，"
                               "确实变了就按小样的配色重画这一批，不要只调色。"))
+        if height and ref_height and set(slots) - set(ref_slots) and abs(height / ref_height - 1) > t["height_tol"]:
+            flag_b = True
+            diff = round((height / ref_height - 1) * 100)
+            found.append(dict(check="batch_drift", action="人物身高", frames=[s + 1 for s in slots],
+                              measured=sorted(set(slots) | set(ref_slots)), expected=f"参照：{ref_note}，身高通常是原版的 {ref_height:.2f} 倍",
+                              actual=f"批次 {b}：身高通常是原版的 {height:.2f} 倍，{'高' if diff > 0 else '矮'} {abs(diff)}%", confidence="medium",
+                              severity="problem", suggestion="同一个角色在不同批次里大小不一样（常见原因：导入时按身高缩放，帽子、角、翅膀把人物缩小了）："
+                              "并排看两批，以玩家确认过的那批为准；导入的那批不对就用 sheet import --scale 重新导入，不要拉伸已有的帧。"))
     states["batch_drift"] = "flag" if flag_b else "pass"
     flag_i = False
     if not sample:
@@ -1531,7 +1558,7 @@ def analyse(pid, actions=(), write=True, log=None, boards=True, frames=None):
                      rule=dict(prompt=rule["prompt"], known=rule["known"], inferred=rule["inferred"], review=rule["review"]))
         findings += found
         results.append(entry)
-    ident = identity_checks(design, data, ctx.groups, have, native, rules, ctx.override)
+    ident = identity_checks(design, data, ctx.groups, have, native, rules, ctx.override, orig=lambda s: ctx.image("orig", s))
     _assign_ids(ident["findings"], _identity_base, old_prefix=lambda f: f"{f['action']}:{f['check']}:{'-'.join(map(str, f['frames'][:2]))}")
     for f in ident["findings"]:
         f["label"] = LABELS.get(f["check"], f["check"])

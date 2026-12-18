@@ -116,5 +116,35 @@ class GripCount(Base):
         self.assertEqual(s["grip_unverified"], list(range(1, 21)))
 
 
+class BatchHeight(Base):
+    """D-3: the pilot batch 12 % shorter than the rest passed batch_drift (colours only)."""
+
+    def batch(self, name, slots, height):
+        native = self.work / "output" / "flowchar_v01" / "native_frames"
+        for k in slots:
+            world_figure(height, (200, 60, 60, 255), lean=k % 4).save(native / f"{k:04d}.png")
+        if name:
+            folder = self.work / "design" / PID / "sheets" / name
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "placement.json").write_text(json.dumps(dict(imports=[dict(batch=name, dry_run=False, t="2026-12-18T00:01:00",
+                                                                                 frames=[dict(slot=s) for s in slots])])), "utf-8")
+
+    def test_height_difference_between_batches_is_flagged(self):
+        self.project(drawn=())
+        self.batch("pilot", [4, 5, 6, 7, 8, 9, 10, 11], 104)   # imported, 0.87 of the original
+        self.batch(None, [0, 1, 2, 3, 12, 13, 14, 15], 120)   # placed directly ("未知批次"), 1.0
+        r = self.json_cli("motion", PID)
+        self.assertEqual(r["identity"]["checks"]["batch_drift"], "flag", r["identity"])
+        drift = [f for f in r["identity"]["findings"] if f["check"] == "batch_drift"]
+        self.assertTrue(any("身高" in f["actual"] for f in drift), drift)
+
+    def test_same_height_batches_pass(self):
+        self.project(drawn=())
+        self.batch("pilot", [4, 5, 6, 7, 8, 9, 10, 11], 118)
+        self.batch(None, [0, 1, 2, 3, 12, 13, 14, 15], 120)
+        r = self.json_cli("motion", PID)
+        self.assertEqual(r["identity"]["checks"]["batch_drift"], "pass", r["identity"])
+
+
 if __name__ == "__main__":
     unittest.main()
