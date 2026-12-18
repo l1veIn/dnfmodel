@@ -417,8 +417,9 @@ class Handler(BaseHTTPRequestHandler):
             if parts[0] == "output":
                 return self._file(static_output("/".join(parts[1:])))
             if parts == ["api", "health"]:
+                # version and build: the code this server started with, so a newer launcher does not reuse it (open_workbench)
                 from open_workbench import instance_id
-                return self._json(dict(app="dnf-workbench", instance=instance_id()))
+                return self._json(dict(app="dnf-workbench", instance=instance_id(), pid=os.getpid(), **IDENTITY))
             if parts == ["api", "dashboard"]:
                 return self._json(dashboard())
             if parts[:2] == ["api", "ani"] and len(parts) == 3:
@@ -668,6 +669,7 @@ def warm():
 
 
 STOP_TOKEN = None
+IDENTITY = {}  # version and build of the code this server started with (open_workbench.identity())
 
 
 def _stop_file():
@@ -679,13 +681,15 @@ def main():
     global STOP_TOKEN
     sys.stdout.reconfigure(encoding="utf-8")
     port = int(next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--port=")), 8800))
-    print(f"workbench http://127.0.0.1:{port}/", flush=True)
+    from open_workbench import identity
+    IDENTITY.update(identity())  # before serving: the code as it was at start, not as it is when someone asks later
+    print(f"workbench http://127.0.0.1:{port}/ {IDENTITY['version']} {IDENTITY['build']}", flush=True)
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     STOP_TOKEN = os.urandom(16).hex()
     stop_file = _stop_file()
     try:
         stop_file.parent.mkdir(parents=True, exist_ok=True)
-        stop_file.write_text(json.dumps(dict(pid=os.getpid(), port=port, token=STOP_TOKEN)), "ascii")
+        stop_file.write_text(json.dumps(dict(pid=os.getpid(), port=port, token=STOP_TOKEN, **IDENTITY)), "ascii")
     except OSError as exc:
         STOP_TOKEN = None
         print(f"stop file not written: {exc}", flush=True)

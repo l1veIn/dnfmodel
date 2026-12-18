@@ -674,9 +674,13 @@ def cmd_workbench(a):
         r = open_workbench.stop()
         emit(r, a.json, f"工作台已关闭（端口 {r['port']}，进程 {r['pid']}）。" if r["stopped"] else r["reason"])
         return 0 if r["stopped"] or r["port"] is None else 1
-    port = open_workbench.find_or_start()
+    opened = open_workbench.open_server()
+    port = opened["port"]
     base = f"http://{open_workbench.HOST}:{port}/"
     result = dict(url=base)
+    # An older workbench left running across an upgrade: replaced (restarted) or, when it could not be stopped safely, still
+    # running beside the new one (old_workbench, with how to close it).
+    result.update({k: opened[k] for k in ("restarted", "old_workbench") if opened.get(k)})
     if a.project:
         row, design = _design_of(a.project)
         result.update(project=row["id"], design=design, review=f"{base}review#p={design}", dashboard=f"{base}#/p/{row['id']}")
@@ -695,6 +699,7 @@ def cmd_workbench(a):
         else:
             text.append(f"工作台已启动，但还没有可看的动作：{v['reason']}")
         text += [f"提示：{p}" for p in v["problems"]]
+    text += open_workbench.notes(opened)
     emit(result, a.json, "\n".join(text))
     return VERIFY_NOT_READY if v and not v["ready"] else 0
 
@@ -745,6 +750,12 @@ def _verify_review(port, design):
         return out
     if not out["armed_frame_ok"]:
         out["reason"] = "带装备的对照画面是空的。"
+        return out
+    try:  # the player's simple view opens with this; a workbench from an older version answers 404 here
+        fetch(f"{base}/api/p/{urllib.parse.quote(design)}/player")
+    except RuntimeError as error:
+        out["reason"] = (f"玩家的简洁视图打不开（{error}）。多半是升级前打开的旧版工作台还在运行："
+                         "运行 dnfmodel workbench --stop，或按提示关掉旧的那个，再重新打开。")
         return out
     out["ready"] = True
     return out

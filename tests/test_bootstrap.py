@@ -87,9 +87,14 @@ class StartupTests(unittest.TestCase):
             reply.status = 200
             reply.read.side_effect = [
                 b'<a id="navAni">',
-                json.dumps(dict(app="dnf-workbench", instance=other)).encode(),
+                json.dumps(dict(app="dnf-workbench", instance=other, **launcher.identity())).encode(),
+                # this workspace, but started before servers reported their version (install.md D1): not reused
                 json.dumps(dict(app="dnf-workbench", instance=ident)).encode(),
+                json.dumps(dict(app="dnf-workbench", instance=ident, version=launcher.identity()["version"], build="0" * 16)).encode(),
+                json.dumps(dict(app="dnf-workbench", instance=ident, pid=1, **launcher.identity())).encode(),
             ]
+            self.assertFalse(launcher.ready(8800))
+            self.assertFalse(launcher.ready(8800))
             self.assertFalse(launcher.ready(8800))
             self.assertFalse(launcher.ready(8800))
             self.assertTrue(launcher.ready(8800))

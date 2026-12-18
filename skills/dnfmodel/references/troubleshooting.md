@@ -10,6 +10,7 @@
 | 退出码 3：运行环境有问题 | 看 doctor 的 ✗ 项。依赖坏了可以删掉 `%LOCALAPPDATA%\dnfmodel\venv-*` 后重跑，工程不受影响。 |
 | 工作区不可写 | `dnfmodel workspace --set <可写目录>`。不要把工作区放在游戏目录或 Program Files。 |
 | 工作台打不开 | `dnfmodel workbench <ID> --no-browser --verify` 会返回实际端口；端口被占用会换一个。只监听 127.0.0.1，别的设备打不开是正常的。 |
+| 升级后工作台输出“旧版工作台还开着” | 升级前打开的工作台不会被复用（它缺新版的简洁视图）。能证明是本工作区开的（有本工作区的关闭口令）就自动关掉换新版（`restarted`）；证明不了就不碰它，在别的端口另开新版（`old_workbench`，里面的 `how` 是关掉旧的办法）。只把新地址给玩家，再把 `how` 用玩家听得懂的话转告。 |
 | `workbench --verify` 退出码 4 | 工作台已启动（`reachable: true`），但还没有可以给玩家看的动作（`ready: false`），原因在 `reason`。常见是小样还没画完一组动作，先把帧补齐再核对，别把链接当成小样发给玩家。退出码 0 才表示可以交小样。 |
 | 审核页顶部或 `--verify` 的 `problems` 出现“……没能读出来” | 导出的补丁里某类附加外观（转职附加外观、皮肤等）读取失败，人物动作照常可以复核。看工程的 `design/<ID>/workbench/worker.log`，把原因告诉玩家时只说哪部分暂时看不到。 |
 | 审核页没有动作 | `partial_review` 工程只显示帧齐的动作；检查 `native_frames` 里对应文件是否齐全。 |
