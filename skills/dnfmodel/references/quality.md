@@ -68,7 +68,7 @@ dnfmodel stage <ID> --agent-redraw 跑步 --note "第 19 帧前手比棍柄高"
 ## 缺数据不等于通过
 
 - `motion` 的“缺数据”、`grip-check` 的 `manual`、握点 `unknown`、手的 `unverified`，都是**还没检查**，不能当通过，也不能对玩家说“检查通过”。
-- 原版这一帧本来不握东西（登记为 `none`，见 [actions/hands.md](actions/hands.md)）时握持算“不适用”，不需要也不能 `--grip-ok`；但人物完整、手形和动作仍要你看一眼再 `stage --agent-ok`。“不适用”和“未知”“被挡住”“抛出武器”是不同的记录，不要混用，也不要为了解锁编一个假握点。
+- 原版这一帧本来不握东西（登记为 `none`，见 [actions/hands.md](actions/hands.md)）时握持算“不适用”，不需要也不能 `--grip-ok`；但人物完整、手形和动作仍要你看一眼再 `stage --agent-ok`。“不适用”和“未知”“被挡住”“抛出武器”是不同的记录，不要混用，也不要为了解锁编一个假握点。还没登记的帧（`stage` 会说“没有握点记录”）先用 `sheet targets <ID> --none <帧>`、`--set` 或 `--detect` 登记，再看；原版武器还在、只是手里没拿（抛出、脱手）的帧仍要逐帧 `sheet check --grip-ok --note "看到了什么"`。
 - “0 告警”不等于对：赤燕全套 1,088 次组合 0 告警，但 99 帧有两只手要人看，导出后切东方棍还发现第 19 帧手偏高（赤燕验收报告）。
 - 数值全过也可能被退回：龙娘 v05 25 项检查全过，仍有 6 条被玩家退回（历史记录 action_repairs_2026-11-10）。
 - 打包回读一致、稳定区像素不变，都不代表动作对：Gemini 猫娘玩家叠上武器后撤回了走路、受击的通过（历史记录 gemini_fighter_v01、历史记录 gemini_neutral_pilot_2026-11-13）。

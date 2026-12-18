@@ -489,6 +489,12 @@ def overview(ident):
         guess = "repair"
     elif pilot["approved"] or (data.get("frames") and len(have) > len(pilot["slots"] or [])) or not pilot["slots"]:
         guess = "full"
+    exported = (stage.get("raw") or {}).get("exported") if stage.get("available") else None
+    exported = exported if isinstance(exported, dict) else None
+    if guess == "repair" and not fixed and exported and exported.get("current"):
+        # Exported from exactly these frames, nothing of the player's waits for a look: the finished result comes first.
+        # The agent's own earlier repairs stay reachable in the 返修 tab.
+        guess = "full"
     current = guess
     if stage.get("available") and guess != "repair":
         if stage["phase"] in PILOT_PHASES:
@@ -519,7 +525,12 @@ def overview(ident):
         questions.append(dict(kind="review", issue=i["issue"], unit=i["unit"], asset=i["asset"],
                               frame=(i["marks"][0]["frame"] if i["marks"] else i["frames"][0] if i["frames"] else None),
                               text=f"第 {i['issue']} 号问题已经改好，请你看一眼：" + (i.get("note") or "（没有文字）")))
+    if exported:
+        files = exported.get("files") if isinstance(exported.get("files"), dict) else {}
+        exported = dict(current=bool(exported.get("current")), t=exported.get("t"), folder=files.get("folder") or exported.get("folder"),
+                        npk=files.get("npk"), gif=files.get("gif"), preview=files.get("preview"), install=files.get("install"))
     return dict(design=ident, project=_project_id(ident), title=data.get("title", ident), stage=current, stage_guess=guess,
+                exported=exported,
                 stage_text=STAGE_TEXT[current], pilot=pilot, frames=dict(total=data.get("frames"), drawn=len(have)),
                 issues=dict(open=len(open_), fixed=len(fixed), need_info=len(asked)),
                 checks=dict(stage=stage, motion=motion_checks(ident, data), grip=grip_checks(ident, data)),

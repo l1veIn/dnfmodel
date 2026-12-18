@@ -1059,10 +1059,14 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     overrides = _load_overrides(anchors)
     protected = plans.protected_slots(design)
     blocked = [s for s in slots if s in protected]
-    if blocked and not replace_approved and not dry_run:
+    # Frames the player approved (the pilot, a confirmed group) are never overwritten by a later sheet that happens to cover
+    # them: those cells are cut (they keep the grid in step) and left out, and the result says so. --replace-approved only
+    # when the player asked for that redraw.
+    keep_approved = sorted(blocked) if blocked and not replace_approved else []
+    if keep_approved and len(keep_approved) == len(slots) and not dry_run:
         names = sorted({protected[s] for s in blocked})
-        raise UserError(f"{'、'.join(names)} 已经由玩家确认，这次导入会覆盖第 {', '.join(str(s + 1) for s in blocked[:8])} 帧。"
-                        "只有玩家要求重画时才加 --replace-approved；只改别的帧请用 --order 去掉这些帧。")
+        raise UserError(f"这张图的第 {frames_text([s + 1 for s in blocked])} 帧都已经由玩家确认（{'、'.join(names)}），没有别的帧可导入，什么也没写。"
+                        "只有玩家要求重画时才加 --replace-approved。")
     # Per-frame measurements of the figure on the sheet and the original pose.
     rows = []
     for k, (slot, box) in enumerate(zip(slots, found)):
@@ -1248,6 +1252,15 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
     seg = target / "segments.png"
     _segments_board(rgb, alpha, found, slots, seg, [k for k, f in enumerate(report) if f["flags"]])
     result["segments"] = env.rel(seg)
+    if keep_approved:
+        frames = [(slot, world) for slot, world in frames if slot not in keep_approved]
+        report = [f for f in report if f["slot"] not in keep_approved]
+        names = sorted({protected[s] for s in keep_approved})
+        note = (f"第 {frames_text([s + 1 for s in keep_approved])} 帧是玩家已确认的{'、'.join(names)}，"
+                + ("正式导入时不会覆盖" if dry_run else "这次没有覆盖，保留原画") + "（玩家要求重画时才加 --replace-approved）。")
+        notes.append(note)
+        result.update(frames=report, flagged=[f["frame"] for f in report if f["flags"]],
+                      kept_approved=[s + 1 for s in keep_approved])
     if dry_run:
         preview = target / "dry_run"
         preview.mkdir(exist_ok=True)
@@ -1264,7 +1277,7 @@ def import_sheet(pid, image, batch=None, order=None, boxes=None, anchors=None, b
         snap = dict(name=unfinished["snapshot"])
     else:
         snap = history.snapshot(row["id"], f"导入前_{batch}", quiet=True)
-    redrawn = sorted({protected[s] for s in slots if s in protected})
+    redrawn = sorted({protected[s] for s, _ in frames if s in protected})
     native = out_dir(design, data) / "native_frames"
     native.mkdir(parents=True, exist_ok=True)
     kept = target / "sources"
@@ -1393,7 +1406,12 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
     word = "hidden" if hidden else "looked"
     states, skipped, from_report = {}, [], []
     for s in slots:
-        grips = _grips(data, s)[0]
+        grips, none = _grips(data, s)
+        if none:
+            # Recorded as holding nothing: there is no fist on a grip to check. What is looked at is the frame itself
+            # (a throw or a drop: the weapon in the air, the hand empty), recorded as one look at the whole frame.
+            states[s] = (word, note.strip())
+            continue
         if not grips:
             # No target in patch.json, but the grip report (the same data stage asks about) measured one: that is what
             # the agent looked at on the armed comparison.
@@ -1411,8 +1429,10 @@ def confirm_grips(pid, slots, note, source="agent", hand=None, hidden=False):
                 raise UserError(f"第 {s + 1} 帧只有 {len(grips)} 个握点。")
             states[s] = ([(word if j == k else None) for j in range(len(grips))], note.strip())
     if not states:
-        raise UserError(f"第 {'、'.join(str(s + 1) for s in skipped[:12])} 帧没有握点（patch.json 没有，握点检查报告里也没有），没有记录任何确认。"
-                        "先运行 dnfmodel patch <工程> grip-check 或 sheet targets --detect，再确认。")
+        listed = ",".join(str(s) for s in skipped[:12])
+        raise UserError(f"第 {'、'.join(str(s + 1) for s in skipped[:12])} 帧没有登记原版握点（patch.json 没有，握点检查报告里也没有），没有记录任何确认。"
+                        f"先看原版这几帧：手里没拿武器就 dnfmodel sheet targets {row['id']} --none {listed}（握持记为不适用，整组仍要 stage --agent-ok）；"
+                        f"拿着就 --set <文件序号>:x,y 登记世界坐标，有游戏客户端可用 --detect 估计，再确认。")
     plans.mark_grips(design, states, source=source, data=data)
     review = plans.grip_review(design)
     hidden_hands = {}

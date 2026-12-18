@@ -273,7 +273,8 @@ function firstTodo(units = asset().units.filter(inScope)) {
 function renderList() {
   renderScopes();
   const units = asset().units.filter(inScope), done = units.filter(u => u.review.status === "pass").length;
-  $("progress").textContent = `通过 ${done} / ${units.length}`;
+  // The player's own per-group verdicts in this page, not the program checks, the agent's look or the export.
+  $("progress").textContent = `你标通过 ${done} / ${units.length}`;
   $("bar").style.width = `${100 * done / Math.max(units.length, 1)}%`;
   const items = [];
   let group = null;

@@ -49,7 +49,7 @@ node "SKILL_DIR/bin/dnfmodel.cjs" <命令> [参数] [--json]
 
 **第 3–4 轮：玩家提意见** → 聊天说的直接修，工作台标的读 `dnfmodel issues <ID>`；快照、最小范围局部返修、按整组重查，有问题单的 `issue-fix`，请玩家回**同一个审核页**看。见 [review](references/review.md) · [repair](references/repair.md)。
 
-**第 5 轮：“导出 NPK 和对比 GIF”** → `dnfmodel export <ID>`（会自动补跑全装备握点检查、打包、回读校验、出 GIF），把它最后打印的结果路径原样转给玩家，说清“离线校验通过，游戏里的效果请你自己进游戏看”。见 [export](references/export.md)。
+**第 5 轮：“导出 NPK 和对比 GIF”** → `dnfmodel export <ID>`（会自动补跑全装备握点检查、打包、回读校验、出 GIF），把它开头打印的结果块（文件夹、NPK、GIF、预览页、安装说明）原样转给玩家，说清“离线校验通过，游戏里的效果请你自己进游戏看”。见 [export](references/export.md)。
 
 其他职业同一条路，帧号只看本职业指南（`references/professions/<职业ID>.md`，没有就读 [generic](references/professions/generic.md)）和 `dnfmodel classdb --project <ID>`，**不套用别的职业的帧号和握点**。
 

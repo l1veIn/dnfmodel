@@ -49,13 +49,49 @@ def cmd_doctor(a):
     return r["exit_code"]
 
 
+ASK_GAME_DIR = "请在 WeGame 里打开 DNF 的“游戏安装目录”，把资源管理器地址栏里的路径复制发给我。"
+
+
+def setup_outcome(r, agents=()):
+    """What `npx -y dnfmodel` ends with. Installing the skill and having the game's resources are two outcomes: the last
+    line says which one the player is at, in words the agent can relay. Exit codes: 0 skill installed and the game found
+    (ready); 2 skill installed, the game folder is still to be asked for or chosen; 3 skill installed, the runtime is
+    broken (Python, dependencies or workspace; see the ✗ lines)."""
+    code = r["exit_code"]
+    if code == 3:
+        return 3, dict(kind="fix_runtime"), "Skill 已装好，但运行环境还有问题（见上面 ✗ 的项目），修好后再开始。"
+    if code == 2:
+        candidates = r.get("game_candidates") or []
+        if candidates and not os.environ.get("DNF_IMAGEPACKS2"):
+            listed = "；".join(f"{i}) {c}" for i, c in enumerate(candidates, 1))
+            say = f"你电脑上有 {len(candidates)} 个 DNF 客户端，想用哪一个？"
+            return 2, dict(kind="choose_game", candidates=candidates, say=say), (
+                f"Skill 已装好，但本机找到 {len(candidates)} 个 DNF 客户端：{listed}。"
+                f"请问玩家：「{say}」选定后运行 dnfmodel game --set <路径>。")
+        if candidates:
+            return 2, dict(kind="fix_game_env", candidates=candidates), (
+                "Skill 已装好，但环境变量 DNF_IMAGEPACKS2 指向的位置不对（见上面游戏客户端一项），不用让玩家重新发路径。")
+        return 2, dict(kind="ask_game_dir", say=ASK_GAME_DIR), (
+            f"Skill 已装好，但还没找到 DNF 游戏客户端。请对玩家说：「{ASK_GAME_DIR}」收到后运行 dnfmodel game --set <路径>。")
+    where = {"codex": "打开 Codex，输入 $dnfmodel 我要制作一个角色补丁", "claude": "打开 Claude Code，输入 /dnfmodel 我要制作一个角色补丁"}
+    howto = "；或".join(where[a] for a in agents if a in where) or "打开 Codex 或 Claude Code，输入 $dnfmodel 我要制作一个角色补丁"
+    return 0, dict(kind="start"), f"Skill 已装好，游戏客户端也找到了。可以开始了：{howto}"
+
+
 def cmd_setup(a):
     """Prepare the workspace. The Node launcher installs the skill and Python before this runs."""
     env.ensure_workspace()
     from . import doctor
     r = doctor.run()
-    emit(dict(workspace=str(env.WORK), doctor=r), a.json, doctor.as_text(r) + f"\n工作区：{env.WORK}")
-    return 0 if r["exit_code"] in (0, 2) else r["exit_code"]
+    # The launcher names the agents it just installed for; run on its own, look at what is in the user folders.
+    listed = os.environ.get("DNFMODEL_INSTALLED_AGENTS")
+    agents = [s for s in listed.split(",") if s] if listed is not None else sorted({i["agent"] for i in doctor.skill_installs()})
+    code, step, line = setup_outcome(r, agents)
+    if not agents:
+        line = line.replace("Skill 已装好", "工具可以运行（Skill 没有装进 Codex 或 Claude Code 的用户目录）", 1)
+    emit(dict(workspace=str(env.WORK), doctor=r, skill_installed=bool(agents), ready=code == 0, exit_code=code, next=step, message=line),
+         a.json, doctor.as_text(r) + f"\n工作区：{env.WORK}\n\n{line}")
+    return code
 
 
 def cmd_workspace(a):
@@ -814,7 +850,8 @@ def cmd_export(a):
         rows = export.export_list(resolve_project(a.project)["id"])
         return emit(rows, a.json, export.export_list_text(rows))
     r = export.export(resolve_project(a.project)["id"], a.label or "", a.skip_grip, a.skip_build, a.allow_old_package)
-    emit(r, a.json, f"已导出到 {r['folder']}\n" + "\n".join(r["notes"]))
+    # The block first (the agent passes it on to the player as it is), the agent's own notes after it.
+    emit(r, a.json, (r.get("deliver_text") or f"已导出到 {r['folder']}") + "".join(f"\n（给 Agent）{n}" for n in r["notes"]))
 
 
 def cmd_audio(a):
