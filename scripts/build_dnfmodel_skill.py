@@ -304,9 +304,9 @@ def tree_problems(files=None):
 
 
 def package_files(files=None):
-    """What `npm pack` must list: package.json, README.md and the skill folder (generated plus hand-written)."""
+    """What `npm pack` must list: package.json, README.md, LICENSE and the skill folder (generated plus hand-written)."""
     files = planned() if files is None else files
-    names = {"package.json", "README.md"}
+    names = {"package.json", "README.md", "LICENSE"}
     names |= {f"skills/dnfmodel/{n}" for n in files}
     for path in SKILL.rglob("*"):
         rel = path.relative_to(SKILL).as_posix()

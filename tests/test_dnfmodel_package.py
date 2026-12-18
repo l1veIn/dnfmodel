@@ -379,7 +379,7 @@ class PackageListTests(unittest.TestCase):
     def _source_copy(self, base):
         """package.json, README, the builder and exactly the sources it reads, regenerated in the copy (others may be editing)."""
         repo = base / "源码 副本"
-        for rel in ("package.json", "README.md", "scripts/prepack_check.cjs", "scripts/build_dnfmodel_skill.py",
+        for rel in ("package.json", "README.md", "LICENSE", "scripts/prepack_check.cjs", "scripts/build_dnfmodel_skill.py",
                     "requirements-workbench.txt", "licenses/ExtractorSharp-LICENSE.txt"):
             (repo / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / rel, repo / rel)

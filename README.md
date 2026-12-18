@@ -62,4 +62,6 @@ npx -y dnfmodel uninstall  卸载（你的补丁工程都会保留）
 
 ---
 
+许可：工具本身以 [MIT](LICENSE) 发布。它不附带任何游戏资源；你做出的补丁里的原版素材和角色形象各有权利人，分享前请自己确认。
+
 开发者和维护者：[架构说明](docs/dnfmodel/architecture.md) · [已知限制](docs/dnfmodel/limitations.md) · [验收指南](docs/dnfmodel/acceptance.md) · [测试报告](docs/dnfmodel/test_report.md) · [仓库版使用说明](docs/dnfmodel/仓库版使用说明.md)

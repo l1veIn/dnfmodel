@@ -6,7 +6,7 @@
   "homepage": "https://github.com/l1veIn/dnfmodel",
   "repository": { "type": "git", "url": "git+https://github.com/l1veIn/dnfmodel.git" },
   "bugs": { "url": "https://github.com/l1veIn/dnfmodel/issues" },
-  "license": "UNLICENSED",
+  "license": "MIT",
   "bin": { "dnfmodel": "skills/dnfmodel/bin/dnfmodel.cjs" },
   "files": [
     "skills/dnfmodel/SKILL.md",
@@ -16,7 +16,8 @@
     "skills/dnfmodel/runtime/",
     "!skills/dnfmodel/**/__pycache__/",
     "!skills/dnfmodel/**/*.pyc",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": { "node": ">=18" },
   "scripts": {
