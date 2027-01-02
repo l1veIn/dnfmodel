@@ -323,7 +323,11 @@ def manifest_path(design):
 
 def _lock(design):
     """One writer at a time for a project's manifest, across the server's threads and other dnfmodel processes."""
-    from .plan import locked
+    try:
+        from .plan import locked
+    except ImportError:
+        from contextlib import nullcontext
+        return nullcontext()
     return locked(manifest_path(design))
 
 
@@ -351,8 +355,11 @@ def class_of(design):
     if not cls:
         b = read_json(env.DESIGN / design / "brief.json", {}).get("answers", {}).get("target.class", {}).get("value")
         if b:
-            from .brief import class_info
-            info = class_info(b)
+            try:
+                from .brief import class_info
+            except ImportError:
+                class_info = None
+            info = class_info(b) if class_info else None
             if info:
                 return info["id"]
         raise UserError("工程还没有确定职业，无法对应原版音效。")

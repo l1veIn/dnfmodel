@@ -61,6 +61,9 @@ def skill_installs():
 def wanted_modules(project_id=None):
     try:
         from . import brief
+    except ImportError:
+        return set()
+    try:
         rows = projects()
         ids = [project_id] if project_id else [p.get("current") or p["id"] for p in rows if p.get("stage") == "interview" or (env.DESIGN / (p.get("current") or p["id"]) / "brief.json").exists()]
         wanted = set()

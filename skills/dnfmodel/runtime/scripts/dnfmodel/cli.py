@@ -15,6 +15,23 @@ import sys
 from .common import UserError, configure_stdio, emit, env, find_projects, last_activity, pick_project, projects, resolve_project
 
 
+LEGACY_UNBUNDLED = "该逐帧旧工艺命令已从精简工艺包移除；新角色请运行 dnfmodel craft / dnfmodel h3 或使用布丁云，历史旧工程请在完整开发仓库中维护。"
+
+
+def _legacy(module_name):
+    try:
+        return importlib.import_module(f".{module_name}", __package__)
+    except ImportError:
+        raise UserError(LEGACY_UNBUNDLED) from None
+
+
+def _legacy_top(module_name):
+    try:
+        return importlib.import_module(module_name)
+    except ImportError:
+        raise UserError(LEGACY_UNBUNDLED) from None
+
+
 def _kv(pairs):
     out = {}
     for pair in pairs:
@@ -132,23 +149,26 @@ def cmd_game(a):
 
 def cmd_catalog(a):
     from character_catalog import list_characters, resolve_character
-    from . import brief
+    try:
+        from . import brief
+    except ImportError:
+        brief = None
     rows = [resolve_character(a.name, weapon=a.weapon)] if a.name else list_characters()
     for row in rows:
-        info = brief.class_info(row["name"]) or brief.class_info(row["id"])
-        row["shared"] = brief.shared_note(info) if info else ""
+        info = brief.class_info(row["name"]) or brief.class_info(row["id"]) if brief else None
+        row["shared"] = brief.shared_note(info) if (brief and info) else ""
     emit(rows if not a.name else rows[0], a.json,
          "\n".join(f"{r['name']}  {r['id']}  {r['frames']} 帧  默认装备 {r['weapon_label']}" for r in rows))
 
 
 def cmd_recommend(a):
-    from . import brief
+    brief = _legacy("brief")
     rows = brief.recommend_class(a.text or "", a.gender, a.limit)
     emit(rows, a.json, "\n".join(f"{r['name']}：{('匹配 ' + '、'.join(r['matched'])) if r['matched'] else '体型参考'}。{r['body']} {r['shared']}" for r in rows))
 
 
 def cmd_brief(a):
-    from . import brief
+    brief = _legacy("brief")
     if a.action == "start":
         data = brief.start(a.id, **{"character.name": a.name, "character.work": a.work, "target.class": getattr(a, "cls", None)})
         r = dict(brief.next_questions(a.id), carried=data.get("carried"), attached=data.get("attached"))
@@ -203,7 +223,7 @@ def _questions_text(r):
 
 
 def cmd_estimate(a):
-    from . import brief
+    brief = _legacy("brief")
     row = resolve_project(a.project)
     r = brief.estimate(row.get("current") or row["id"])
     emit(r, a.json, brief.as_text(r))
@@ -211,7 +231,7 @@ def cmd_estimate(a):
 
 def same_class_projects(role, ident):
     """Built projects of the same class (registry), newest first: [{id, name, character, frames}]."""
-    from . import brief
+    brief = _legacy("brief")
     from .common import registry
     info = brief.class_info(role)
     if not info:
@@ -227,12 +247,14 @@ def same_class_projects(role, ident):
 
 
 def cmd_new(a):
+    script = env.HERE / "new_character.py"
+    if not script.is_file():
+        raise UserError(LEGACY_UNBUNDLED)
     others = same_class_projects(a.role, a.id)
     if others:
         print(f"这台电脑上已经有 {len(others)} 个同职业的工程：" + "、".join(f"{o['name']}（{o['id']}）" for o in others[:6])
               + "。这次是另建一个新工程，旧的不受影响；但同一职业同一时间只能装一个整身补丁，装新的前要拿掉旧的。"
               "如果玩家其实是想继续旧的，先停下来问清楚。", flush=True)
-    script = env.HERE / "new_character.py"
     args = [sys.executable, "-X", "utf8", str(script), a.id, "--role", a.role, "--name", a.name]
     if a.reference:
         # A relative path means the folder the command was run in (as sheet import reads it), not the workspace the
@@ -249,7 +271,7 @@ def cmd_new(a):
     result = subprocess.call(args, cwd=env.WORK)
     if result == 0:
         try:
-            from . import brief
+            brief = _legacy("brief")
             brief.load(a.id)
             brief.set_answers(a.id, {"target.class": a.role}, "agent", keep_user=True)
             if a.reference:  # the player handed over this picture: that answers the reference question
@@ -279,7 +301,7 @@ def _interview_left(pid):
 
 
 def cmd_bible(a):
-    from . import bible
+    bible = _legacy("bible")
     if a.action == "init":
         path = bible.init(a.project)
         return emit(dict(path=str(path)), a.json, f"已生成视觉设定草稿 {env.rel(path)}，请补全后用 dnfmodel bible {a.project} sync 同步到出图设定。")
@@ -290,10 +312,17 @@ def cmd_bible(a):
 
 
 def cmd_projects(a):
-    from . import status
+    try:
+        from . import status
+    except ImportError:
+        status = None
     rows = sorted(projects(), key=last_activity, reverse=True)
     out = []
     for row in rows:
+        if status is None:
+            out.append(dict(id=row["id"], name=row.get("name"), cls=row.get("class"), character=row.get("character"),
+                            stage="已有工程", frames={}, open_issues=0, fixed_issues=0, next="dnfmodel craft --name " + row["id"]))
+            continue
         try:
             s = status.project_status(row)
         except Exception as exc:  # noqa: BLE001
@@ -312,7 +341,7 @@ def cmd_find(a):
 
 def _candidates(rows):
     """What a player would recognise of each project they may mean: frames done, stage, last change."""
-    from . import status
+    status = _legacy("status")
     out = []
     for r in rows:
         try:
@@ -346,7 +375,7 @@ def _ambiguity_line(picked, row):
 
 
 def cmd_status(a):
-    from . import status
+    status = _legacy("status")
     if a.project:
         row, picked = _named_pick(a.project)
     else:
@@ -362,7 +391,7 @@ def cmd_status(a):
 
 def _decisions(design):
     """What the player decided in the interview, in their words, for the next session to honour."""
-    from . import brief
+    brief = _legacy("brief")
     try:
         s = brief.summary(design)
     except UserError:
@@ -405,8 +434,8 @@ def _same_name(row, rows):
 
 
 def cmd_resume(a):
-    from . import status
-    import issues
+    status = _legacy("status")
+    issues = _legacy_top("issues")
     picked = None
     if not a.project:
         # No name: the most recently changed project, but never silently when another one looks the same to the player.
@@ -449,7 +478,7 @@ def cmd_resume(a):
     s["need_info_issue_details"] = [dict(detail(i), asked=next((h.get("note", "") for h in reversed(i["history"]) if h["op"] == "need_info"), ""))
                                     for i in state["issues"] if i["status"] == "need_info"]
     s["decisions"] = _decisions(s["design"])
-    from . import history, export
+    history, export = _legacy("history"), _legacy("export")
     snaps, outs = history.snapshots(row["id"]), export.exports(row["id"])
     s["last_snapshot"] = snaps[0] if snaps else None
     s["last_export"] = outs[0] if outs else None
@@ -480,7 +509,7 @@ def cmd_resume(a):
 
 
 def cmd_pilot(a):
-    from . import plan
+    plan = _legacy("plan")
     row, design = _design_of(a.project)
     if a.action == "set":
         r = plan.set_pilot(design, a.clip or (), [int(x) for part in (a.slots or []) for x in _slots(part)], a.source)
@@ -513,7 +542,7 @@ def cmd_pilot(a):
 
 
 def cmd_sheet(a):
-    from . import sheet
+    sheet = _legacy("sheet")
     try:
         slots = [x for part in (a.slots or []) for x in _slots(part)]
         # --frames: the player's / stage's frame numbers (from 1); the same frames as --slots one lower.
@@ -523,7 +552,7 @@ def cmd_sheet(a):
     if any(s < 0 for s in slots):
         raise UserError("--slots 是文件序号，从 0 开始；--frames 是工作台帧号，从 1 开始。不能是负数。")
     if a.action == "check" and a.clip and slots:
-        from .plan import clips as clip_groups
+        clip_groups = _legacy("plan").clips
         row_, design_ = _design_of(a.project)
         groups = clip_groups(design_)
         unknown = [c for c in a.clip if c not in groups]
@@ -537,7 +566,7 @@ def cmd_sheet(a):
                             "--slots 是文件序号（帧号减 1）。")
     context = None
     if a.action == "plan" and a.next:
-        from . import stage
+        stage = _legacy("stage")
         row, design = _design_of(a.project)
         batches = stage.next_batches(design, None, 1)
         if not batches:
@@ -598,7 +627,7 @@ def cmd_sheet(a):
                                + (f"第 {_frames_text(r['skipped'])} 帧没有握点，没记。" if r["skipped"] else "")
                                + (f"还有第 {_frames_text(left)} 帧的握持没人看过。" if left else "所有已画的帧握点都核对过了。"))
     if a.clip and not slots:  # check only the frames of these actions (the missing-original message names their frames)
-        from .plan import clips as clip_groups
+        clip_groups = _legacy("plan").clips
         groups = clip_groups(_design_of(a.project)[1])
         unknown = [c for c in a.clip if c not in groups]
         if unknown:
@@ -618,7 +647,7 @@ def cmd_sheet(a):
 
 
 def cmd_motion(a):
-    from . import motion
+    motion = _legacy("motion")
     if a.points:
         r = motion.set_points(a.project, a.points)
         return emit(r, a.json, f"已记下 {len(r['points'])} 帧的关键点。")
@@ -660,17 +689,17 @@ def _slots(text):
 
 
 def cmd_issues(a):
-    import issues
+    issues = _legacy_top("issues")
     row, design = _design_of(a.project)
     if a.json:
-        import player
+        player = _legacy_top("player")
         return emit(dict(issues.replay(design), decisions=player.pending(design)), True)
     issues.cmd_list(design, a.all)
 
 
 def cmd_decisions(a):
     """What the player clicked in the workbench (continue, change, restyle, accept, previous ...), for the agent to act on."""
-    import player
+    player = _legacy_top("player")
     row, design = _design_of(a.project)
     if a.ack is not None:
         if not (a.note or "").strip():
@@ -682,7 +711,7 @@ def cmd_decisions(a):
         text = f"已记下：工作台决定 #{a.ack} 处理完毕。"
         chosen = next((d for d in player.decisions(design) if d["id"] == a.ack), {})
         if chosen.get("button") == "pilot_continue":
-            from . import plan
+            plan = _legacy("plan")
             if not plan.pilot(design).get("approved"):
                 r = dict(r, pilot_not_recorded=True)
                 text += (f"注意：玩家点的是“满意继续”，但小样确认还没记下：运行 dnfmodel pilot {row['id']} approve --note "
@@ -693,7 +722,7 @@ def cmd_decisions(a):
 
 
 def cmd_issue_fix(a):
-    import issues
+    issues = _legacy_top("issues")
     row, design = _design_of(a.project)
     item = next((i for i in issues.replay(design)["issues"] if i["issue"] == a.number), None)
     if item is None:
@@ -705,7 +734,7 @@ def cmd_issue_fix(a):
     version = issues._unit_version(design, item["asset"], item["unit"])
     if version is not None:
         event["frames_version"] = version
-    from . import followup
+    followup = _legacy("followup")
     slots = followup.slots_of(item)
     if slots and item.get("asset", "character") == "character":
         # The pixels the fix is about: an undo or restore that brings other pixels back reopens the issue (dnfmodel followup).
@@ -722,7 +751,7 @@ VERIFY_NOT_READY = 4  # workbench --verify: the service answers, but there is no
 
 def cmd_workbench(a):
     sys.path.insert(0, str(env.HERE / "workbench"))
-    import open_workbench
+    open_workbench = _legacy_top("open_workbench")
     if a.stop:
         r = open_workbench.stop()
         emit(r, a.json, f"工作台已关闭（端口 {r['port']}，进程 {r['pid']}）。" if r["stopped"] else r["reason"])
@@ -815,6 +844,8 @@ def _verify_review(port, design):
 
 
 def cmd_patch(a):
+    if not env.PATCH_CLI.is_file():
+        raise UserError(LEGACY_UNBUNDLED)
     row, design = (None, a.design)
     if not (env.DESIGN / design / "patch.json").exists():
         row, design = _design_of(a.design)
@@ -824,7 +855,7 @@ def cmd_patch(a):
 
 
 def cmd_history(a):
-    from . import history
+    history = _legacy("history")
     if a.cmd == "snapshot":
         r = history.snapshot(resolve_project(a.project)["id"], a.label or "", a.raw, quiet=a.json)
         return emit(r, a.json, None) if a.json else None
@@ -855,7 +886,7 @@ def cmd_history(a):
 
 
 def cmd_export(a):
-    from . import export
+    export = _legacy("export")
     if a.list:
         rows = export.export_list(resolve_project(a.project)["id"])
         return emit(rows, a.json, export.export_list_text(rows))
@@ -1017,7 +1048,7 @@ def cmd_secret(a):
 
 
 def cmd_migrate(a):
-    from . import migrate
+    migrate = _legacy("migrate")
     r = migrate.run(write_briefs=a.write_briefs)
     emit(r, a.json, migrate.as_text(r))
 
@@ -1281,7 +1312,7 @@ def parser(selected=None):
 
 # Modules that register their own subcommands (each owns its parser block and command function).
 COMMAND_MODULES = ("seal", "baseline", "continuity", "stage", "repair", "classdb", "boards", "efficiency", "media",
-                   "followup", "craft", "extras", "style", "occlusion", "picks", "capture_preflight", "release_check",
+                   "followup", "craft", "h3", "extras", "style", "occlusion", "picks", "capture_preflight", "release_check",
                    "fx", "control", "replay")
 
 

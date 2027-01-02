@@ -9,7 +9,7 @@ def main(a):
     sys.path.insert(0,str(ENG/'安装')); import 安装 as I
     R=mem.report(); v,c,T=R['结论'],R['卡'],R['档']; print(f'【结论】{v}。{R["文字"]}\n'); q=I.plan(); d=I.state()
     if d['真的'] in('running','error','broken','stopped') and q['下载']: print(I.told(d)+'\n')
-    say(1 if v=='够' else -1 if v=='未实测' else 0,'显卡',f'{mem.short(c.名)}，显存 {c.显存:.0f}GB，现在已用 {c.已用:.1f}GB，驱动 {c.驱动 or "未知"}' if c else '没有能用的 NVIDIA 显卡','没有合适的显卡就走旧工艺：dnfmodel 逐帧画')
+    say(1 if v=='够' else -1 if v=='未实测' else 0,'显卡',f'{mem.short(c.名)}，显存 {c.显存:.0f}GB，现在已用 {c.已用:.1f}GB，驱动 {c.驱动 or "未知"}' if c else '没有能用的 NVIDIA 显卡','本机显卡未达到本地录制要求，可使用【布丁云】云端 H3 渲染（免下载模型）')
     for x in mem.gpu() if len(mem.gpu())>1 else []: print(f'  {"→" if x.编号==c.编号 and x.序==c.序 else " "} {mem.short(x.名)} {x.显存:.0f}GB'+('（录制用这张；想换就在 配置.json 的“显卡”里写名字）' if x.编号==c.编号 and x.序==c.序 else ''))
     if T and v!='不够': print(f'  档位：{T["名"]}（{"实测过" if R["实测"] else "这种显卡没实测过"}）。录之前要空出内存 {T["启动要求"][0]}GB、虚拟内存 {T["启动要求"][1]}GB，录的时候低于 {T["看门狗下限"][0]:g}GB / {T["看门狗下限"][1]:g}GB 会自动停下，保护电脑')
     f,n=mem.free(),mem.total(); need=T['启动要求'] if T else [11,10]; say(1 if f[0]>=need[0] and f[1]>=need[1] else -1,'内存',f'共 {n[0]:.0f}GB，空闲 {f[0]:.1f}GB；虚拟内存上限 {n[1]:.0f}GB，还能用 {f[1]:.1f}GB','录制前关掉浏览器、游戏、直播等占内存的程序')

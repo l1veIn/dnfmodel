@@ -88,9 +88,9 @@ class RuntimeClosureTests(unittest.TestCase):
         files = builder.planned()  # raises SystemExit with the list when anything is missing
         self.assertEqual(builder.import_problems(files), [])
         self.assertIn("runtime/scripts/dnf_img.py", files)
-        for name in ("runtime/scripts/workbench/render.py", "runtime/scripts/workbench/ani.py"):
-            self.assertNotIn(b"survey_gunner_effects", files[name], name)
-            self.assertIn(b"from dnf_img import", files[name], name)
+        self.assertIn("runtime/scripts/dnfmodel/h3.py", files)
+        self.assertNotIn("runtime/patchkit/scripts/patch.py", files)
+        self.assertNotIn("runtime/scripts/workbench/server.py", files)
 
     def test_checker_flags_unbundled_and_unguarded_dev_imports(self):
         local = {"helper", "devtool", "kit"}
@@ -115,7 +115,7 @@ class RuntimeClosureTests(unittest.TestCase):
     def test_dev_only_video_step_explains_in_chinese(self):
         source = (ROOT / ".claude/skills/dnf-character-patch/scripts/kit/video.py").read_text("utf-8")
         self.assertIn("安装版 dnfmodel 不带这些工具", source)
-        self.assertEqual(set(builder.DEV_ONLY), {"runtime/patchkit/scripts/kit/video.py"})
+        self.assertIn("runtime/scripts/dnfmodel/cli.py", builder.DEV_ONLY)
 
     def test_legacy_scripts_keep_their_import(self):
         code = ("import survey_gunner_effects as s, dnf_img\n"

@@ -11,13 +11,25 @@ from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 
 from dnf_resources import ImgArchive, read_npk
-from kit.source import solid
 
 from .common import UserError
 
 Y, X = np.ogrid[:700, :700]
 UNIT = np.ones((3, 3))
 LUMA = [.30, .59, .11]
+
+
+def solid(mask):
+    """Remove thin motion-blur streaks drawn into some source frames, keeping limbs and their edges."""
+    core = nd.binary_opening(mask, structure=UNIT, iterations=2)
+    labels, count = nd.label(core, structure=UNIT)
+    if not count:
+        return mask
+    sizes = np.bincount(labels.ravel())
+    sizes[0] = 0
+    near = nd.binary_dilation(labels == sizes.argmax(), iterations=12)
+    keep = np.isin(labels, np.unique(labels[near & (labels > 0)])) & (sizes[labels] >= 24)
+    return nd.binary_dilation(keep, iterations=3) & mask
 
 
 def bounds(mask):

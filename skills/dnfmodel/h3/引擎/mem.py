@@ -9,7 +9,7 @@ from typing import NamedTuple
 #       这一版 PyTorch 在 Windows 上编进去的是 sm_75 80 86 90 100 120(torch.cuda.get_arch_list()), 最低 7.5 = RTX 20 / GTX 16
 # 系统: 省显存用的 comfy-aimdo 只写了支持 Windows 11(内部版本 22000 起), Windows 10 一律算没实测
 DRIVER,ARCH,WIN11=580,7.5,22000
-NEED='录动作至少要 12GB 显存的 NVIDIA 显卡（RTX 20 系或更新）和 32GB 内存。'; OLDWAY='这次改用逐帧画，用法和以前一样。'
+NEED='录动作至少要 12GB 显存的 NVIDIA 显卡（RTX 20 系或更新）和 32GB 内存。'; CLOUD='推荐使用【布丁云】云端 H3 渲染（无需本地高配显卡，也不用下载约 37GB 模型），请先查询布丁点余额与预估点数，确认后再开始。'
 OLD=re.compile(r'(?i)\b(GTX ?(TITAN|[4-9]\d\d|10\d\d)|GT ?\d{3,4}|MX ?[123]\d\d|TITAN (?!RTX)\w|Tesla [CKMPV]\d|Quadro ([KMP]\d|G[PV]100|\d{3,4})|NVS)')      # 老架构的名字, 驱动太老报不出架构时用
 class _M(ctypes.Structure): _fields_=[('l',ctypes.c_ulong),('load',ctypes.c_ulong)]+[(n,ctypes.c_ulonglong) for n in('tp','ap','tc','ac','tv','av','ax')]
 def _mem(): m=_M(); m.l=ctypes.sizeof(_M); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); return m
@@ -131,15 +131,15 @@ def report(n=None):
     c=pick(); r=installed(); t=tier(c); o=dict(卡=c,档=t,内存=r,实测=False,每段秒=None,能修=[]); m=_sim(); say=lambda k,s:dict(o,结论=k,文字=s)
     if not c:
         P=[(False,a,False,0,'') for a in m.get('别的显卡',[])]+([(True,m['没驱动'],False,0,'')] if m.get('没驱动') else []) if m else _pci(); nv=[a for a in P if a[0]]; ot='、'.join(dict.fromkeys(a[1] for a in P if not a[0]))
-        if nv: o['能修']=[dict(问题='NVIDIA 显卡的驱动没装好',怎么修='到 NVIDIA 官网下载安装显卡驱动，重启电脑后再判断一次',先修=True)]; return say('不够','电脑里有 NVIDIA 显卡，但驱动没装好，现在用不了它，录不了动作。'+OLDWAY+'想录动作就先装好显卡驱动，重启后再判断一次。')
-        return say('不够','没有找到 NVIDIA 显卡'+(f'（这台电脑是 {ot}）' if ot else '')+'。'+NEED+OLDWAY)
+        if nv: o['能修']=[dict(问题='NVIDIA 显卡的驱动没装好',怎么修='到 NVIDIA 官网下载安装显卡驱动，重启电脑后再判断一次',先修=True)]; return say('不够','电脑里有 NVIDIA 显卡，但驱动没装好，现在用不了它，本机录不了动作。'+CLOUD+'想本地录制就先装好显卡驱动，重启后再判断一次。')
+        return say('不够','没有找到 NVIDIA 显卡'+(f'（这台电脑是 {ot}）' if ot else '')+'。'+NEED+CLOUD)
     s=short(c.名); g=f'{c.显存:.0f}GB'; o['实测']=ok=bool(t and _tested(c,t))
-    if not modern(c): return say('不够',f'你的显卡是 {s}（显存 {g}），型号太老，录动作用的软件不支持它。{NEED}{OLDWAY}')
-    if not t: return say('不够',(f'你的显卡 {s}（显存 {g}）够用，但内存只有 {r:.0f}GB。' if c.显存>=min(y['显存至少'] for y in tiers()) else f'你的显卡是 {s}，显存 {g}。')+NEED+OLDWAY)
+    if not modern(c): return say('不够',f'你的显卡是 {s}（显存 {g}），型号太老，本机录动作用的软件不支持它。{NEED}{CLOUD}')
+    if not t: return say('不够',(f'你的显卡 {s}（显存 {g}）够用，但内存只有 {r:.0f}GB。' if c.显存>=min(y['显存至少'] for y in tiers()) else f'你的显卡是 {s}，显存 {g}。')+NEED+CLOUD)
     did=logs(); o['每段秒']=y=pace(t,ok); o['能修']=x=fixes(c,t); w=f'你的显卡是 {s}（显存 {g}），内存 {r:.0f}GB，'; end=''.join(f'录之前要先处理：{z["问题"]}。' for z in x if z['先修'])
     if ok: return say('够',w+f'可以录动作，同一档的电脑实测过。{eta(n,y)}。'+end)
     if did: return say('够',w+f'可以录动作，这台电脑已经录成过 {len(did)} 段。{eta(n,y)}。'+end)
-    return say('未实测',w+'达到要求，但'+('没在 Windows 10 上实测过' if build()<WIN11 else '这种配置还没实测过')+'。先录一段试，成功再继续，不成功就改用逐帧画。'+end)
+    return say('未实测',w+'达到要求，但'+('没在 Windows 10 上实测过' if build()<WIN11 else '这种配置还没实测过')+'。先录一段试，成功再继续，不成功也可以改用【布丁云】云端渲染。'+end)
 def verdict(): x=report(); return x['结论'],x['文字']
 # ---------- 重活锁: 同一时间只有一个重活 ----------
 LOCK=WORK/'重活.lock'; LOW=[99,99]; own=False

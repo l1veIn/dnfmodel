@@ -1,7 +1,7 @@
 {
   "name": "dnfmodel",
-  "version": "0.6.0-rc.2",
-  "description": "用 Codex、Claude Code 或 dsh 制作 DNF 外观补丁。可离线查技能与动作、用 CPU 制作控制片和特效换色包。",
+  "version": "0.7.0",
+  "description": "用布丁酱 MCP、Codex、Claude Code 或 dsh 制作 DNF 外观补丁：H3 本机/布丁云整身角色制作、CPU 技能特效换色、录像切动作、控片与语音包。",
   "keywords": ["dnf", "dungeon-fighter", "agent-skill", "codex", "claude-code", "dsh", "npk", "sprite", "patch"],
   "homepage": "https://github.com/l1veIn/dnfmodel",
   "repository": { "type": "git", "url": "git+https://github.com/l1veIn/dnfmodel.git" },

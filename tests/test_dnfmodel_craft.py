@@ -24,8 +24,8 @@ print("一行无关输出")
 if os.environ.get("STUB_BROKEN"): sys.exit("自检坏了")
 role = a[a.index("--职业") + 1] if "--职业" in a else None
 status, gpu = os.environ.get("STUB_JOB", "ready"), os.environ.get("STUB_GPU", "ok")
-text = dict(ok="你的显卡是 甲，可以录动作。", untested="你的显卡是 甲，达到要求，但这种配置还没实测过。先录一段试，成功再继续，不成功就改用逐帧画。",
-            insufficient="你的显卡是 甲。录动作至少要 12GB 显存的 NVIDIA 显卡和 32GB 内存。这次改用逐帧画，用法和以前一样。")[gpu]
+text = dict(ok="你的显卡是 甲，可以录动作。", untested="你的显卡是 甲，达到要求，但这种配置还没实测过。先录一段试，成功再继续，不成功也可以改用【布丁云】云端渲染。",
+            insufficient="你的显卡是 甲。录动作至少要 12GB 显存的 NVIDIA 显卡和 32GB 内存。推荐使用【布丁云】云端 H3 渲染，请先查询布丁点余额与预估点数，确认后再开始。")[gpu]
 print(json.dumps(dict(ok=True, schema=1, gpu=dict(verdict=gpu, text=text), fixes=json.loads(os.environ.get("STUB_FIXES", "[]")),
     job=dict(asked=role, name=role, status=status, missing=[], text="资料缺握点") if role else None, jobs={}, home=os.environ["XGY_HOME"],
     setup=dict(ready=not os.environ.get("STUB_MISSING"), download_gb=35.1, minutes_100m=47, consented=bool(os.environ.get("STUB_YES")),
@@ -62,35 +62,39 @@ class Craft(Workspace):
 
     def test_ready_computer_and_job_use_the_new_way(self):
         r = self.craft("--role", "女法师", "--name", "新角色")
-        self.assertEqual((r["route"], r["trial"], r["needs_consent"], r["warnings"], r["fixes"]), ("new", False, False, [], []))
-        self.assertEqual((r["command"], r["next"]), ("dnfmodel h3", "dnfmodel h3 新建 新角色 --职业 女法师 --英文 英文名"))
+        self.assertEqual((r["route"], r["trial"], r["needs_consent"], r["cloud_available"], r["requires_cloud_consent"], r["warnings"], r["fixes"]),
+                         ("h3_local", False, False, True, False, [], []))
+        self.assertEqual((r["command"], r["next"], r["next_action"]), ("dnfmodel h3", "dnfmodel h3 新建 新角色 --职业 女法师 --英文 英文名", "h3_local_new"))
         self.assertEqual(r["home"], dict(path=str(self.kit), exists=True, source="env"))
         self.assertEqual(r["program"], dict(path=str(self.kit), version="99"))
         self.assertIn("可以录动作", r["reason"])
+        self.assertIn("布丁云", r["reason"])
 
     def test_untested_computer_records_one_take_first(self):
         r = self.craft("--role", "女法师", STUB_GPU="untested")
-        self.assertEqual((r["route"], r["trial"]), ("new", True))
+        self.assertEqual((r["route"], r["trial"]), ("h3_local", True))
         self.assertIn("先录一段试", r["reason"])
 
-    def test_weak_computer_is_told_why_and_what_it_would_take(self):
+    def test_weak_computer_routes_to_pudding_cloud_not_old_craft(self):
         r = self.craft("--role", "女枪手", STUB_GPU="insufficient", STUB_MISSING="1")
-        self.assertEqual((r["route"], r["tell_player"], r["needs_consent"], r["next"]), ("old", True, False, None))
-        for word in ("你的显卡是", "至少要", "这次改用逐帧画", "用法和以前一样"):
+        self.assertEqual((r["route"], r["tell_player"], r["needs_consent"], r["cloud_available"], r["requires_cloud_consent"], r["next_action"]),
+                         ("h3_cloud", True, False, True, True, "quote_pudding_cloud"))
+        self.assertEqual(r["next"], 'pudding_cloud(action="quote")')
+        for word in ("你的显卡是", "至少要", "布丁云"):
             self.assertIn(word, r["reason"])
+        self.assertNotIn("改用逐帧画", r["reason"])
         asked = self.craft("--role", "女枪手", "--prefer", "new", STUB_GPU="insufficient")
-        self.assertEqual(asked["route"], "old", "it cannot record, whoever asks")
-        self.assertIn("用不了", asked["reason"])
+        self.assertEqual(asked["route"], "h3_cloud", "weak GPU must route to h3_cloud, never old craft")
+        self.assertTrue(asked["requires_cloud_consent"])
 
-    def test_unfinished_job_falls_back_with_a_reason(self):
-        for status, word in (("partial", "还没整理好"), ("none", "还没整理好"), ("unknown", "没认出职业")):
+    def test_unfinished_job_warns_without_silent_old_fallback(self):
+        for status in ("partial", "none", "unknown"):
             with self.subTest(status):
                 r = self.craft("--role", "女枪手", STUB_JOB=status)
-                self.assertEqual((r["route"], r["tell_player"]), ("old", True))
-                self.assertIn(word, r["reason"])
-        r = self.craft("--role", "女枪手", "--prefer", "new", STUB_JOB="partial")
-        self.assertEqual((r["route"], len(r["warnings"])), ("new", 1))
-        self.assertEqual(self.craft("--role", "女枪手", "--prefer", "new", STUB_JOB="none")["route"], "old")
+                self.assertEqual(r["route"], "h3_local")
+                self.assertTrue(r["warnings"])
+        r = self.craft("--role", "女法师", "--prefer", "h3_cloud")
+        self.assertEqual((r["route"], r["requires_cloud_consent"], r["next_action"]), ("h3_cloud", True, "quote_pudding_cloud"))
         self.assertEqual(self.craft("--role", "女法师", "--prefer", "old")["route"], "old")
 
     def test_the_download_waits_for_the_player_once(self):
@@ -106,15 +110,15 @@ class Craft(Workspace):
     def test_problems_that_can_be_fixed_are_passed_on(self):
         fix = dict(problem="显卡驱动太旧", fix="更新显卡驱动", blocking=True)
         r = self.craft("--role", "女法师", STUB_FIXES=json.dumps([fix]))
-        self.assertEqual((r["route"], r["fixes"]), ("new", [fix]))
+        self.assertEqual((r["route"], r["fixes"]), ("h3_local", [fix]))
         text = self.run_cli("craft", "--role", "女法师", env=dict(DNFMODEL_CRAFT_KIT=str(self.kit), STUB_FIXES=json.dumps([fix]))).stdout
         self.assertIn("要先处理：显卡驱动太旧。更新显卡驱动。", text)
 
-    def test_switched_off_or_broken_is_an_ordinary_answer(self):
+    def test_switched_off_or_broken_routes_to_cloud(self):
         r = self.craft("--role", "女法师", DNFMODEL_CRAFT_KIT="none")
-        self.assertEqual((r["ok"], r["route"], r["program"], r["tell_player"]), (True, "old", None, False))
+        self.assertEqual((r["ok"], r["route"], r["program"], r["requires_cloud_consent"]), (True, "h3_cloud", None, True))
         r = self.craft("--role", "女法师", STUB_BROKEN="1")
-        self.assertEqual(r["route"], "old")
+        self.assertEqual((r["route"], r["requires_cloud_consent"]), ("h3_cloud", True))
         self.assertIn("自检坏了", r["reason"])
 
     def test_existing_projects_keep_their_own_way(self):
@@ -125,7 +129,7 @@ class Craft(Workspace):
         registry.write_text(json.dumps(rows, ensure_ascii=False), "utf-8")
         for name in ("red", "小红"):
             r = self.craft("--role", "女法师", "--name", name)
-            self.assertEqual((r["route"], r["project"]), ("old", "red"))
+            self.assertEqual((r["route"], r["project"]), ("resume_legacy", "red"))
         rows["projects"].append(dict(id="pal", name="女法师改旧友", current="pal", designs=["pal"]))
         registry.write_text(json.dumps(rows, ensure_ascii=False), "utf-8")
         both = self.craft("--name", "旧友")
@@ -135,11 +139,11 @@ class Craft(Workspace):
         rows["projects"].pop()
         registry.write_text(json.dumps(rows, ensure_ascii=False), "utf-8")
         r = self.craft("--name", "小红", "--prefer", "new")
-        self.assertEqual(r["route"], "new")
+        self.assertEqual(r["route"], "h3_local")
         self.assertIn("旧工程不动", r["warnings"][0])
         r = self.craft("--name", "旧友", STUB_GPU="insufficient")
-        self.assertEqual((r["route"], r["project"], r["next"]), ("new", "旧友", "dnfmodel h3 进度 旧友"))
-        self.assertIn("录不了新的动作", r["warnings"][0])
+        self.assertEqual((r["route"], r["project"], r["next"], r["requires_cloud_consent"]), ("h3_cloud", "旧友", "dnfmodel h3 进度 旧友", True))
+        self.assertIn("跑不动本地视频模型", r["warnings"][0])
 
     # ------------------------------------------------------------ the data folder
 

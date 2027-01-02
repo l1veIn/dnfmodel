@@ -78,23 +78,23 @@ def machine(*cards, ram=32, **more):
 
 S4070 = ("NVIDIA GeForce RTX 4070 SUPER", 11.99, {})
 NO, MAYBE, YES = "insufficient", "untested", "ok"
-OLD_WAY = ("至少要 12GB 显存的 NVIDIA 显卡（RTX 20 系或更新）和 32GB 内存", "这次改用逐帧画，用法和以前一样")
+CLOUD_WAY = ("至少要 12GB 显存的 NVIDIA 显卡（RTX 20 系或更新）和 32GB 内存", "布丁云")
 #   what, the computer, verdict, tier, words the player reads
 COMPUTERS = [
-    ("no NVIDIA card", "无,0,32", NO, None, ("没有找到 NVIDIA 显卡", *OLD_WAY)),
-    ("AMD card", dict(显卡=[], 别的显卡=["AMD Radeon RX 6700 XT"], 内存=32), NO, None, ("这台电脑是 AMD Radeon RX 6700 XT", *OLD_WAY)),
-    ("card without a driver", dict(显卡=[], 没驱动="Microsoft 基本显示适配器", 内存=32), NO, None, ("驱动没装好", "这次改用逐帧画", "重启后再判断一次")),
-    ("GTX 1060 6GB", "NVIDIA GeForce GTX 1060 6GB,6,16", NO, None, ("你的显卡是 GTX 1060 6GB", "型号太老", *OLD_WAY)),
-    ("GTX 1080 Ti", "NVIDIA GeForce GTX 1080 Ti,11,32", NO, None, ("型号太老", *OLD_WAY)),
-    ("RTX 3060 8GB", "NVIDIA GeForce RTX 3060,8,32", NO, None, ("RTX 3060，显存 8GB", *OLD_WAY)),
-    ("RTX 3060 12GB, 16GB RAM", "NVIDIA GeForce RTX 3060,12,16", NO, None, ("显存 12GB）够用，但内存只有 16GB", *OLD_WAY)),
+    ("no NVIDIA card", "无,0,32", NO, None, ("没有找到 NVIDIA 显卡", *CLOUD_WAY)),
+    ("AMD card", dict(显卡=[], 别的显卡=["AMD Radeon RX 6700 XT"], 内存=32), NO, None, ("这台电脑是 AMD Radeon RX 6700 XT", *CLOUD_WAY)),
+    ("card without a driver", dict(显卡=[], 没驱动="Microsoft 基本显示适配器", 内存=32), NO, None, ("驱动没装好", "布丁云", "重启后再判断一次")),
+    ("GTX 1060 6GB", "NVIDIA GeForce GTX 1060 6GB,6,16", NO, None, ("你的显卡是 GTX 1060 6GB", "型号太老", *CLOUD_WAY)),
+    ("GTX 1080 Ti", "NVIDIA GeForce GTX 1080 Ti,11,32", NO, None, ("型号太老", *CLOUD_WAY)),
+    ("RTX 3060 8GB", "NVIDIA GeForce RTX 3060,8,32", NO, None, ("RTX 3060，显存 8GB", *CLOUD_WAY)),
+    ("RTX 3060 12GB, 16GB RAM", "NVIDIA GeForce RTX 3060,12,16", NO, None, ("显存 12GB）够用，但内存只有 16GB", *CLOUD_WAY)),
     ("RTX 3060 12GB, 32GB RAM", "NVIDIA GeForce RTX 3060,12,32", MAYBE, "12GB显存/32GB内存", ("还没实测过", "先录一段试")),
     ("RTX 4070 SUPER", GOOD_CARD, YES, "12GB显存/32GB内存", ("显存 12GB），内存 32GB", "同一档的电脑实测过", "每段约 3–4 分钟，一套一般 27 段，约 1.5–2 小时")),
     ("RTX 4080", "NVIDIA GeForce RTX 4080,15.99,32", MAYBE, "16GB显存/32GB内存", ("还没实测过", "先录一段试")),
     ("RTX 5090 24GB", "NVIDIA GeForce RTX 5090,23.88,64", YES, "24GB显存/64GB内存", ("每段约 2 分钟，一套一般 27 段，约 1 小时",)),
     ("RTX 4090, 32GB RAM", "NVIDIA GeForce RTX 4090,23.99,32", MAYBE, "16GB显存/32GB内存", ("还没实测过",)),
     ("laptop of a tested series", "NVIDIA GeForce RTX 4080 Laptop GPU,11.99,32", MAYBE, "12GB显存/32GB内存", ("还没实测过",)),
-    ("Tesla P40", "Tesla P40,22.4,64", NO, None, ("型号太老", *OLD_WAY)),
+    ("Tesla P40", "Tesla P40,22.4,64", NO, None, ("型号太老", *CLOUD_WAY)),
     ("old architecture known by number", machine(("NVIDIA 某卡", 24, dict(架构=6.1)), ram=64), NO, None, ("型号太老",)),
     ("Windows 10", machine(S4070, 系统=19045), MAYBE, "12GB显存/32GB内存", ("Windows 10", "先录一段试")),
 ]
@@ -180,7 +180,7 @@ class Computers(Folder):
 
     def test_dnfmodel_passes_the_sentence_on(self):
         env = clean(DNFMODEL_HOME=str(self.base / "工作区"), DNFMODEL_STATE=str(self.base / "state"), DNFMODEL_CRAFT_KIT=str(self.home))
-        for card, route, mark in ((GOOD_CARD, "new", "✓ 新工艺：你的显卡是 RTX 4070 SUPER"), ("Tesla P40,22.4,64", "old", "· 新工艺：你的显卡是 Tesla P40")):
+        for card, route, mark in ((GOOD_CARD, "h3_local", "✓ 新工艺：你的显卡是 RTX 4070 SUPER"), ("Tesla P40,22.4,64", "h3_cloud", "· 新工艺：你的显卡是 Tesla P40")):
             env["XGY_模拟显卡"] = card
             r = subprocess.run([sys.executable, "-X", "utf8", str(CLI), "craft", "--role", "女法师", "--json"], env=env, capture_output=True, text=True, encoding="utf-8")
             answer = json.loads(r.stdout)

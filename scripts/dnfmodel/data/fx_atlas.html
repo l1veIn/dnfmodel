@@ -25,7 +25,7 @@ label{margin-right:8px;display:inline-flex;gap:5px;align-items:center;margin-bot
 <main>
 <header><div><small>DNFMODEL　 /　离线资料</small><h1>技能特效图鉴</h1></div><p id="stats"></p></header>
 <div class="filters"><input placeholder="搜技能、职业、转职或目录" id="q" type="search" aria-label="关键词"><select id="role" aria-label="职业"></select><select id="job" aria-label="转职"></select><select id="kind" aria-label="筛选"><option>全部特效</option><option>新手试做</option><option>可按属性选</option><option>共用或待核实</option><option>历史改造</option></select></div>
-<div class="quick"><button data-k="雷鸣千军破">雷鸣千军破 · 分属性</button><button data-k="湮灭黑洞">Doro · 黑洞</button><button data-k="女枪手 RX-78">Claude · 机器人</button><button data-k="">清除筛选</button></div>
+<div class="quick"><button data-k="雷鸣千军破">雷鸣千军破 · 分属性</button><button data-k="湮灭黑洞">元素师 · 黑洞</button><button data-k="女枪手 RX-78">机械师 · 机器人</button><button data-k="">清除筛选</button></div>
 <div id="count" aria-live="polite"></div><div class="grid">
 <div id="list" aria-label="技能列表"></div>
 <section id="detail"><small id="category"></small><h2 id="name"></h2><div id="facts"></div>
@@ -67,8 +67,8 @@ function choose(r,b){
  const facts=[r.files+' 层',r.frames+' 帧位',...r.colors];
  el('facts').replaceChildren(...facts.map(t=>{const x=document.createElement('span');x.textContent=t;return x;}));
  el('notes').textContent=r.notes.join('。');
- el('history').textContent=r.history.length?'Doro 旧包实际替换了 '+r.history.length+' 层，包括 '+r.history.slice(0,3).join('、')+'。改形状还需要画稿。':
- historic(r)?'Claude 女枪的机械师工程将实体、碎片与光效分开制作。只换颜色无法改变机器人轮廓。':'';
+ el('history').textContent=r.history.length?'历史旧包实际替换了 '+r.history.length+' 层，包括 '+r.history.slice(0,3).join('、')+'。改形状还需要画稿。':
+ historic(r)?'机械师历史工程将实体、碎片与光效分开制作。只换颜色无法改变机器人轮廓。':'';
  const keys=Object.keys(r.elements).filter(k=>r.elements[k]>0);
  options(branch,keys);for(const o of branch.options)o.textContent=o.value+' · 独用 '+r.elements[o.value]+' 层';
  if(keys.includes('光'))branch.value='光';

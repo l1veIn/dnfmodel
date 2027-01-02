@@ -126,8 +126,11 @@ def plan(pid, kind, beats=None):
         identity = ""
     name = row.get("character") or row["name"]
     if not identity and (env.DESIGN / design / "visual_bible.md").exists():
-        from .bible import _identity
-        identity = _identity((env.DESIGN / design / "visual_bible.md").read_text("utf-8"))
+        try:
+            from .bible import _identity
+            identity = _identity((env.DESIGN / design / "visual_bible.md").read_text("utf-8"))
+        except ImportError:
+            pass
     identity = identity.strip().rstrip("。") + "。" if identity.strip() else "（外观描述待补：先完成 dnfmodel bible。）"
     beats = beats or BEATS[kind]
     w, h = s["size"]

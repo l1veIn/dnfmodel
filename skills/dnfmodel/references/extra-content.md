@@ -40,7 +40,7 @@ dnfmodel extras 女鬼剑 驭剑士 --check                  和本机客户端�
 
 特效换色 → 一觉插画（一张图）→ Buff → 二觉 → 三觉特写 → 变装小人。配音可以随时插进来。做完一样就给玩家看一样，不要攒到最后。
 
-画之前先看[美术指南](art-direction.md)。脸、发型、服装和配色以玩家确认过的本体为准，规则见[角色设定](character-design.md)和[浅色角色](pale-characters.md)。
+画之前先看[美术指南](art-direction.md)。脸、发型、服装和配色以玩家确认过的本体定妆为准，浅色服饰规则见[浅色角色](pale-characters.md)。
 
 ## 用什么做
 

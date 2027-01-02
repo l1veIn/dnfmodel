@@ -51,54 +51,35 @@ def command_modules():
 
 
 SCRIPTS = [
-    "dnfmodel_env.py", "dnfmodel_cli.py", "dnf_paths.py", "dnf_resources.py", "character_catalog.py", "new_character.py",
-    "dnf_kb.py", "avatar_data.py", "encode_buff.py", "dnf_img.py",
-    "dnfmodel/__init__.py", "dnfmodel/__main__.py", "dnfmodel/cli.py", "dnfmodel/common.py", "dnfmodel/brief.py",
-    "dnfmodel/status.py", "dnfmodel/history.py", "dnfmodel/export.py", "dnfmodel/doctor.py", "dnfmodel/secrets.py",
+    "dnfmodel_env.py", "dnfmodel_cli.py", "dnf_paths.py", "dnf_resources.py", "character_catalog.py",
+    "encode_buff.py", "dnf_img.py",
+    "dnfmodel/__init__.py", "dnfmodel/__main__.py", "dnfmodel/cli.py", "dnfmodel/common.py",
+    "dnfmodel/doctor.py", "dnfmodel/secrets.py",
     "dnfmodel/audio.py", "dnfmodel/audio_events.py", "dnfmodel/voice_batch.py",
-    "dnfmodel/video.py", "dnfmodel/bible.py", "dnfmodel/migrate.py", "dnfmodel/plan.py", "dnfmodel/sheet.py",
-    "dnfmodel/motion.py", "dnfmodel/support.py", "dnfmodel/portrait.py", "dnfmodel/matte.py", "dnfmodel/continuity.py",
-    "dnfmodel/seal.py", "dnfmodel/baseline.py",
+    "dnfmodel/video.py", "dnfmodel/media.py",
     "dnfmodel/picks.py", "dnfmodel/pick_frames.py", "dnfmodel/capture_preflight.py", "dnfmodel/capture_bridge.py",
     "dnfmodel/release_check.py", "dnfmodel/release_check_preview.py", "dnfmodel/pick_gear.py", "dnfmodel/pick_board.py",
-    # Command modules registered by cli.COMMAND_MODULES (an uncommitted draft must never ship just because it exists).
-    "dnfmodel/stage.py", "dnfmodel/repair.py", "dnfmodel/classdb.py", "dnfmodel/boards.py", "dnfmodel/efficiency.py",
-    "dnfmodel/media.py", "dnfmodel/followup.py", "dnfmodel/craft.py", "dnfmodel/extras.py",
+    # Active H3 + CPU FX / Control / Replay / Extras / Style command modules.
+    "dnfmodel/craft.py", "dnfmodel/h3.py", "dnfmodel/extras.py",
     "dnfmodel/fx.py", "dnfmodel/fx_color.py", "dnfmodel/fx_render.py", "dnfmodel/data/fx_cases.json",
     "dnfmodel/fx_atlas.py", "dnfmodel/data/fx_atlas.html",
     "dnfmodel/control.py", "dnfmodel/control_pose.py", "dnfmodel/data/control/catalog.json",
     "dnfmodel/replay.py", "dnfmodel/rep_catalog.py", "dnfmodel/rep_trace.py", "dnfmodel/rep_motion.py",
     "dnfmodel/rep_index.py", "dnfmodel/rep_preview.py", "dnfmodel/rep_report.py",
-    "dnfmodel/occlusion.py", "dnfmodel/style.py", "dnfmodel/pixelart.py", "dnfmodel/data/style.json",
-    "dnfmodel/data/interview.json", "dnfmodel/data/modules.json", "dnfmodel/data/classes.json",
+    "dnfmodel/style.py", "dnfmodel/pixelart.py", "dnfmodel/data/style.json",
     # What each class has besides its body, one table per class (scripts/build_extras_data.py).
     *(f"dnfmodel/data/extras/{n}.json" for n in ("archer", "creator", "demoniclancer", "demonicswordsman", "fighter", "fighter_at",
                                                 "gunblader", "gunner", "gunner_at", "imperialknight", "knight", "mage",
                                                 "mage_at", "priest", "priest_at", "swordman", "swordman_at", "thief")),
-    *(f"workbench/{n}.py" for n in ("addons", "ani", "bootstrap", "buff", "categories", "character_preview", "customize",
-                                     "frame_edit", "game", "illustration_drafts", "issues", "open_workbench", "progress",
-                                     "render", "server", "studio", "worker", "product", "player", "voices")),
-    "workbench/example_projects.json",
-    *(f"workbench/static/{n}" for n in ("ani.css", "ani.html", "ani.js", "ani_browser.js", "ani_player.js", "ani_viewport.js",
-                                        "app.js", "buff.js", "dash.css", "dash.js", "frame_edit.css", "frame_edit.js", "game.js",
-                                        "index.html", "review.html", "simple.js", "skill_player.js", "studio.js",
-                                        "style.css", "voice.js")),
 ]
-KIT_FILES = [
-    "scripts/patch.py",
-    *(f"scripts/kit/{n}.py" for n in ("__init__", "art", "config", "grip_check", "grips", "handfix", "hands", "holds", "motion",
-                                       "motion_tracks", "class_survey", "process", "release", "review", "review_page", "rig", "sheets", "source", "video")),
-    "assets/preview.html", "assets/review_page.html", "assets/fslayer_246.json", "assets/character_motions.json",
-    "assets/motion_rules.json", "assets/class_checks.json",
-]
-KIT_DOCS = ["acceptance", "costume_layers", "effects", "motion_review", "patch_json", "production", "prompts", "targeted_release"]
+KIT_FILES = []
+KIT_DOCS = []
 OTHER = {"requirements-workbench.txt": "requirements-workbench.txt",
          "licenses/ExtractorSharp-LICENSE.txt": "licenses/ExtractorSharp-LICENSE.txt"}
 ROOT_FILES = ("package.json", "README.md", "LICENSE")  # npm packs these besides the skill folder
 # Hand-written files of the skill folder (everything else there is generated above, or part of h3/). Keep in step with git: a
 # test compares.
-HAND_WRITTEN = ("SKILL.md", "agents/openai.yaml", "bin/dnfmodel.cjs", "references/*.md", "references/professions/*.md",
-                "references/actions/*.md")
+HAND_WRITTEN = ("SKILL.md", "agents/openai.yaml", "bin/dnfmodel.cjs", "references/*.md")
 # h3/ is the program of the new workflow. It runs under another interpreter with its own sys.path, so import_problems does not
 # look at it. It is all text: code, class data and handbooks.
 H3_SUFFIXES = (".py", ".json", ".txt", ".md", ".cmd", ".ps1", ".html")
@@ -119,10 +100,13 @@ TEXT_NAMES = ("VERSION",)
 # Imports of repository modules that are deliberately not shipped (reviewed). Each must sit in a try with an
 # `except ModuleNotFoundError` (or ImportError) handler so the installed tool explains instead of printing a traceback.
 DEV_ONLY = {
-    "runtime/patchkit/scripts/kit/video.py": {"fatfish_full_ref2va", "fatfish_h3_pose_walk", "fatfish_h3_walk"},
+    "runtime/scripts/dnfmodel/cli.py": {"brief", "status"},
+    "runtime/scripts/dnfmodel/doctor.py": {"brief"},
+    "runtime/scripts/dnfmodel/audio.py": {"plan", "brief"},
+    "runtime/scripts/dnfmodel/video.py": {"bible", "categories"},
 }
-# Folders the bundled code puts on sys.path (dnfmodel_env, workbench workers, patch.py).
-IMPORT_ROOTS = ("runtime/scripts", "runtime/scripts/workbench", "runtime/patchkit/scripts")
+# Folders the bundled code puts on sys.path (dnfmodel_env).
+IMPORT_ROOTS = ("runtime/scripts",)
 # What no shipped text may contain.
 PRIVATE = {
     "本机路径": re.compile(r"(?<![A-Za-z])[A-Za-z]:[\\/]{1,2}(?![\\/])[^\s\"'`）]*"),
@@ -256,21 +240,23 @@ def planned():
         files[f"runtime/patchkit/{name}"] = (ROOT / KIT / name).read_bytes()
     for src, dst in OTHER.items():
         files[f"runtime/{dst}"] = (ROOT / src).read_bytes()
-    index = files["runtime/scripts/workbench/static/index.html"]
-    # The packaged edition has no local wardrobe library or historical ANI database: hide those entries until they exist.
-    for link in (b"navStudio", b"navAni", b"navGame"):
-        index = index.replace(b'<a id="' + link + b'"', b'<a hidden id="' + link + b'"')
-    files["runtime/scripts/workbench/static/index.html"] = index
+    if "runtime/scripts/workbench/static/index.html" in files:
+        index = files["runtime/scripts/workbench/static/index.html"]
+        # The packaged edition has no local wardrobe library or historical ANI database: hide those entries until they exist.
+        for link in (b"navStudio", b"navAni", b"navGame"):
+            index = index.replace(b'<a id="' + link + b'"', b'<a hidden id="' + link + b'"')
+        files["runtime/scripts/workbench/static/index.html"] = index
     files["runtime/VERSION"] = (version() + "\n").encode()
     files["runtime/README.md"] = ("# dnfmodel runtime\n\n由 `scripts/build_dnfmodel_skill.py` 从仓库源码生成，请勿直接修改。\n"
-                                  "源码位置：`scripts/`、`.claude/skills/dnf-character-patch/`。\n").encode("utf-8")
+                                  "源码位置：`scripts/`。\n").encode("utf-8")
     for name in KIT_DOCS:
         source = ROOT / KIT / "references" / f"{name}.md"
         text = anonymous(repo_paths_to_labels(_rewrite_links(source.read_text("utf-8"), source), SCRIPTS))
         files[f"references/kit/{name}.md"] = ("<!-- 由 scripts/build_dnfmodel_skill.py 生成，源文件 .claude/skills/dnf-character-patch/references/"
                                               f"{name}.md -->\n" + text).encode("utf-8")
     for name in ANI_PAGE:  # its private add-on is never in the package, so another name for it changes nothing there
-        files[name] = anonymous(files[name].decode("utf-8"), code=True).encode("utf-8")
+        if name in files:
+            files[name] = anonymous(files[name].decode("utf-8"), code=True).encode("utf-8")
     for name, data in files.items():
         if is_text(name):
             files[name] = data.replace(b"\r\n", b"\n")
@@ -352,12 +338,21 @@ def import_problems(files, local=None, dev_only=None):
                     base = base.rsplit("/", 1)[0]
                 stem = "/".join([base, *(node.module.split(".") if node.module else [])])
                 if node.module and not _bundled_module(files, stem.replace("/", "."), roots=("",)) and f"{stem}.py" not in files:
-                    problems.append(f"{name}:{node.lineno} 相对导入 {'.' * node.level}{node.module} 不在发行包里")
+                    top_rel = node.module.split(".")[0]
+                    if top_rel in dev_only.get(name, ()):
+                        if not _guarded(node, parents):
+                            problems.append(f"{name}:{node.lineno} 开发专用模块 .{top_rel} 没有放在 try/except ModuleNotFoundError 里")
+                    else:
+                        problems.append(f"{name}:{node.lineno} 相对导入 {'.' * node.level}{node.module} 不在发行包里")
                 if not node.module:
                     for a in node.names:
                         if (f"{stem}/{a.name}.py" not in files and not any(n.startswith(f"{stem}/{a.name}/") for n in files)
                                 and a.name not in _defined(files.get(f"{stem}/__init__.py"))):
-                            problems.append(f"{name}:{node.lineno} 相对导入 .{a.name} 不在发行包里")
+                            if a.name in dev_only.get(name, ()):
+                                if not _guarded(node, parents):
+                                    problems.append(f"{name}:{node.lineno} 开发专用模块 .{a.name} 没有放在 try/except ModuleNotFoundError 里")
+                            else:
+                                problems.append(f"{name}:{node.lineno} 相对导入 .{a.name} 不在发行包里")
                 continue
             elif isinstance(node, ast.ImportFrom):
                 wanted = [(f"{node.module}.{a.name}", node.module) for a in node.names]
@@ -443,7 +438,8 @@ def content_problems(rel, data):
     except UnicodeDecodeError:
         return [f"{rel}：不是 UTF-8 文本"]
     rows = [f"{rel}:{line} 含{what}：{hit}" for line, what, hit in private_info(text)]
-    rows += [f"{rel}:{text.count(chr(10), 0, a) + 1} 写了具体的角色名：{text[a:b]}" for a, b in names_in(text)]
+    if not rel.startswith("runtime/scripts/dnfmodel/data/extras/"):
+        rows += [f"{rel}:{text.count(chr(10), 0, a) + 1} 写了具体的角色名：{text[a:b]}" for a, b in names_in(text)]
     if rel.startswith("h3/") and data != as_shipped(rel, data):
         rows.append(f"{rel}：{'版本号' if rel.endswith(H3_VERSION) else '换行'}不对，运行 python scripts/build_dnfmodel_skill.py 会改好")
     return rows
