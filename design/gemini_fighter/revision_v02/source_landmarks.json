@@ -1,0 +1,664 @@
+{
+  "schema": 1,
+  "note": "Manual original skin/weapon anatomical read, +/-2 native px. Unknown joints null. Existing pilot/audit points merged separately by prepare script.",
+  "frames": [
+    {
+      "frame": 17,
+      "coordinate_space": "500x500 original IMG world",
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            236,
+            318
+          ],
+          "wrist_center": [
+            238,
+            314
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            284,
+            317
+          ],
+          "wrist_center": [
+            280,
+            321
+          ]
+        }
+      ],
+      "manual_annotation_uncertainty_px": 2,
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_00_017_024/check_0017_hand*.png",
+      "notes": [],
+      "face_center": [
+        277,
+        302
+      ],
+      "main_sole_point": [
+        205,
+        379
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 18,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            245,
+            323
+          ],
+          "wrist_center": [
+            245,
+            318
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            278,
+            323
+          ],
+          "wrist_center": [
+            274,
+            323
+          ]
+        }
+      ],
+      "face_center": [
+        277,
+        301
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_00_017_024/check_0018_hand*.png",
+      "notes": [],
+      "main_sole_point": [
+        272,
+        382
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 19,
+      "coordinate_space": "500x500 original IMG world",
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            271,
+            326
+          ],
+          "wrist_center": [
+            265,
+            324
+          ]
+        }
+      ],
+      "manual_annotation_uncertainty_px": 2,
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_00_017_024/check_0019_hand*.png",
+      "notes": [
+        "Only one original weapon/hand silhouette is visible. Do not hallucinate a second visible fist. Other arm/hand is occluded; do not assign an invented fit point."
+      ],
+      "face_center": [
+        278,
+        299
+      ],
+      "main_sole_point": [
+        253,
+        387
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 20,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            253,
+            314
+          ],
+          "wrist_center": [
+            252,
+            310
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            282,
+            323
+          ],
+          "wrist_center": [
+            278,
+            323
+          ]
+        }
+      ],
+      "face_center": [
+        277,
+        300
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_00_017_024/check_0020_hand*.png",
+      "notes": [
+        "Rear fist is partly occluded by torso/hip in source; read exposed end and wrist with source weapon. Partial-occlusion center remains an anatomical estimate +/-2px."
+      ],
+      "main_sole_point": [
+        235,
+        388
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 21,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            240,
+            315
+          ],
+          "wrist_center": [
+            242,
+            311
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            285,
+            320
+          ],
+          "wrist_center": [
+            281,
+            320
+          ]
+        }
+      ],
+      "face_center": [
+        277,
+        302
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_00_017_024/check_0021_hand*.png",
+      "notes": [],
+      "main_sole_point": [
+        202,
+        377
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 22,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            248,
+            318
+          ],
+          "wrist_center": [
+            248,
+            314
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            281,
+            320
+          ],
+          "wrist_center": [
+            277,
+            323
+          ]
+        }
+      ],
+      "face_center": [
+        277,
+        301
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_00_017_024/check_0022_hand*.png",
+      "notes": [
+        "Rear fist is partly occluded by torso/hip in source; read exposed end and wrist with source weapon. Partial-occlusion center remains an anatomical estimate +/-2px."
+      ],
+      "main_sole_point": [
+        274,
+        381
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 23,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            272,
+            325
+          ],
+          "wrist_center": [
+            269,
+            323
+          ]
+        }
+      ],
+      "face_center": [
+        277,
+        299
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_00_017_024/check_0023_hand*.png",
+      "notes": [
+        "Only one clearly visible hand in source; other occluded, do not invent second"
+      ],
+      "main_sole_point": [
+        249,
+        386
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 24,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            254,
+            325
+          ],
+          "wrist_center": [
+            255,
+            321
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            278,
+            322
+          ],
+          "wrist_center": [
+            274,
+            322
+          ]
+        }
+      ],
+      "face_center": [
+        277,
+        300
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_00_017_024/check_0024_hand*.png",
+      "notes": [],
+      "main_sole_point": [
+        235,
+        386
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 34,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            241,
+            332
+          ],
+          "wrist_center": [
+            244,
+            328
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            270,
+            362
+          ],
+          "wrist_center": [
+            274,
+            357
+          ]
+        }
+      ],
+      "face_center": [
+        279,
+        331
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_01_034_041/check_0034_hand*.png",
+      "notes": [],
+      "main_sole_point": [
+        234,
+        388
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 35,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            253,
+            318
+          ],
+          "wrist_center": [
+            258,
+            316
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            254,
+            343
+          ],
+          "wrist_center": [
+            258,
+            345
+          ]
+        }
+      ],
+      "face_center": [
+        289,
+        326
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_01_034_041/check_0035_hand*.png",
+      "notes": [],
+      "main_sole_point": [
+        254,
+        388
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 36,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            251,
+            318
+          ],
+          "wrist_center": [
+            256,
+            315
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            254,
+            344
+          ],
+          "wrist_center": [
+            258,
+            345
+          ]
+        }
+      ],
+      "face_center": [
+        287,
+        323
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_01_034_041/check_0036_hand*.png",
+      "notes": [],
+      "main_sole_point": [
+        256,
+        388
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 37,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            251,
+            318
+          ],
+          "wrist_center": [
+            256,
+            315
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            254,
+            346
+          ],
+          "wrist_center": [
+            258,
+            346
+          ]
+        }
+      ],
+      "face_center": [
+        287,
+        323
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_01_034_041/check_0037_hand*.png",
+      "notes": [],
+      "main_sole_point": [
+        257,
+        388
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 38,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            248,
+            318
+          ],
+          "wrist_center": [
+            251,
+            315
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            272,
+            350
+          ],
+          "wrist_center": [
+            268,
+            347
+          ]
+        }
+      ],
+      "face_center": [
+        284,
+        320
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_01_034_041/check_0038_hand*.png",
+      "notes": [],
+      "main_sole_point": [
+        258,
+        388
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 39,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            244,
+            320
+          ],
+          "wrist_center": [
+            247,
+            317
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            272,
+            351
+          ],
+          "wrist_center": [
+            276,
+            348
+          ]
+        }
+      ],
+      "face_center": [
+        280,
+        317
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_01_034_041/check_0039_hand*.png",
+      "notes": [],
+      "main_sole_point": [
+        261,
+        388
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 40,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            240,
+            323
+          ],
+          "wrist_center": [
+            243,
+            320
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            276,
+            356
+          ],
+          "wrist_center": [
+            278,
+            352
+          ]
+        }
+      ],
+      "face_center": [
+        275,
+        314
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_01_034_041/check_0040_hand*.png",
+      "notes": [],
+      "main_sole_point": [
+        262,
+        388
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    },
+    {
+      "frame": 41,
+      "coordinate_space": "500x500 original IMG world",
+      "manual_annotation_uncertainty_px": 2,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            237,
+            327
+          ],
+          "wrist_center": [
+            239,
+            324
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            276,
+            355
+          ],
+          "wrist_center": [
+            278,
+            351
+          ]
+        }
+      ],
+      "face_center": [
+        271,
+        315
+      ],
+      "visually_checked_on": "output/gemini_fighter_v02/refs/repair_01_034_041/check_0041_hand*.png",
+      "notes": [],
+      "main_sole_point": [
+        263,
+        388
+      ],
+      "main_sole_source": "Official shoes only lowest opaque edge; y is bottom edge, x median of sole pixels on that row. This is a measured footwear extremum, not a fitted alpha-body height or anatomical ankle.",
+      "status": "reviewed_12x_per_visible_hand",
+      "validation": "Every nonnull fist/wrist must lie on an opaque original skin pixel. Pixel check does not by itself establish semantic joint identity; each hand also visually reviewed in12x skin+tonfa+boxglove."
+    }
+  ]
+}

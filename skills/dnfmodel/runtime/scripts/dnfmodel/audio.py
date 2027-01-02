@@ -1,15 +1,15 @@
 """Voice lines and sound effects: what the class has in the client, new audio from any provider, processing and packing.
 
 Verified facts this module relies on (2026-12, local client):
-- Character sounds are Ogg Vorbis files, 44.1 kHz mono, inside SoundPacks/sounds_char_<folder>[_effect|_weapon].npk,
+- Character sounds are Ogg Vorbis at the individual slot's rate and channel count, inside SoundPacks/sounds_char_<folder>[_effect|_weapon].npk,
   the same NeoplePack_Bill container as image packs. Internal paths look like sounds/char/swordman_f/sw_1atk_01.ogg.
 - <game>/audio.xml maps tags to files: VOICE for character voice, EFFECT for sound effects.
 
-Confirmed in game by a player on 2026-12-23: a pack with its own file name in SoundPacks, holding the official internal
+Confirmed in game by the player on 2026-12-23: a pack with its own file name in SoundPacks, holding the official internal
 paths, overrides the original (female mage normal attacks wz_atk_01~03). Other classes and categories are untested, so a
 packed file is still an offline result; every manifest keeps "generated", "built" and "ingame_verified" apart.
 
-Several dnfmodel processes may edit one manifest: every read-change-write of it holds `_lock(design)`.
+The CLI and the workbench's voice page edit the same manifest: every read-change-write of it holds `_lock(design)`.
 
 Providers share one interface (generate -> a file on disk). ElevenLabs is optional; local files, a command template and a
 mock for tests work without any account. Paid calls (ElevenLabs, or a command marked --paid) pass
@@ -82,27 +82,35 @@ def ogg_info(data):
     if data[:4] != b"OggS":
         return None
     pos = data.find(b"\x01vorbis")
-    if pos < 0:
+    if pos < 0 or pos + 16 > len(data):
         return None
     channels = data[pos + 11]
     rate = int.from_bytes(data[pos + 12:pos + 16], "little")
     last = data.rfind(b"OggS")
+    if not rate or not channels or last + 14 > len(data):
+        return None
     granule = int.from_bytes(data[last + 6:last + 14], "little", signed=True)
     seconds = granule / rate if rate and granule > 0 else None
     return dict(rate=rate, channels=channels, seconds=round(seconds, 3) if seconds else None)
 
 
-def _xml_tags(game_root):
+def _audio_xml(game_root):
+    """({file: [{tag, kind}]}, [(id, [file, ...])]): the tags of every sound file and the sets the game picks from at random."""
     path = game_root / "audio.xml"
     if not path.is_file():
-        return {}
-    tags = {}
+        return {}, []
+    tags, files, sets = {}, {}, []
     for event, elem in ET.iterparse(path, events=("end",)):
+        if elem.tag == "ITEM":
+            continue  # read by its parent RANDOM below, which clears it
         if elem.tag in ("VOICE", "EFFECT", "UNINTERRUPTED_EFFECT") and elem.get("FILE"):
             file = elem.get("FILE").replace("\\", "/").lower()
             tags.setdefault(file, []).append(dict(tag=elem.get("ID"), kind=elem.tag))
+            files[elem.get("ID")] = file
+        elif elem.tag == "RANDOM":
+            sets.append((elem.get("ID") or "", [i.get("TAG") for i in elem.findall("ITEM")]))
         elem.clear()
-    return tags
+    return tags, [(name, [files[t] for t in items if t in files]) for name, items in sets]
 
 
 def classify(path, kind):
@@ -121,8 +129,8 @@ _CATALOGS = {}
 
 
 def catalog(class_id, with_duration=True):
-    """Every sound file of a class in the local client with its tag, category and duration. Kept in memory until a client
-    file changes; treat the rows as read only."""
+    """Every sound file of a class in the local client with its tag, category and duration, plus random_groups: the
+    audio.xml RANDOM sets inside the class's folder. Kept in memory until a client file changes; treat rows as read only."""
     from dnf_paths import GamePathError
     folder = sound_folder(class_id)
     try:
@@ -138,7 +146,7 @@ def catalog(class_id, with_duration=True):
     kept = _CATALOGS.get((class_id, with_duration))
     if kept and kept[0] == stamp:
         return dict(kept[1])
-    tags = _xml_tags(root)
+    tags, random_sets = _audio_xml(root)
     from dnf_resources import read_npk
     rows = []
     for pack in packs:
@@ -158,7 +166,9 @@ def catalog(class_id, with_duration=True):
                     if info:
                         row.update(info)
                 rows.append(row)
-    result = dict(class_id=class_id, folder=folder, packs=[p.name for p in packs], audio_xml=(root / "audio.xml").is_file(), items=rows)
+    result = dict(class_id=class_id, folder=folder, packs=[p.name for p in packs], audio_xml=(root / "audio.xml").is_file(), items=rows,
+                  random_groups=[[name, files] for name, files in random_sets
+                                 if any(f.startswith(f"sounds/char/{folder}/") for f in files)])
     _CATALOGS[(class_id, with_duration)] = (stamp, result)
     return dict(result)
 
@@ -184,6 +194,36 @@ def _event(path):
     return re.sub(r"_\d{1,2}$", "", _stem(path))
 
 
+def event_groups(paths, cat):
+    """{path: (event key, random)}. A RANDOM set of audio.xml whose names differ only in their numbers is one event
+    (random=True: the game picks one). Files outside such a set are grouped by name up to a trailing _NN and get
+    random=False: numbered alike, but audio.xml does not call them random (they may be played one after another).
+    Without an audio.xml random is None."""
+    mine, by_name = set(paths), {}
+    for path in paths:
+        by_name.setdefault(_event(path), []).append(path)
+    out, used = {}, set()
+
+    def put(key, members, random):
+        name, n = key, 2
+        while name in used:
+            name, n = f"{key}_{n}", n + 1
+        used.add(name)
+        out.update({m: (name, random) for m in members})
+
+    sets = [(name, set(files) & mine) for name, files in cat.get("random_groups") or []]
+    for name, files in sorted(sets, key=lambda s: (-len(s[1]), s[0])):
+        if len(files) < 2 or files & set(out) or len({re.sub(r"_\d{1,2}(?=_|$)", "", _stem(f)) for f in files}) != 1:
+            continue
+        names = {_event(f) for f in files}
+        put(names.pop() if len(names) == 1 else name.lower().removeprefix("r_"), files, True)
+    for name, files in by_name.items():
+        rest = [f for f in files if f not in out]
+        if rest:
+            put(_stem(rest[0]) if len(rest) == 1 and len(files) > 1 else name, rest, False if cat.get("audio_xml") else None)
+    return out
+
+
 def mapping(pid, group=None):
     """The class's sounds in four player groups (voice, attack, skill, hurt) from the local client, each event with its
     variants and what the project replaces. Project items outside the class's folder or not in the client are listed
@@ -193,12 +233,15 @@ def mapping(pid, group=None):
     cat = catalog(cid, with_duration=False)
     items = {i["slot"]: i for i in load_manifest(design)["items"]}
     groups = {g[0]: dict(id=g[0], label=g[1], description=g[2], events={}) for g in PLAYER_GROUPS}
-    official = set()
+    official, members = set(), {g[0]: [] for g in PLAYER_GROUPS}
     for r in cat["items"]:
+        official.add(r["path"].lower())
+        members[next(g[0] for g in PLAYER_GROUPS if g[3](r))].append(r)
+    keys = {gid: event_groups([r["path"].lower() for r in rows], cat) for gid, rows in members.items()}
+    for gid, r in ((gid, r) for gid, rows in members.items() for r in rows):
         path = r["path"].lower()
-        official.add(path)
-        gid = next(g[0] for g in PLAYER_GROUPS if g[3](r))
-        ev = groups[gid]["events"].setdefault(_event(path), dict(event=_event(path), category=r["label"], variants=[], replaced=[]))
+        key, random = keys[gid][path]
+        ev = groups[gid]["events"].setdefault(key, dict(event=key, category=r["label"], random=random, variants=[], replaced=[]))
         ev["variants"].append(path)
         if path in items:
             ev["replaced"].append(path)
@@ -215,7 +258,7 @@ def mapping(pid, group=None):
     unchecked = [dict(slot=s, problem=i.get("target_problem") or ("不在本机客户端的本职业音效里" if s not in official else None))
                  for s, i in sorted(items.items()) if s not in official or i.get("path_verified") is False]
     return dict(project=row["id"], class_id=cid, folder=cat["folder"], packs=cat["packs"], groups=out, unchecked=unchecked,
-                note="分组按文件名和 audio.xml 标签推断，不是官方分类；同一事件的变体（_01、_02…）要全部替换，否则游戏会随机播到原版。")
+                note="分组按文件名和 audio.xml 标签推断，不是官方分类；游戏随机播的变体（random 为 true）要全部替换，否则还会播到原版。random 为 false 的只是编号相同，可能先后播放，先逐条听。")
 
 
 def mapping_text(m):
@@ -279,7 +322,7 @@ def manifest_path(design):
 
 
 def _lock(design):
-    """One writer at a time for a project's manifest, across threads and other dnfmodel processes."""
+    """One writer at a time for a project's manifest, across the server's threads and other dnfmodel processes."""
     from .plan import locked
     return locked(manifest_path(design))
 
@@ -406,6 +449,17 @@ SILENT_FIX = ("这个文件没有声音：从头到尾都是静音（或音量�
               "请玩家确认是不是拿错了文件，或者在录音软件里检查音量后重新导出。")
 
 
+def _open_audio(blob):
+    """Decode local bytes only. PyAV 19 removed the metadata_errors keyword."""
+    import av
+    try:
+        return av.open(io.BytesIO(blob), metadata_errors="ignore")  # old Vorbis tags can be GBK
+    except TypeError as exc:
+        if "metadata_errors" not in str(exc):
+            raise
+        return av.open(io.BytesIO(blob))
+
+
 def probe_file(file):
     """What an audio file is and what it needs before it can go into the game. Reads the file only."""
     file = Path(file)
@@ -414,7 +468,7 @@ def probe_file(file):
     data = file.read_bytes()
     info = dict(file=file.name, bytes=len(data), container=audio_kind(data), readable=False)
     try:
-        with open_tagged(str(file)) as c:
+        with _open_audio(data) as c:
             if c.streams.audio:
                 st = c.streams.audio[0].codec_context
                 info.update(codec=st.name, rate=st.sample_rate, channels=st.channels)
@@ -432,13 +486,13 @@ def probe_file(file):
     except Exception as exc:  # noqa: BLE001  anything PyAV cannot open is reported, not raised
         info["reason"] = f"{type(exc).__name__}: {str(exc)[:160]}"
     ogg = ogg_info(data) if info["container"] == "ogg" else None
-    info["game_format"] = bool(ogg and ogg["rate"] == SAMPLE_RATE and ogg["channels"] == 1 and info.get("codec") == "vorbis")
+    # The probe knows no slot yet. Slot compatibility is checked again at encoding and packing.
+    info["game_format"] = bool(ogg and ogg["seconds"] and ogg["channels"] in (1, 2) and info.get("codec") == "vorbis")
     enc = encoder()
     info["encoder"] = enc["name"] if enc["ok"] else None
     ffmpeg = ffmpeg_candidates()
     steps = ["去掉首尾静音，按原版响度调整"]
-    if not info["game_format"]:
-        steps.append(f"转成游戏用的 {SAMPLE_RATE} Hz 单声道 Ogg Vorbis")
+    steps.append("按目标原声的采样率和声道数编码 Ogg Vorbis")
     info["steps"] = steps
     fixes = []
     if not info["readable"]:
@@ -500,6 +554,16 @@ def import_file(pid, file, slot, note=None, custom_path=False):
         return _register(design, resolved, source, "local", meta, license_note=note)
 
 
+def import_group(pid, file, slots, note=None, custom_path=False):
+    """The same file for several sounds, e.g. every random variant of one event. All targets are checked before the first
+    import; each slot keeps its own copy and its own history, so one of them can be changed or undone alone."""
+    row, design = _design(pid)
+    for slot in slots:
+        _slot(design, slot, custom_path)
+    with _lock(design):
+        return [import_file(pid, file, slot, note, custom_path) for slot in slots]
+
+
 # ---------------------------------------------------------------- replace and undo
 
 
@@ -518,16 +582,21 @@ def _match_slot(data, slot):
     raise UserError(f"工程里没有 {slot} 的音频记录。用 dnfmodel audio list 查看。")
 
 
+def package_path(design):
+    """Where the project's sound package is built."""
+    meta = patch_data(design) or {}
+    out = (out_dir(design, meta) if meta else env.OUTPUT / f"{design}_audio") / "audio"
+    return out / f"{meta.get('npk_stem') or f'A_{design}'}_Sound.npk"
+
+
 def _retire_package(design, data):
     """Move a built sound package aside (never deleted) after the sounds changed, so an export never ships a stale one.
     Returns (old package relative path or None, whether custom paths had been allowed for it)."""
     allowed = any(i.get("built") and i.get("path_verified") is False for i in data["items"])
     for i in data["items"]:
         i["built"] = None
-    meta = patch_data(design) or {}
-    out = (out_dir(design, meta) if meta else env.OUTPUT / f"{design}_audio") / "audio"
-    stem = (meta.get("npk_stem") or f"A_{design}") + "_Sound"
-    package = out / f"{stem}.npk"
+    package = package_path(design)
+    out, stem = package.parent, package.stem
     if not package.is_file():
         return None, allowed
     from .video import unique_path
@@ -944,7 +1013,7 @@ def decode(source):
     import numpy as np
     data = source if isinstance(source, (bytes, bytearray)) else Path(source).read_bytes()
     try:
-        container = open_tagged(io.BytesIO(data))
+        container = _open_audio(data)
     except Exception as exc:  # noqa: BLE001
         raise UserError(f"无法读取音频：{exc}") from exc
     with container:
@@ -1027,11 +1096,13 @@ def _probe_samples():
     return (np.sin(2 * np.pi * 440 * t) * 0.3).astype("float32")
 
 
-def _ffmpeg_ogg(ffmpeg, samples, dest):
+def _ffmpeg_ogg(ffmpeg, samples, dest, rate=SAMPLE_RATE, channels=1, pan=None):
     tmp = Path(dest).with_suffix(".tmp.wav")
     _write_wav(tmp, samples, SAMPLE_RATE)
     try:
-        result = subprocess.run([str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y", "-i", str(tmp), "-ac", "1", "-ar", str(SAMPLE_RATE),
+        mix = ["-af", f"pan=stereo|c0={pan[0]:.9f}*c0|c1={pan[1]:.9f}*c0"] if pan else []
+        result = subprocess.run([str(ffmpeg), "-hide_banner", "-loglevel", "error", "-y", "-i", str(tmp), *mix,
+                                 "-ac", str(channels), "-ar", str(rate),
                                  "-c:a", "libvorbis", "-q:a", "4", "-f", "ogg", str(dest)],
                                 capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300)
     finally:
@@ -1123,16 +1194,36 @@ def require_encoder():
     return enc
 
 
-def encode_ogg(samples, dest, enc=None):
-    """Ogg Vorbis at 44.1 kHz like the client's files. Returns the encoder used."""
+def encode_ogg(samples, dest, enc=None, *, rate=SAMPLE_RATE, channels=None, pan=None):
+    """Resample the common mono analysis signal to this specific slot."""
     enc = enc or require_encoder()
+    channels = channels or enc["channels"]
+    if channels not in (1, 2) or (not enc["path"] and (rate != SAMPLE_RATE or channels != 2 or pan)):
+        raise UserError("本机编码器不能保留该原声格式，请用 FFmpeg libvorbis 或 audio batch。")
     dest = Path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     if enc["path"]:
-        _ffmpeg_ogg(enc["path"], samples, dest)
+        _ffmpeg_ogg(enc["path"], samples, dest, rate, channels, pan)
     else:
         _pyav_ogg(samples, dest)
-    return enc
+    meta = ogg_info(dest.read_bytes())
+    if not meta or not meta["seconds"] or (meta["rate"], meta["channels"]) != (rate, channels):
+        raise UserError(f"编码回读与目标不符，要求 {rate} Hz、{channels} 声道。")
+    return dict(enc, rate=rate, channels=channels)
+
+
+def _stereo_pan(blob):
+    """Preserve a left/right stage's relative levels without overriding its trigger timing."""
+    import numpy as np
+    power = np.zeros(2)
+    with _open_audio(blob) as sound:
+        for frame in sound.decode(audio=0):
+            pcm = frame.to_ndarray().astype("float64")
+            data = pcm if frame.format.is_planar else pcm.reshape(-1, 2).T
+            power += (data ** 2).sum(axis=1)
+    if not np.isfinite(power).all() or not power.max():
+        raise UserError("原声双声道为空或失效，请核对是否应保留原件。")
+    return tuple(np.sqrt(power / power.max()))
 
 
 def process(pid, slots=None, match_original=True, target_db=None):
@@ -1147,10 +1238,17 @@ def process(pid, slots=None, match_original=True, target_db=None):
         samples = trim(decode(env.WORK / item["source"]))
         if not len(samples):
             raise UserError(f"{item['slot']} 的音频全是静音。")
-        reference = None
+        reference, blob = None, None
+        try:
+            blob = original_bytes(item["slot"])
+        except UserError:
+            if item.get("path_verified"):
+                raise
+        spec = ogg_info(blob) if blob else None
+        rate, channels = (spec["rate"], spec["channels"]) if spec else (SAMPLE_RATE, enc["channels"])
         if match_original:
             try:
-                reference = decode(original_bytes(item["slot"]))
+                reference = decode(blob) if spec else None
             except UserError:
                 reference = None
         target = target_db if target_db is not None else (rms_db(trim(reference)) if reference is not None and len(reference) else -18.0)
@@ -1159,11 +1257,12 @@ def process(pid, slots=None, match_original=True, target_db=None):
         # earlier version's processed file survives a replacement and `media undo` can bring it back without reprocessing
         slot_dir = Path(*item["slot"].removesuffix(".ogg").split("/")[1:])
         dest = env.DESIGN / design / "audio" / "processed" / slot_dir / f"{Path(item['source']).stem}.ogg"
-        encode_ogg(leveled, dest, enc)
+        pan = _stereo_pan(blob) if spec and channels == 2 else None
+        encode_ogg(leveled, dest, enc, rate=rate, channels=channels, pan=pan)
         check = decode(dest)
         item["processed"] = dict(file=env.rel(dest), seconds=round(len(check) / SAMPLE_RATE, 3), rms_db=round(rms_db(check), 1),
                                  peak_db=round(peak_db(check), 1), gain_db=round(gain, 1), target_rms_db=round(target, 1),
-                                 encoder=enc["name"], channels=enc["channels"], t=now(),
+                                 encoder=enc["name"], rate=rate, channels=channels, target_format_verified=bool(spec), t=now(),
                                  original_seconds=round(len(reference) / SAMPLE_RATE, 3) if reference is not None else None)
         if enc.get("note"):
             item["processed"]["note"] = enc["note"]
@@ -1203,16 +1302,18 @@ def build(pid, allow_custom=False):
     if unverified and not allow_custom:
         raise UserError("这些路径没有核对通过（本机客户端里没有，或不是本工程职业的音效），打包后游戏不一定会用，或会改到别的职业："
                         + "、".join(unverified) + "。确认是有意的自定义路径再加 --custom-path 打包，否则用 dnfmodel audio catalog 换成本职业的原版条目。")
-    meta = patch_data(design) or {}
-    out = out_dir(design, meta) if meta else env.OUTPUT / f"{design}_audio"
-    stem = (meta.get("npk_stem") or f"A_{design}") + "_Sound"
     entries = []
     for item in ready:
         blob = (env.WORK / item["processed"]["file"]).read_bytes()
-        if blob[:4] != b"OggS":
-            raise UserError(f"{item['slot']} 不是 Ogg 文件。")
+        fmt = ogg_info(blob)
+        if not fmt or not fmt["seconds"]:
+            raise UserError(f"{item['slot']} 不是有效的 Ogg Vorbis 文件。")
+        if item.get("path_verified"):
+            original = ogg_info(original_bytes(item["slot"]))
+            if original and any(original[x] != fmt[x] for x in ("rate", "channels")):
+                raise UserError(f"{item['slot']} 与原版格式不符，请重新执行 audio process。")
         entries.append((item["slot"], blob))
-    package = out / "audio" / f"{stem}.npk"
+    package = package_path(design)
     package.parent.mkdir(parents=True, exist_ok=True)
     package.write_bytes(write_npk(sorted(entries)))
     back = {e["path"]: e for e in read_npk(package)}
@@ -1239,6 +1340,98 @@ def listing(pid):
     row, design = _design(pid)
     data = load_manifest(design)
     return dict(project=row["id"], design=design, encoder=encoder()["name"], items=data["items"])
+
+
+# ---------------------------------------------------------------- every voice line of the class, for the workbench page
+
+SUBCLASS = {
+    "weaponmaster": "剑魂", "soulbringer": "鬼泣", "berserker": "狂战士", "asura": "阿修罗", "ghostblade": "剑影",
+    "swordmaster": "剑宗", "demonslayer": "剑魔", "vagabond": "剑帝", "darktemplar": "暗帝", "blade": "刃影",
+    "nenmaster": "气功师", "striker": "散打", "streetfighter": "街霸", "grappler": "柔道家",
+    "ranger": "漫游枪手", "launcher": "枪炮师", "mechanic": "机械师", "spitfire": "弹药专家", "assault": "合金战士", "paramedic": "协战师",
+    "elementalmaster": "元素师", "summoner": "召唤师", "battlemage": "战斗法师", "witch": "魔道学者", "enchantress": "小魔女",
+    "elementalbomber": "魔皇", "glacialmaster": "冰结师", "bloodmage": "血法师", "swiftmaster": "逐风者", "dimensionwalker": "次元行者",
+    "crusader": "圣骑士", "infighter": "蓝拳圣使", "exorcist": "驱魔师", "avenger": "复仇者",
+    "inquisitor": "异端审判者", "shaman": "巫女", "mistress": "诱魔者",
+    "rogue": "刺客", "necromancer": "死灵术士", "kunoichi": "忍者", "shadowdancer": "影舞者",
+    "elvenknight": "精灵骑士", "chaos": "混沌魔灵", "paladin": "帕拉丁", "dragonknight": "龙骑士",
+    "vanguard": "征战者", "duelist": "决战者", "dragonianlancer": "狩猎者", "darklancer": "暗枪士",
+    "hitman": "暗刃", "agent": "特工", "troubleshooter": "战线佣兵", "specialist": "源能专家",
+    "muse": "缪斯", "traveler": "旅人", "hunter": "猎人", "vigilante": "妖护使", "chimera": "奇美拉",
+}
+TIERS = {"ac": "一次觉醒", "aq2": "二次觉醒", "aq3": "三次觉醒"}
+# Actions every subclass has, with nothing but numbers after the action: wz_atk_01, sw_1atk_02, wz_dmg_03. A longer name
+# (wz_teana_atk_01, wz_die_en) belongs to one form, skill or subclass.
+COMMON = re.compile(r"^[a-z]+_(\d?atk|dash_?atk|jump_?atk|dash_(hit|fall)|dmg|damage|hurt|die|death|jump|walk|wait|backstep|nomana|"
+                    r"cooltime)(_\d+)*$")
+
+
+def _subclass_name(word, class_id):
+    # the female priest has "infighter" files too, but no confirmed Chinese name for them: 蓝拳圣使 is the male priest's
+    return word if (class_id, word) == ("priest_at", "infighter") else SUBCLASS.get(word, word)
+
+
+def voice_scope(path, class_id=None):
+    """Who hears a voice line, from its file name: dict(scope="subclass"|"class"|"skill", subclass, tier). "skill" means the
+    name does not say: whoever has that skill or form."""
+    stem = _stem(path)
+    awake = re.match(r"^[a-z]+_(ac|aq[23])(?:_|$)(?:vo(?:_|$))?([a-z]+)?", stem)
+    if awake:
+        tier, sub = TIERS[awake.group(1)], awake.group(2)
+        return dict(scope="subclass" if sub else "class", subclass=_subclass_name(sub, class_id), tier=tier)
+    named = re.match(r"^([a-z]+)_[fm]_vo_", stem) or re.match(r"^[a-z]+_([a-z]+)_meet$", stem)
+    if named and named.group(1) in SUBCLASS:
+        return dict(scope="subclass", subclass=_subclass_name(named.group(1), class_id), tier=None)
+    return dict(scope="class" if COMMON.match(stem) else "skill", subclass=None, tier=None)
+
+
+def needs_processing(item):
+    return not item.get("processed") or not (env.WORK / item["processed"]["file"]).is_file()
+
+
+def voices(pid):
+    """Every voice line of the project's class with what the project does to it: the workbench page's whole state."""
+    row, design = _design(pid)
+    cid = class_of(design)
+    cat = catalog(cid)
+    with _lock(design):
+        data = load_manifest(design)
+    items = {i["slot"]: i for i in data["items"]}
+    undoable = {h["slot"] for h in data.get("history") or [] if h.get("op") != "undo" and not h.get("undone")}
+    rows = [r for r in cat["items"] if r["group"] == "voice"]
+    keys = event_groups([r["path"].lower() for r in rows], cat)
+    events = {}
+    for r in sorted(rows, key=lambda r: r["path"].lower()):
+        path = r["path"].lower()
+        key, random = keys[path]
+        ev = events.setdefault(key, dict(event=key, category=r["category"], label=r["label"], random=random,
+                                         **voice_scope(path, cid), lines=[]))
+        item = items.get(path)
+        line = dict(slot=path, name=path.rsplit("/", 1)[-1], seconds=r.get("seconds"), can_undo=path in undoable, new=None)
+        if item:
+            ready = not needs_processing(item)
+            line["new"] = dict(play=item["processed"]["file"] if ready else item["source"], processed=ready,
+                               built=bool(ready and item.get("built")), seconds=item["processed"]["seconds"] if ready else None,
+                               file=(item.get("meta") or {}).get("original_name") or Path(item["source"]).name,
+                               provider=item["provider"], mock=bool(item.get("mock")), text=item.get("text"),
+                               ingame_verified=bool(item.get("ingame_verified")))
+        ev["lines"].append(line)
+    for ev in events.values():
+        ev["replaced"] = sum(1 for line in ev["lines"] if line["new"])
+    official = {r["path"].lower() for r in rows}
+    package = package_path(design)
+    pending = [i["slot"] for i in data["items"] if needs_processing(i)]
+    there = package.is_file()
+    state = ("none" if not data["items"] else "missing" if not there else
+             "ready" if not pending and all(i.get("built") for i in data["items"]) else "stale")
+    categories = [c for g, c, _, _ in CATEGORY_RULES if g == "voice"]
+    enc = encoder()
+    return dict(project=row["id"], design=design, class_id=cid, folder=cat["folder"], total=len(rows), audio_xml=cat["audio_xml"],
+                categories=[dict(id=c, label=CATEGORY_LABEL[c], count=sum(1 for r in rows if r["category"] == c)) for c in categories],
+                replaced=sum(e["replaced"] for e in events.values()), events=list(events.values()), pending=pending,
+                others=sorted(s for s in items if s not in official), encoder=dict(ok=enc["ok"], fix=enc.get("fix")),
+                package=dict(state=state, path=str(package) if there else None, bytes=package.stat().st_size if there else None,
+                             soundpacks=str(_game_root() / "SoundPacks")))
 
 
 def module_status(design):

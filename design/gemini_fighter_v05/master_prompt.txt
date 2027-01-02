@@ -1,0 +1,16 @@
+Use case: appearance master for a small 2D action-game sprite of a female martial artist. Draw exactly ONE full-body figure, not a turnaround.
+
+Image 1 (character turnaround) and Image 3 (original illustration) are the authority for her design: costume, hair, colors and every accessory. Image 2 is a gray mannequin of the game sprite: it is the authority for her BODY PROPORTIONS and her POSE. Copy the mannequin's proportions exactly, and dress it as the character.
+
+Body proportions, measured from the top of the skull (0) to the soles of the boots (1), exactly as the mannequin in Image 2:
+- small head: chin at 0.11, about nine heads tall; long slender neck;
+- shoulder line at 0.16, narrowest waist at 0.29;
+- long arms: with the arms hanging, the fists reach 0.43;
+- crotch at 0.48, knees at 0.72, ankles at 0.88: very long legs.
+Her cat ears, ahoge and hair buns rise above the skull and do not count in these numbers. This is a tall, athletic adult fighter, not a chibi or a typical anime illustration with a large head. Keep the head small even though the face must stay recognizable: same eyes, same heterochromia, same hair.
+
+Pose: the same standing pose and facing as the mannequin in Image 2: three-quarter view facing RIGHT, standing upright, both arms hanging down at her sides with loosely closed bare fists beside her hips, feet apart like the mannequin.
+
+Design to keep from Image 1 and Image 3: long periwinkle-violet hair with pink-lavender ends falling behind her, two curled side buns, cat ears, one ahoge, gold-rimmed iridescent four-point star hairclip, pink and amber heterochromatic eyes; navy high-collar sleeveless cropped bodice with a pale star chest inset; detached WIDE bell sleeves in navy with pale frilled cuffs and gold trim, worn on the forearms so the bare fists come out of the cuffs; short asymmetric navy and white ruffled skirt with gold trim; long split navy-violet coat tails with star charms; a thick fluffy violet cat tail attached behind the pelvis; a star thigh garter; white folded calf boots with navy toes and iridescent platform soles. Keep every large shape; simplify only tiny chains, frills and star interiors. Long hair stays behind her arms; both bare fists fully visible. No weapon, no gloves, no added colors.
+
+Style: clean cel shading, flat colors, firm deep-violet outlines, shapes readable when the figure is 120 pixels tall. Not pixel art, not painterly. Background: perfectly uniform medium gray RGB 128,128,128; no floor, shadow, text, grid or effects. Leave a small margin around the whole figure including hair tips, tail and coat tails.

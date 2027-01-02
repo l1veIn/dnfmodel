@@ -1,0 +1,39 @@
+{
+  "title": "小咕嘎 · 企鹅身体小样",
+  "version": 1,
+  "class": "mage",
+  "equipment": "equipment",
+  "frames": 174,
+  "canvas": 500,
+  "materials": "mage_classic_snowman_body",
+  "out": "guga_snowman_penguin_body_v01",
+  "master": "master.png",
+  "npk_stem": "A_Guga_FMage_Snowman_BodyPreview",
+  "body": "skin/mg_body0000",
+  "composite_order": [
+    "coat/mg_coat17700d",
+    "coat/mg_coat17700a",
+    "coat/mg_coat17700c"
+  ],
+  "figure_layers": [
+    "skin/mg_body0000",
+    "coat/mg_coat17700d",
+    "coat/mg_coat17700a",
+    "coat/mg_coat17700c"
+  ],
+  "cover_layers": [
+    "coat/mg_coat17700d",
+    "cap/mg_cap20200b",
+    "coat/mg_coat17700a",
+    "cap/mg_cap20200a",
+    "coat/mg_coat17700c"
+  ],
+  "standing_frames": [
+    12
+  ],
+  "graft_hands": false,
+  "character": {
+    "name": "小咕嘎"
+  },
+  "license_note": "社区二创形象动作审图。形象来源授权待核实。"
+}

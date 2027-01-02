@@ -1,0 +1,85 @@
+{
+  "skill": "skill_1d3535631bde6043844cff25",
+  "presentations": [
+    {
+      "id": "doro-missile",
+      "name": "水平飞行与尾迹消散",
+      "durationMs": 1130,
+      "primaryAnimationId": "ani_68b9112037ecc031340196ed",
+      "tracks": [
+        {
+          "id": "missile",
+          "name": "魔法星弹弹体",
+          "role": "effect",
+          "animationId": "ani_68b9112037ecc031340196ed",
+          "startMs": 0,
+          "endMs": 860,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 10,
+          "loop": true,
+          "motion": [{"atMs":0,"x":-172,"y":0},{"atMs":860,"x":172,"y":0}]
+        },
+        {"id":"tail-01","name":"尾迹 01","role":"effect","animationId":"doro_missile_tail","startMs":24,"endMs":172,"x":-172,"y":0,"z":0,"layer":0,"loop":false},
+        {"id":"tail-02","name":"尾迹 02","role":"effect","animationId":"doro_missile_tail","startMs":76,"endMs":224,"x":-152,"y":-2,"z":0,"layer":0,"loop":false},
+        {"id":"tail-03","name":"尾迹 03","role":"effect","animationId":"doro_missile_tail","startMs":128,"endMs":276,"x":-131,"y":1,"z":0,"layer":0,"loop":false},
+        {"id":"tail-04","name":"尾迹 04","role":"effect","animationId":"doro_missile_tail","startMs":180,"endMs":328,"x":-110,"y":-1,"z":0,"layer":0,"loop":false},
+        {"id":"tail-05","name":"尾迹 05","role":"effect","animationId":"doro_missile_tail","startMs":232,"endMs":380,"x":-89,"y":2,"z":0,"layer":0,"loop":false},
+        {"id":"tail-06","name":"尾迹 06","role":"effect","animationId":"doro_missile_tail","startMs":284,"endMs":432,"x":-68,"y":0,"z":0,"layer":0,"loop":false},
+        {"id":"tail-07","name":"尾迹 07","role":"effect","animationId":"doro_missile_tail","startMs":336,"endMs":484,"x":-48,"y":-2,"z":0,"layer":0,"loop":false},
+        {"id":"tail-08","name":"尾迹 08","role":"effect","animationId":"doro_missile_tail","startMs":388,"endMs":536,"x":-27,"y":1,"z":0,"layer":0,"loop":false},
+        {"id":"tail-09","name":"尾迹 09","role":"effect","animationId":"doro_missile_tail","startMs":440,"endMs":588,"x":-6,"y":-1,"z":0,"layer":0,"loop":false},
+        {"id":"tail-10","name":"尾迹 10","role":"effect","animationId":"doro_missile_tail","startMs":492,"endMs":640,"x":15,"y":2,"z":0,"layer":0,"loop":false},
+        {"id":"tail-11","name":"尾迹 11","role":"effect","animationId":"doro_missile_tail","startMs":544,"endMs":692,"x":36,"y":0,"z":0,"layer":0,"loop":false},
+        {"id":"tail-12","name":"尾迹 12","role":"effect","animationId":"doro_missile_tail","startMs":596,"endMs":744,"x":56,"y":-2,"z":0,"layer":0,"loop":false},
+        {"id":"tail-13","name":"尾迹 13","role":"effect","animationId":"doro_missile_tail","startMs":648,"endMs":796,"x":77,"y":1,"z":0,"layer":0,"loop":false},
+        {"id":"tail-14","name":"尾迹 14","role":"effect","animationId":"doro_missile_tail","startMs":700,"endMs":848,"x":98,"y":-1,"z":0,"layer":0,"loop":false},
+        {"id":"tail-15","name":"尾迹 15","role":"effect","animationId":"doro_missile_tail","startMs":752,"endMs":900,"x":119,"y":2,"z":0,"layer":0,"loop":false},
+        {"id":"tail-16","name":"尾迹 16","role":"effect","animationId":"doro_missile_tail","startMs":804,"endMs":952,"x":140,"y":0,"z":0,"layer":0,"loop":false},
+        {"id":"tail-17","name":"尾迹 17","role":"effect","animationId":"doro_missile_tail","startMs":856,"endMs":1004,"x":160,"y":-2,"z":0,"layer":0,"loop":false}
+      ],
+      "issues": [
+        "弹体按历史 ANI 的 5 张 35ms 原帧循环，保留原坐标与加亮混合。",
+        "水平行进参考历史 PTL。行程、尾迹喷发频率和消散配时采用工作台演示值，现行客户端的触发时序待实机核对。",
+        "历史技能与对象档仅核到弹体和尾迹。人物施法姿态及独立命中特效未确认。"
+      ],
+      "markers": [
+        {"label":"出弹","timeMs":0},
+        {"label":"弹体与尾迹","timeMs":388},
+        {"label":"弹体离场","timeMs":860},
+        {"label":"尾迹收束","timeMs":938}
+      ],
+      "sourceEvidence": [
+        {"path":"skill/mage/magicmissile.skl","relation":"弹体及尾迹 IMG 预载"},
+        {"path":"passiveobject/character/mage/magicmissile.obj","relation":"历史对象 23007 的基础动作"},
+        {"path":"character/mage/particle/magicmissile.ptl","relation":"X 轴直线运动参数 400,400，使用场景待核"},
+        {"path":"passiveobject/character/mage/attackinfo/magicmissile.atk","relation":"通用命中反馈与音效，未指定命中 IMG"}
+      ]
+    }
+  ],
+  "animations": [
+    {
+      "id": "doro_missile_tail",
+      "name": "魔法星弹尾迹消散参照",
+      "path": "design/doro_orange_effects/workbench/ani_missile.json#doro_missile_tail",
+      "sourceId": "doro-preview",
+      "sourceEvidence": [
+        {"path":"passiveobject/character/mage/animation/magicmissiletail1.ani","relation":"IMG 0、偏移、混合及透明度"},
+        {"path":"passiveobject/character/mage/animation/magicmissiletail2.ani","relation":"IMG 1、偏移、混合及透明度"},
+        {"path":"passiveobject/character/mage/animation/magicmissiletail3.ani","relation":"IMG 2、偏移、混合及透明度"},
+        {"path":"passiveobject/character/mage/animation/magicmissiletail4.ani","relation":"IMG 3、偏移、混合及透明度"},
+        {"path":"passiveobject/character/mage/animation/magicmissiletail5.ani","relation":"IMG 4、偏移、混合及透明度"},
+        {"path":"passiveobject/character/mage/animation/magicmissiletail6.ani","relation":"IMG 5、偏移、混合及透明度"}
+      ],
+      "frames": [
+        {"imagePath":"sprite/character/mage/effect/magicmissileparticle.img","imageIndex":0,"delayMs":28,"x":-20,"y":-20,"scaleX":1,"scaleY":1,"blend":"lineardodge","rgba":[255,255,255,255]},
+        {"imagePath":"sprite/character/mage/effect/magicmissileparticle.img","imageIndex":1,"delayMs":25,"x":-20,"y":-20,"scaleX":1,"scaleY":1,"blend":"lineardodge","rgba":[255,255,255,255]},
+        {"imagePath":"sprite/character/mage/effect/magicmissileparticle.img","imageIndex":2,"delayMs":25,"x":-20,"y":-20,"scaleX":1,"scaleY":1,"blend":"lineardodge","rgba":[255,255,255,255]},
+        {"imagePath":"sprite/character/mage/effect/magicmissileparticle.img","imageIndex":3,"delayMs":24,"x":-20,"y":-20,"scaleX":1,"scaleY":1,"blend":"lineardodge","rgba":[255,255,255,255]},
+        {"imagePath":"sprite/character/mage/effect/magicmissileparticle.img","imageIndex":4,"delayMs":24,"x":-20,"y":-20,"scaleX":1,"scaleY":1,"blend":"lineardodge","rgba":[255,255,255,200]},
+        {"imagePath":"sprite/character/mage/effect/magicmissileparticle.img","imageIndex":5,"delayMs":22,"x":-20,"y":-20,"scaleX":1,"scaleY":1,"blend":"lineardodge","rgba":[255,255,255,200]}
+      ]
+    }
+  ]
+}

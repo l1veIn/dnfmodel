@@ -1,0 +1,72 @@
+{
+  "clips": [
+    {
+      "id": "nenmaster",
+      "character": "Gemini",
+      "first_frame": "output/gemini_extras_v01/firstframe_nenmaster.png",
+      "prompt": "Animate the supplied adult Gemini catgirl in ONE continuous 3-second anime action shot. Preserve her exact face, cat ears, hair buns, heterochromia, star clip, purple hair, navy-and-white costume, bare hands and wide bell sleeves. She fluidly sweeps her forward palm in a short arc, the violet four-point energy star rotates and releases a clean purple energy ring. Her wide bell sleeves and long lavender hair follow the hand, then settle. Real articulated motion, no jump cuts, no still-image pan or zoom substitute. Her face stays on model and clear. Keep her whole existing composition inside the frame, a gentle camera push only. Background must remain perfectly uniform pure green RGB0,255,0, no floor, shadow, haze, green glow, additional characters, lettering or costume changes. Purple effects only.",
+      "seconds": 3,
+      "resolution": "1080p",
+      "model": "grok-imagine-video-1.5-preview",
+      "transport": "curl",
+      "output": "output/gemini_cutins_v01/nenmaster",
+      "canvas": [
+        1067,
+        600
+      ],
+      "sample_frames": 21
+    },
+    {
+      "id": "striker",
+      "character": "Gemini",
+      "first_frame": "output/gemini_extras_v01/firstframe_striker.png",
+      "prompt": "Animate the supplied adult Gemini catgirl in ONE continuous 3-second anime action shot. Preserve her exact face, cat ears, hair buns, heterochromia, star clip, purple hair, navy-and-white costume, bare hands and wide bell sleeves. She draws one fist close and performs one decisive short forward martial punch. Her torso turns naturally, her long lavender hair and wide sleeve follow through. Keep her bare fist visible. Real articulated motion, no jump cuts, no still-image pan or zoom substitute. Her face stays on model and clear. Keep her whole existing composition inside the frame, a gentle camera push only. Background must remain perfectly uniform pure green RGB0,255,0, no floor, shadow, haze, green glow, additional characters, lettering or costume changes. Purple effects only.",
+      "seconds": 3,
+      "resolution": "1080p",
+      "model": "grok-imagine-video-1.5-preview",
+      "transport": "curl",
+      "output": "output/gemini_cutins_v01/striker",
+      "canvas": [
+        1067,
+        600
+      ],
+      "sample_frames": 16
+    },
+    {
+      "id": "streetfighter",
+      "character": "Gemini",
+      "first_frame": "output/gemini_extras_v01/firstframe_streetfighter.png",
+      "prompt": "Animate the supplied adult Gemini catgirl in ONE continuous 3-second anime action shot. Preserve her exact face, cat ears, hair buns, heterochromia, star clip, purple hair, navy-and-white costume, bare hands and wide bell sleeves. She fluidly extends the forward palm and twists her shoulders, gathering a swirling purple star trail between her fingers. She finishes with a confident smile as her hair settles. Real articulated motion, no jump cuts, no still-image pan or zoom substitute. Her face stays on model and clear. Keep her whole existing composition inside the frame, a gentle camera push only. Background must remain perfectly uniform pure green RGB0,255,0, no floor, shadow, haze, green glow, additional characters, lettering or costume changes. Purple effects only.",
+      "seconds": 3,
+      "resolution": "1080p",
+      "model": "grok-imagine-video-1.5-preview",
+      "transport": "curl",
+      "output": "output/gemini_cutins_v01/streetfighter",
+      "canvas": [
+        1067,
+        600
+      ],
+      "sample_frames": 35
+    },
+    {
+      "id": "grappler",
+      "character": "Gemini",
+      "first_frame": "output/gemini_extras_v01/firstframe_grappler.png",
+      "prompt": "Animate the supplied adult Gemini catgirl in ONE continuous 3-second anime action shot. Preserve her exact face, cat ears, hair buns, heterochromia, star clip, purple hair, navy-and-white costume, bare hands and wide bell sleeves. She turns her shoulders through a controlled grappling flourish, lifting her elbow then opening her forward hand. Her large sleeves and long hair react naturally and settle. Real articulated motion, no jump cuts, no still-image pan or zoom substitute. Her face stays on model and clear. Keep her whole existing composition inside the frame, a gentle camera push only. Background must remain perfectly uniform pure green RGB0,255,0, no floor, shadow, haze, green glow, additional characters, lettering or costume changes. Purple effects only.",
+      "seconds": 3,
+      "resolution": "1080p",
+      "model": "grok-imagine-video-1.5-preview",
+      "transport": "curl",
+      "output": "output/gemini_cutins_v01/grappler",
+      "canvas": [
+        1067,
+        600
+      ],
+      "sample_frames": 11
+    }
+  ],
+  "historical_rate_usd_per_second": 0.52,
+  "planned_total_usd": 6.24,
+  "current_price_api": "Model online; no per-second rate exposed, historical estimate only.",
+  "install_authorized": false
+}

@@ -1,0 +1,183 @@
+[
+  {
+    "schema": 1,
+    "component": "claude",
+    "label": "Claude大小姐",
+    "profession": "女枪手",
+    "version": "v15",
+    "previous_npk_regex": "^A_Claude_FGunner(?:_v[0-9]+)?\\.NPK$",
+    "files": [
+      {
+        "kind": "npk",
+        "source": "payload/A_Claude_FGunner_v15.NPK",
+        "target": "ImagePacks2/A_Claude_FGunner_v15.NPK",
+        "sha256": "b00abf2b805cf40f8638c66b9f89895fdd6408a3a1905ddaf722534988f51784",
+        "canonical_source": "D:\\dnfmodel\\output\\claude_gunner_v15\\A_Claude_FGunner_v15.NPK"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/06_gunner_F_buf_launcher.bk2",
+        "sha256": "f2b27883758fb3630d28f4f760cba6bc67f090ddfd20163619cc31ba8a0ecf29",
+        "canonical_source": "D:\\dnfmodel\\output\\claude_buff_v07\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/06_gunner_F_buf_meca.bk2",
+        "sha256": "f2b27883758fb3630d28f4f760cba6bc67f090ddfd20163619cc31ba8a0ecf29",
+        "canonical_source": "D:\\dnfmodel\\output\\claude_buff_v07\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/06_gunner_F_buf_paramedic.bk2",
+        "sha256": "f2b27883758fb3630d28f4f760cba6bc67f090ddfd20163619cc31ba8a0ecf29",
+        "canonical_source": "D:\\dnfmodel\\output\\claude_buff_v07\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/06_gunner_F_buf_ranger.bk2",
+        "sha256": "f2b27883758fb3630d28f4f760cba6bc67f090ddfd20163619cc31ba8a0ecf29",
+        "canonical_source": "D:\\dnfmodel\\output\\claude_buff_v07\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/06_gunner_F_buf_spit.bk2",
+        "sha256": "f2b27883758fb3630d28f4f760cba6bc67f090ddfd20163619cc31ba8a0ecf29",
+        "canonical_source": "D:\\dnfmodel\\output\\claude_buff_v07\\preview\\portrait.bik"
+      }
+    ],
+    "license_status": "Fan art; source/reuse permission not fully verified; see SOURCE_NOTES.txt.",
+    "archive": "Claude_Gunner_v15.zip"
+  },
+  {
+    "schema": 1,
+    "component": "dragon",
+    "label": "GPT龙娘",
+    "profession": "女鬼剑",
+    "version": "v08",
+    "previous_npk_regex": "^A_GPTDragon_FSlayer(?:_v[0-9]+)?\\.NPK$",
+    "files": [
+      {
+        "kind": "npk",
+        "source": "payload/A_GPTDragon_FSlayer_v08.NPK",
+        "target": "ImagePacks2/A_GPTDragon_FSlayer_v08.NPK",
+        "sha256": "c9c763dbbb11b79a89334f52af97a5df27533126220170b6d8aef0cf812da45c",
+        "canonical_source": "D:\\dnfmodel\\output\\gpt_dragon_slayer_v08\\A_GPTDragon_FSlayer_v08.NPK"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/02_ghost_F_buf_blade.bk2",
+        "sha256": "b75f6b9ee5a9b0e9348d4a27a3d91a350b9c81389493326a24c7ad6a093bbc3d",
+        "canonical_source": "D:\\dnfmodel\\output\\dragon_buff_v05\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/02_ghost_F_buf_darktemp.bk2",
+        "sha256": "b75f6b9ee5a9b0e9348d4a27a3d91a350b9c81389493326a24c7ad6a093bbc3d",
+        "canonical_source": "D:\\dnfmodel\\output\\dragon_buff_v05\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/02_ghost_F_buf_demon.bk2",
+        "sha256": "b75f6b9ee5a9b0e9348d4a27a3d91a350b9c81389493326a24c7ad6a093bbc3d",
+        "canonical_source": "D:\\dnfmodel\\output\\dragon_buff_v05\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/02_ghost_F_buf_sword.bk2",
+        "sha256": "b75f6b9ee5a9b0e9348d4a27a3d91a350b9c81389493326a24c7ad6a093bbc3d",
+        "canonical_source": "D:\\dnfmodel\\output\\dragon_buff_v05\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/02_ghost_F_buf_vega.bk2",
+        "sha256": "b75f6b9ee5a9b0e9348d4a27a3d91a350b9c81389493326a24c7ad6a093bbc3d",
+        "canonical_source": "D:\\dnfmodel\\output\\dragon_buff_v05\\preview\\portrait.bik"
+      }
+    ],
+    "license_status": "Fan art; source/reuse permission not fully verified; see SOURCE_NOTES.txt.",
+    "archive": "GPTDragon_FSlayer_v08.zip"
+  },
+  {
+    "schema": 1,
+    "component": "whale",
+    "label": "鲸鱼娘女仆",
+    "profession": "女法师",
+    "version": "v07",
+    "previous_npk_regex": "^A_FatfishWhaleMaid_FMage(?:_v[0-9]+)?\\.NPK$",
+    "files": [
+      {
+        "kind": "npk",
+        "source": "payload/A_FatfishWhaleMaid_FMage_v07.NPK",
+        "target": "ImagePacks2/A_FatfishWhaleMaid_FMage_v07.NPK",
+        "sha256": "7c026190357ae73cd6479c6d57ca5160e5f8e8442fc56ee0ee3652bb1b47ab7e",
+        "canonical_source": "D:\\dnfmodel\\output\\fatfish_whale_maid_v07\\A_FatfishWhaleMaid_FMage_v07.NPK"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/08_mage_F_buf_battlemage.bk2",
+        "sha256": "9b7cc8aed6b5e861ec5ee53a974070128d9726603bf85cf35470542ddef8fdf4",
+        "canonical_source": "D:\\dnfmodel\\output\\whale_buff_v02\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/08_mage_F_buf_element.bk2",
+        "sha256": "9b7cc8aed6b5e861ec5ee53a974070128d9726603bf85cf35470542ddef8fdf4",
+        "canonical_source": "D:\\dnfmodel\\output\\whale_buff_v02\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/08_mage_F_buf_enchant.bk2",
+        "sha256": "9b7cc8aed6b5e861ec5ee53a974070128d9726603bf85cf35470542ddef8fdf4",
+        "canonical_source": "D:\\dnfmodel\\output\\whale_buff_v02\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/08_mage_F_buf_summoner.bk2",
+        "sha256": "9b7cc8aed6b5e861ec5ee53a974070128d9726603bf85cf35470542ddef8fdf4",
+        "canonical_source": "D:\\dnfmodel\\output\\whale_buff_v02\\preview\\portrait.bik"
+      },
+      {
+        "kind": "buff",
+        "source": "payload/buff_portrait.bik",
+        "target": "Video/Character/Cutscene_buf/08_mage_F_buf_witch.bk2",
+        "sha256": "9b7cc8aed6b5e861ec5ee53a974070128d9726603bf85cf35470542ddef8fdf4",
+        "canonical_source": "D:\\dnfmodel\\output\\whale_buff_v02\\preview\\portrait.bik"
+      }
+    ],
+    "license_status": "Fan art; source/reuse permission not fully verified; see SOURCE_NOTES.txt.",
+    "archive": "WhaleMaid_FMage_v07.zip"
+  },
+  {
+    "schema": 1,
+    "component": "interface",
+    "label": "三角色公共界面",
+    "profession": "女枪手、女鬼剑、女法师",
+    "version": "v01",
+    "previous_npk_regex": "^A_AI_InterfacePortraits(?:_v[0-9]+)?\\.NPK$",
+    "files": [
+      {
+        "kind": "npk",
+        "source": "payload/A_AI_InterfacePortraits_v01.NPK",
+        "target": "ImagePacks2/A_AI_InterfacePortraits_v01.NPK",
+        "sha256": "fa1dd1725e8031e64e4d6e8c8a78bf4525e2dd14912d14706f65e56c64880b9f",
+        "canonical_source": "D:\\dnfmodel\\output\\interface_portraits_v01\\package_v01\\A_AI_InterfacePortraits_v01.NPK"
+      }
+    ],
+    "license_status": "Fan art; source/reuse permission not fully verified; see SOURCE_NOTES.txt.",
+    "archive": "Shared_Interface_v01.zip"
+  }
+]

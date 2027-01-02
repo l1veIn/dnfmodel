@@ -1,0 +1,15 @@
+{
+  "source": "user_chat",
+  "feedback": [
+    "聊天反馈（全局，不限本动作）：很多帧与原版高度不一致；重查按完整alpha面积归一化对头发、宽袖、尾巴的错误缩放，改用人体骨架尺度。",
+    "聊天反馈（全局，不限本动作）：审核页没有渲染原版武器，双手必须与武器位置一致；补上武器叠加与双手拳心/腕点验收。",
+    "聊天反馈（全局，不限本动作）：不少帧人物细节被扭曲；试用去原版长辫的素模参考，比较原版参考和素模参考，并禁用局部头颈形变/贴块来掩盖姿态错误。"
+  ],
+  "scope": "A/B素模小样＋真实武器/双手对齐；v01保留供对照",
+  "status": "pilot_ready_not_passed",
+  "review_url": "http://127.0.0.1:8800/output/gemini_neutral_pilot/preview/index.html",
+  "report": "docs/gemini_neutral_pilot_2026-11-13.md",
+  "original_patch_preserved": true,
+  "full_patch_fixed": false,
+  "paid_video_regeneration": false
+}

@@ -1,0 +1,2161 @@
+{
+  "schema": 1,
+  "status": "all97..135_checked_12x",
+  "note": "Manual original skin/weapon anatomical read, +/-2 native px. Hidden or ambiguous points null; draw no wrist line/dot for a null wrist. Alpha>0 is necessary, not a substitute for anatomical visual inspection.",
+  "frames": [
+    {
+      "frame": 97,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        282,
+        304
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "three-quarter right/down-right",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            295,
+            324
+          ],
+          "wrist_center": [
+            289,
+            325
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0097.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            295,
+            330
+          ],
+          "wrist_center": [
+            289,
+            330
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0097.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "49253abdfd9994b9591e138c605d5874d35a17ac7cc66c883bb8b1ceda3f2380",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0097.png",
+      "notes": []
+    },
+    {
+      "frame": 98,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        291,
+        311
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "three-quarter right/down-right",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            304,
+            324
+          ],
+          "wrist_center": [
+            299,
+            327
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0098.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            304,
+            328
+          ],
+          "wrist_center": [
+            298,
+            328
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0098.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "ea57bcd26865aaee1ea4718b0ee962053ef7ddd276e8a22b922c4cf58171084b",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0098.png",
+      "notes": []
+    },
+    {
+      "frame": 99,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        284,
+        308
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "three-quarter right/down-right",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            293,
+            321
+          ],
+          "wrist_center": [
+            289,
+            322
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0099.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            294,
+            324
+          ],
+          "wrist_center": [
+            290,
+            324
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0099.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "4add1df4c915169c9c8241c301e38c437baef0247558c58bcf90afcfdeabdaae",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0099.png",
+      "notes": []
+    },
+    {
+      "frame": 100,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        206,
+        308
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "head arched backward, upward/right in screen",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            228,
+            289
+          ],
+          "wrist_center": [
+            227,
+            295
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0100.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": null,
+          "wrist_center": null,
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "occluded or ambiguous; no target inferred",
+          "provenance": "output/gemini_review_triage/late/points12x_0100.png",
+          "source_skin_alpha_at_palm": null,
+          "source_skin_alpha_at_wrist": null
+        }
+      ],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "62c669c38660176ec29628b6b5cfb43b5fa0aad05f61bc9956543b66ce5c851a",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0100.png",
+      "notes": [
+        "Only the raised hand is visibly distinct. The apparent round skin patch below it is breast/torso, not a second fist; lower weapon geometry crosses the body. Hidden hand left null."
+      ]
+    },
+    {
+      "frame": 101,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        201,
+        362
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "inverted head, face upper-left in screen",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            177,
+            344
+          ],
+          "wrist_center": [
+            184,
+            344
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0101.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": null,
+          "wrist_center": null,
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "occluded or ambiguous; no target inferred",
+          "provenance": "output/gemini_review_triage/late/points12x_0101.png",
+          "source_skin_alpha_at_palm": null,
+          "source_skin_alpha_at_wrist": null
+        }
+      ],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "a7a9cbf400d2b5023be2e59e7beba542bf10ee8a2d610534876ac7eaa9274ad0",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0101.png",
+      "notes": [
+        "Only one hand visible at far image left; the other is truly occluded, no invented second fist."
+      ]
+    },
+    {
+      "frame": 102,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        276,
+        348
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "head bowed down-left in tucked inversion",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            263,
+            373
+          ],
+          "wrist_center": [
+            261,
+            366
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0102.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            272,
+            368
+          ],
+          "wrist_center": [
+            269,
+            363
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0102.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "eb1c4fc019f986a4b4ce0a28982fadc31e815e3b5b289c6f83c4e1543643d8fd",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0102.png",
+      "notes": []
+    },
+    {
+      "frame": 103,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        277,
+        326
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-right toward ground target",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            262,
+            321
+          ],
+          "wrist_center": [
+            257,
+            319
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0103.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            282,
+            335
+          ],
+          "wrist_center": [
+            276,
+            333
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0103.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "8929c36aa889a83cc749fbf88be732808109cf26b1b7a51603bafe3dc7b7c6d5",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0103.png",
+      "notes": []
+    },
+    {
+      "frame": 104,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        281,
+        330
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-right toward ground target",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            267,
+            322
+          ],
+          "wrist_center": [
+            262,
+            319
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0104.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            295,
+            362
+          ],
+          "wrist_center": [
+            294,
+            356
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0104.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "29cf4642419987c321cbb9c0cbceef33d26992a744e20d081e99bb236e8b87df",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0104.png",
+      "notes": []
+    },
+    {
+      "frame": 105,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        274,
+        327
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-right toward ground target",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            255,
+            323
+          ],
+          "wrist_center": [
+            250,
+            320
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0105.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            259,
+            344
+          ],
+          "wrist_center": [
+            264,
+            347
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0105.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "0408d938093028cd726c19e0e5157fdacd539569373fb958650c291785743e85",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0105.png",
+      "notes": []
+    },
+    {
+      "frame": 106,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        276,
+        328
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-right toward ground target",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            264,
+            326
+          ],
+          "wrist_center": [
+            260,
+            323
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0106.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            275,
+            333
+          ],
+          "wrist_center": null,
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "palm visible; wrist occluded",
+          "provenance": "output/gemini_review_triage/late/points12x_0106.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": null
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "8e315f53497dec2237f099f2230e3406f5bc3b77169f130be4e6bc0942f2f04b",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0106.png",
+      "notes": [
+        "Hand near jaw is visible but its wrist is occluded at face/arm overlap; wrist null rather than a guide on face pixels."
+      ]
+    },
+    {
+      "frame": 107,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        282,
+        328
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-right toward ground target",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            271,
+            322
+          ],
+          "wrist_center": [
+            265,
+            319
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0107.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            300,
+            363
+          ],
+          "wrist_center": [
+            296,
+            357
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0107.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "7805214c68515fab7849bb8cc74be834ec22ca5dfd4b2c46d1ff8f31c1c3b5ed",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0107.png",
+      "notes": []
+    },
+    {
+      "frame": 108,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        276,
+        325
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-right toward ground target",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            262,
+            317
+          ],
+          "wrist_center": [
+            257,
+            316
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0108.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            278,
+            335
+          ],
+          "wrist_center": [
+            282,
+            337
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0108.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "a53bd2e2f681993f4f745b7f5cbd3fca9680789a1c404780b4f27f0ec701708d",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0108.png",
+      "notes": []
+    },
+    {
+      "frame": 109,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        248,
+        286
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "three-quarter right, anatomy held fixed",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            230,
+            324
+          ],
+          "wrist_center": [
+            229,
+            318
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0109.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            264,
+            324
+          ],
+          "wrist_center": [
+            260,
+            320
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0109.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "ba9bbc5813643039a12d9dc2aefb9a3e40a640809f565547e9414db5fef1065f",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0109.png",
+      "notes": [
+        "Source skin109..112 is byte-identical, verified; anatomy legitimately shares exact points across the buff hold."
+      ]
+    },
+    {
+      "frame": 110,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        248,
+        286
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "three-quarter right, anatomy held fixed",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            230,
+            324
+          ],
+          "wrist_center": [
+            229,
+            318
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0110.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            264,
+            324
+          ],
+          "wrist_center": [
+            260,
+            320
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0110.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "ba9bbc5813643039a12d9dc2aefb9a3e40a640809f565547e9414db5fef1065f",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0110.png",
+      "notes": [
+        "Source skin109..112 is byte-identical, verified; anatomy legitimately shares exact points across the buff hold."
+      ]
+    },
+    {
+      "frame": 111,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        248,
+        286
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "three-quarter right, anatomy held fixed",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            230,
+            324
+          ],
+          "wrist_center": [
+            229,
+            318
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0111.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            264,
+            324
+          ],
+          "wrist_center": [
+            260,
+            320
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0111.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "ba9bbc5813643039a12d9dc2aefb9a3e40a640809f565547e9414db5fef1065f",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0111.png",
+      "notes": [
+        "Source skin109..112 is byte-identical, verified; anatomy legitimately shares exact points across the buff hold."
+      ]
+    },
+    {
+      "frame": 112,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        248,
+        286
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "three-quarter right, anatomy held fixed",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            230,
+            324
+          ],
+          "wrist_center": [
+            229,
+            318
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0112.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            264,
+            324
+          ],
+          "wrist_center": [
+            260,
+            320
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0112.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "ba9bbc5813643039a12d9dc2aefb9a3e40a640809f565547e9414db5fef1065f",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0112.png",
+      "notes": [
+        "Source skin109..112 is byte-identical, verified; anatomy legitimately shares exact points across the buff hold."
+      ]
+    },
+    {
+      "frame": 113,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": null,
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "face occluded in inversion; do not invent a visible face",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            233,
+            330
+          ],
+          "wrist_center": [
+            228,
+            333
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0113.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            259,
+            343
+          ],
+          "wrist_center": [
+            263,
+            338
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0113.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "9d9fd824b348a3b18178ca2c23779b6043936d23e940bb1451b504940ec8b477",
+      "source_skin_alpha_at_face": null,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0113.png",
+      "notes": [
+        "Actual face hidden/inverted; only rear skull visible. face_center is null; never invent a camera-facing face."
+      ]
+    },
+    {
+      "frame": 114,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        253,
+        302
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-left toward own feet",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            236,
+            294
+          ],
+          "wrist_center": [
+            233,
+            299
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0114.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            267,
+            328
+          ],
+          "wrist_center": [
+            263,
+            326
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0114.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "7fca87d1641a2eebe25b9564f2020b37f6db29e122e765709e29a1a58e35de4d",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0114.png",
+      "notes": []
+    },
+    {
+      "frame": 115,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        240,
+        298
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "bowed toward own feet below/right",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            231,
+            323
+          ],
+          "wrist_center": null,
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "palm visible; wrist occluded",
+          "provenance": "output/gemini_review_triage/late/points12x_0115.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": null
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            255,
+            288
+          ],
+          "wrist_center": [
+            257,
+            294
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0115.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "ce0d08a23bd3bb88e7539ea806e8ec4dc87ba1a7d2210c99d5319bb00b0cf668",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0115.png",
+      "notes": [
+        "Lower visible fist emerges from behind tucked leg; wrist null rather than a guide placed on knee pixels.",
+        "Source skin115/116 is byte-identical, verified."
+      ]
+    },
+    {
+      "frame": 116,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        240,
+        298
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "bowed toward own feet below/right",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            231,
+            323
+          ],
+          "wrist_center": null,
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "palm visible; wrist occluded",
+          "provenance": "output/gemini_review_triage/late/points12x_0116.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": null
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            255,
+            288
+          ],
+          "wrist_center": [
+            257,
+            294
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0116.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "ce0d08a23bd3bb88e7539ea806e8ec4dc87ba1a7d2210c99d5319bb00b0cf668",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0116.png",
+      "notes": [
+        "Lower visible fist emerges from behind tucked leg; wrist null rather than a guide placed on knee pixels.",
+        "Source skin115/116 is byte-identical, verified."
+      ]
+    },
+    {
+      "frame": 117,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        263,
+        298
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "three-quarter down-right",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            242,
+            299
+          ],
+          "wrist_center": [
+            244,
+            295
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0117.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            281,
+            331
+          ],
+          "wrist_center": [
+            280,
+            325
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0117.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "53db351df831b191b7bb2b92bd4d233b5e0e3d15265f45abc75e53d1de5f9e31",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0117.png",
+      "notes": []
+    },
+    {
+      "frame": 118,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        289,
+        307
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "three-quarter down-right",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            279,
+            311
+          ],
+          "wrist_center": [
+            274,
+            308
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0118.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": null,
+          "wrist_center": null,
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "occluded or ambiguous; no target inferred",
+          "provenance": "output/gemini_review_triage/late/points12x_0118.png",
+          "source_skin_alpha_at_palm": null,
+          "source_skin_alpha_at_wrist": null
+        }
+      ],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "faf68425668e0ac39910d346fec8abef6f6e4dc2b1906237e8c0786c0951ed05",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0118.png",
+      "notes": [
+        "Rear arm folds behind torso. Bare fist/wrist are not individually readable; do not label the elbow as a fist. Separate weapon may remain visible."
+      ]
+    },
+    {
+      "frame": 119,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": null,
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "face occluded/back in hand-supported pose",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            278,
+            322
+          ],
+          "wrist_center": [
+            284,
+            322
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0119.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            301,
+            388
+          ],
+          "wrist_center": [
+            303,
+            382
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0119.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "d116570ca1f1acc3d29f5c020bbf90c58f15c6d63c4f15c8444247243b6786ae",
+      "source_skin_alpha_at_face": null,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0119.png",
+      "notes": [
+        "Face occluded/back view in hand-supported pose; no exposed eye/nose/mouth assigned. Old audit wrists283,324 and300,381 were outside source skin; actual12x inspection gives284,322 and303,382."
+      ]
+    },
+    {
+      "frame": 120,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        263,
+        298
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "three-quarter down-right",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            242,
+            299
+          ],
+          "wrist_center": [
+            244,
+            295
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0120.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            281,
+            331
+          ],
+          "wrist_center": [
+            280,
+            325
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0120.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "48ec62078f60e0d2c43f23bf7a6a0d227403009b467e56349392b4aa178737b9",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0120.png",
+      "notes": []
+    },
+    {
+      "frame": 121,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        282,
+        302
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "three-quarter down-right",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            272,
+            306
+          ],
+          "wrist_center": [
+            268,
+            303
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0121.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": null,
+          "wrist_center": null,
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "occluded or ambiguous; no target inferred",
+          "provenance": "output/gemini_review_triage/late/points12x_0121.png",
+          "source_skin_alpha_at_palm": null,
+          "source_skin_alpha_at_wrist": null
+        }
+      ],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "75f18351ec279c8c77a273c55442bcadcf7663a5075060aeeabae165036df808",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0121.png",
+      "notes": [
+        "Rear arm folds behind torso. Bare fist/wrist are not individually readable; do not label the elbow as a fist. Separate weapon may remain visible."
+      ]
+    },
+    {
+      "frame": 122,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": null,
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "back of head, face hidden",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            227,
+            303
+          ],
+          "wrist_center": [
+            230,
+            306
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0122.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            248,
+            250
+          ],
+          "wrist_center": [
+            252,
+            255
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0122.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "bc74e33f84d3ab02af80c365bb84bc6e84f320acc18d0c523e753f3fcaf2621f",
+      "source_skin_alpha_at_face": null,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0122.png",
+      "notes": [
+        "Back of head visible, face not exposed; face_center null."
+      ]
+    },
+    {
+      "frame": 123,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        251,
+        282
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "bowed face, slight three-quarter view",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            252,
+            250
+          ],
+          "wrist_center": [
+            248,
+            255
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0123.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            271,
+            302
+          ],
+          "wrist_center": [
+            266,
+            306
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0123.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "44092af50f6da8684512227755cf31e82853d99c4ee30f7b6143b32aa9eadc37",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0123.png",
+      "notes": []
+    },
+    {
+      "frame": 124,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        251,
+        284
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "bowed face, slight three-quarter view",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            224,
+            275
+          ],
+          "wrist_center": [
+            222,
+            281
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0124.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            264,
+            303
+          ],
+          "wrist_center": [
+            259,
+            303
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0124.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "1fc2ffa393f845f6b59f095bd3c4da8817b2761de682ba373034b4af5bd0171a",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0124.png",
+      "notes": []
+    },
+    {
+      "frame": 125,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        255,
+        331
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-left",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            235,
+            331
+          ],
+          "wrist_center": [
+            235,
+            325
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0125.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            257,
+            363
+          ],
+          "wrist_center": [
+            261,
+            356
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0125.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "c8411ad0a88c0eebdcad916420f3d7776ed512a33aa39c32f81a718b5b3bbc5b",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0125.png",
+      "notes": []
+    },
+    {
+      "frame": 126,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        268,
+        312
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-left",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            248,
+            296
+          ],
+          "wrist_center": [
+            253,
+            298
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0126.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            262,
+            342
+          ],
+          "wrist_center": [
+            266,
+            337
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0126.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "5d98df07e17ab08f0326076a9438c6e72eca21b1b49782a8fccdf132ab2d9ee2",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0126.png",
+      "notes": []
+    },
+    {
+      "frame": 127,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        269,
+        312
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-left",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            249,
+            297
+          ],
+          "wrist_center": [
+            254,
+            299
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0127.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            263,
+            342
+          ],
+          "wrist_center": [
+            268,
+            337
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0127.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "39b03901a75218fb521b17be0665ecb8268fa5f22488db85c9ae794d4325cc58",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0127.png",
+      "notes": []
+    },
+    {
+      "frame": 128,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        268,
+        312
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-left",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            248,
+            297
+          ],
+          "wrist_center": [
+            253,
+            299
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0128.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            262,
+            343
+          ],
+          "wrist_center": [
+            267,
+            337
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0128.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "d45abc31aa4f51fb53f26b8950a7d0666024cdfcc8965b3bb1cc284e717fce26",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0128.png",
+      "notes": [
+        "Source skin128/129 is byte-identical, verified."
+      ]
+    },
+    {
+      "frame": 129,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        268,
+        312
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "down-left",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            248,
+            297
+          ],
+          "wrist_center": [
+            253,
+            299
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0129.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            262,
+            343
+          ],
+          "wrist_center": [
+            267,
+            337
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0129.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "d45abc31aa4f51fb53f26b8950a7d0666024cdfcc8965b3bb1cc284e717fce26",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0129.png",
+      "notes": [
+        "Source skin128/129 is byte-identical, verified."
+      ]
+    },
+    {
+      "frame": 130,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        275,
+        310
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "back-facing body, face turns down-left over shoulder",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            265,
+            309
+          ],
+          "wrist_center": [
+            267,
+            305
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0130.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            265,
+            338
+          ],
+          "wrist_center": [
+            269,
+            334
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0130.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "a9aae8b7e883d2bc659b03755ba271f99f4d6aafebc76b9b0683277ec96987a4",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0130.png",
+      "notes": []
+    },
+    {
+      "frame": 131,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        347,
+        305
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "back-facing body, face looks right over shoulder",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            329,
+            312
+          ],
+          "wrist_center": [
+            326,
+            314
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0131.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            350,
+            318
+          ],
+          "wrist_center": [
+            355,
+            317
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "partially visible folded hand at torso",
+          "provenance": "output/gemini_review_triage/late/points12x_0131.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "e7c7e8a208feda8bfbe3ef48304fd16b96728fa870d78f6c73cfc50e9b17be30",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0131.png",
+      "notes": []
+    },
+    {
+      "frame": 132,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        337,
+        304
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "back-facing body, face looks right over shoulder",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            317,
+            307
+          ],
+          "wrist_center": [
+            316,
+            312
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0132.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            335,
+            316
+          ],
+          "wrist_center": [
+            341,
+            316
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "partially visible folded hand at torso",
+          "provenance": "output/gemini_review_triage/late/points12x_0132.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "caccac0db029d083036a194a656b7bf45b6065d7c2173e40d76a6be9b0ff1f24",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0132.png",
+      "notes": []
+    },
+    {
+      "frame": 133,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": null,
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "back of head, face hidden",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            311,
+            319
+          ],
+          "wrist_center": [
+            315,
+            322
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0133.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            361,
+            299
+          ],
+          "wrist_center": [
+            362,
+            305
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0133.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "21d69bdf43200ab227db1d901cca4ab0679e61bf83da8c79c5c28d9d7fa029aa",
+      "source_skin_alpha_at_face": null,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0133.png",
+      "notes": [
+        "Back of head toward camera; no exposed eye/nose/mouth, so face_center is null."
+      ]
+    },
+    {
+      "frame": 134,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        248,
+        288
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "right profile",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            272,
+            314
+          ],
+          "wrist_center": [
+            270,
+            309
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0134.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": null,
+          "wrist_center": null,
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "occluded or ambiguous; no target inferred",
+          "provenance": "output/gemini_review_triage/late/points12x_0134.png",
+          "source_skin_alpha_at_palm": null,
+          "source_skin_alpha_at_wrist": null
+        }
+      ],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "ec0f7ff8ee489d6046a8b49aa70cd1b42a3b22682aeeecba65ae7bc926d3ca49",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0134.png",
+      "notes": [
+        "Rear folded hand under armpit/torso is occluded; no reliable bare-palm/wrist center assigned. Only exposed forward/down hand receives a guide."
+      ]
+    },
+    {
+      "frame": 135,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        248,
+        287
+      ],
+      "shoulder_center": null,
+      "hip_center": null,
+      "face_direction_visual_note": "front three-quarter with lowered gaze",
+      "ankles": null,
+      "main_sole_point": null,
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            231,
+            283
+          ],
+          "wrist_center": [
+            230,
+            289
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0135.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            266,
+            285
+          ],
+          "wrist_center": [
+            268,
+            290
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visibility": "visible hand and wrist",
+          "provenance": "output/gemini_review_triage/late/points12x_0135.png",
+          "source_skin_alpha_at_palm": true,
+          "source_skin_alpha_at_wrist": true
+        }
+      ],
+      "occluded_hands": [],
+      "manual_annotation_uncertainty_px": 2,
+      "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+      "hand_source": "Each palm/wrist visually inspected on native12x skin plus standalone native tonfa and boxglove overlays; nonweapon alpha checked. No weapon-centroid targets.",
+      "source_skin_sha256": "02743dad50de5f40638502f724f9a7e9cfcbcbc9f376f67237853e25facf5aa9",
+      "source_skin_alpha_at_face": true,
+      "visually_checked_on": "output/gemini_review_triage/late/points12x_0135.png",
+      "notes": []
+    }
+  ],
+  "identical_skin_groups": [
+    [
+      109,
+      110,
+      111,
+      112
+    ],
+    [
+      115,
+      116
+    ],
+    [
+      128,
+      129
+    ]
+  ],
+  "strict_source_skin_alpha_all_nonnull_points": true
+}

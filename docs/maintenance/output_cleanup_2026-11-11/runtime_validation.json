@@ -1,0 +1,369 @@
+{
+  "created_at": "2026-11-11T20:37:01.891723+08:00",
+  "scope": "Current workbench HTTP availability after output cleanup; no historical freeze replay, no game launch, no writes to game or art",
+  "base_url": "http://127.0.0.1:8800",
+  "projects": [
+    {
+      "project": "claude",
+      "design": "claude_gunner",
+      "errors": [],
+      "newest": {
+        "label": "v15",
+        "name": "A_Claude_FGunner_v15.NPK",
+        "built": "2026-11-11 19:09",
+        "size": 240592220
+      },
+      "installed": [
+        {
+          "label": "v15",
+          "state": "same"
+        }
+      ],
+      "shared_addon": [
+        {
+          "id": "ai_interface_portraits_v01",
+          "name": "A_AI_InterfacePortraits_v01.NPK",
+          "installed": "same",
+          "portrait_paths": 10
+        }
+      ],
+      "state": {
+        "http": 200,
+        "asset_ids": [
+          "character",
+          "growtype",
+          "cutin",
+          "buffart",
+          "awake",
+          "effect",
+          "monster"
+        ],
+        "character_units": 28
+      },
+      "character_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 4108,
+        "size": [
+          65,
+          143
+        ],
+        "nonempty_alpha": true,
+        "sha256": "9c414be80878869dab6f927686caec0b6d1db99dcf9e7fcecb7c0a2ea864018c"
+      },
+      "awakening_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 242788,
+        "size": [
+          427,
+          340
+        ],
+        "nonempty_alpha": true,
+        "sha256": "6ff27e0010ab57276b54b9c0de23bd51c06440d342a1ca9a0c100ecd1623e7c2"
+      },
+      "buff_assets": [
+        {
+          "id": "portrait",
+          "version": "v07",
+          "status": "encoded",
+          "frames": 19,
+          "available_frames": 19,
+          "warnings": [
+            "安装记录对应的成片已变化，安装状态待重新核对。"
+          ],
+          "encoding_status_label": "编码回读通过"
+        }
+      ],
+      "passed": true,
+      "installation_metadata_warnings": [
+        "安装记录对应的成片已变化，安装状态待重新核对。"
+      ],
+      "installation_status": {
+        "installed": false,
+        "status": "stale",
+        "targets": 0,
+        "matching_targets": 0
+      },
+      "buff_image": {
+        "http": 200,
+        "content_type": "image/png",
+        "bytes": 83488,
+        "size": [
+          470,
+          668
+        ],
+        "nonempty_alpha": true,
+        "sha256": "01f326d45e489798ecd3e23d3a867b4224e6178e5c2c25d8382fde54c9e878e8"
+      },
+      "shared_ui_creation_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 423190,
+        "size": [
+          599,
+          582
+        ],
+        "nonempty_alpha": true,
+        "sha256": "0cbb5d9fb835949ae68a84ae0c57805eb5db32cb9cf09161fb36f4ebfac4c86e"
+      },
+      "shared_ui_avatar_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 25212,
+        "size": [
+          133,
+          102
+        ],
+        "nonempty_alpha": true,
+        "sha256": "e6c357a4beb211b894ade4cb90a5bc55b166a55a1a6b975ee2765a4a20044679"
+      },
+      "version_count": 2
+    },
+    {
+      "project": "dragon",
+      "design": "gpt_dragon_slayer_v03",
+      "errors": [],
+      "newest": {
+        "label": "v08",
+        "name": "A_GPTDragon_FSlayer_v08.NPK",
+        "built": "2026-11-11 19:09",
+        "size": 331746858
+      },
+      "installed": [
+        {
+          "label": "v08",
+          "state": "same"
+        }
+      ],
+      "shared_addon": [
+        {
+          "id": "ai_interface_portraits_v01",
+          "name": "A_AI_InterfacePortraits_v01.NPK",
+          "installed": "same",
+          "portrait_paths": 10
+        }
+      ],
+      "state": {
+        "http": 200,
+        "asset_ids": [
+          "character",
+          "growtype",
+          "cutin",
+          "buffart"
+        ],
+        "character_units": 37
+      },
+      "character_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 5186,
+        "size": [
+          89,
+          130
+        ],
+        "nonempty_alpha": true,
+        "sha256": "f82cb0b7783459500cb5096b6abdb00ed411861eccd28db3cb6f684635689e26"
+      },
+      "awakening_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 231998,
+        "size": [
+          427,
+          344
+        ],
+        "nonempty_alpha": true,
+        "sha256": "789a443fe0cefe24c18fc92450bd5fe77b9ed86bcd7e5fb1067eaa223e9c5916"
+      },
+      "buff_assets": [
+        {
+          "id": "portrait",
+          "version": "v05",
+          "status": "encoded",
+          "frames": 19,
+          "available_frames": 19,
+          "warnings": [
+            "安装记录对应的成片已变化，安装状态待重新核对。"
+          ],
+          "encoding_status_label": "编码回读通过"
+        }
+      ],
+      "passed": true,
+      "installation_metadata_warnings": [
+        "安装记录对应的成片已变化，安装状态待重新核对。"
+      ],
+      "installation_status": {
+        "installed": false,
+        "status": "stale",
+        "targets": 0,
+        "matching_targets": 0
+      },
+      "buff_image": {
+        "http": 200,
+        "content_type": "image/png",
+        "bytes": 568506,
+        "size": [
+          470,
+          668
+        ],
+        "nonempty_alpha": true,
+        "sha256": "099624a082f09591528029dc089ccb96d9e00fe133d7c8d2b0931992d281a404"
+      },
+      "shared_ui_creation_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 416410,
+        "size": [
+          730,
+          595
+        ],
+        "nonempty_alpha": true,
+        "sha256": "c5eb52f941481da961602026d9eb9842352493c0681894910b613403437b5528"
+      },
+      "shared_ui_avatar_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 23904,
+        "size": [
+          133,
+          102
+        ],
+        "nonempty_alpha": true,
+        "sha256": "5cd35d2d9bb3b0384e2da97b1097ee485e3b45423394ca37be80ad36ffe7e658"
+      },
+      "version_count": 2
+    },
+    {
+      "project": "whale",
+      "design": "fatfish_whale_maid",
+      "errors": [],
+      "newest": {
+        "label": "v07",
+        "name": "A_FatfishWhaleMaid_FMage_v07.NPK",
+        "built": "2026-11-11 19:09",
+        "size": 326460477
+      },
+      "installed": [
+        {
+          "label": "v07",
+          "state": "same"
+        }
+      ],
+      "shared_addon": [
+        {
+          "id": "ai_interface_portraits_v01",
+          "name": "A_AI_InterfacePortraits_v01.NPK",
+          "installed": "same",
+          "portrait_paths": 10
+        }
+      ],
+      "state": {
+        "http": 200,
+        "asset_ids": [
+          "character",
+          "growtype",
+          "cutin",
+          "buffart"
+        ],
+        "character_units": 25
+      },
+      "character_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 3542,
+        "size": [
+          88,
+          107
+        ],
+        "nonempty_alpha": true,
+        "sha256": "790b7b2a5f8059d2ab3b51948f3c7f37e996accd14baddbf7eeccfbabbb843d7"
+      },
+      "awakening_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 262892,
+        "size": [
+          427,
+          344
+        ],
+        "nonempty_alpha": true,
+        "sha256": "eeece2679da0acb4341c41a98cd48a8e94543f7b2e065a795e5b4723b2f72828"
+      },
+      "buff_assets": [
+        {
+          "id": "portrait",
+          "version": "v02",
+          "status": "encoded",
+          "frames": 19,
+          "available_frames": 19,
+          "warnings": [
+            "安装记录对应的成片已变化，安装状态待重新核对。"
+          ],
+          "encoding_status_label": "编码回读通过"
+        }
+      ],
+      "passed": true,
+      "installation_metadata_warnings": [
+        "安装记录对应的成片已变化，安装状态待重新核对。"
+      ],
+      "installation_status": {
+        "installed": false,
+        "status": "stale",
+        "targets": 0,
+        "matching_targets": 0
+      },
+      "buff_image": {
+        "http": 200,
+        "content_type": "image/png",
+        "bytes": 347173,
+        "size": [
+          470,
+          668
+        ],
+        "nonempty_alpha": true,
+        "sha256": "fe87ca2323786c78aa231f14d64e536dd7ecb2dcb08c94e20711898deec607ff"
+      },
+      "shared_ui_creation_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 332220,
+        "size": [
+          488,
+          582
+        ],
+        "nonempty_alpha": true,
+        "sha256": "7ad0e0deaf9ca0c185a13be44acf5560e16c33ded6b5edaedbca993bc06037c4"
+      },
+      "shared_ui_avatar_image": {
+        "http": 200,
+        "content_type": "image/webp",
+        "bytes": 17416,
+        "size": [
+          133,
+          102
+        ],
+        "nonempty_alpha": true,
+        "sha256": "9325cdc1cbfaa88a83cab61177244bc4d60be2c0ea1e859ad17ccfa268fd6336"
+      },
+      "version_count": 2
+    }
+  ],
+  "errors": [],
+  "dashboard": {
+    "http": 200,
+    "project_ids": [
+      "dragon",
+      "claude",
+      "whale",
+      "fatfish"
+    ]
+  },
+  "passed": true,
+  "passed_with_existing_metadata_warnings": true,
+  "warning_diagnosis": {
+    "cause": "Pre-existing buff installation receipts dated Nov9/Nov10 retain C:/Users/A/Desktop/dnfmodel absolute source paths; current workspace is D:/dnfmodel. Actual encoded preview source exists, 19/19 frames validate and game payload hashes are independently verified by root.",
+    "not_missing_source": true,
+    "receipt_or_game_modified_by_this_check": false
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "default_weapon": "rod",
+  "weapons": [
+    {
+      "kind": "rod",
+      "label": "原版短杖",
+      "layers": [
+        "mg_rod0000d",
+        "mg_rod0000c"
+      ]
+    }
+  ],
+  "native_weapon_b_after_layer": null,
+  "note": "瓷白衣身配萌粉格纹围巾，围巾采用原版萌粉雪人衣的五档衣身色。走路和共用头稿的站立待机累计右移 5 个原生像素。25 组动作使用对应视线和头套朝向，按原版帧位与围巾接颈。可切换原版短杖。"
+}

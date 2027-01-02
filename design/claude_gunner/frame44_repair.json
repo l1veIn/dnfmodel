@@ -1,0 +1,14 @@
+{
+  "version": "frame44_v1",
+  "slot": 43,
+  "reference_slot": 42,
+  "clip": "clip_040_051",
+  "work_dir": "output/validation/claude_frame44_repair_2026-11-11",
+  "raw": "output/validation/claude_frame44_repair_2026-11-11/raw/frame44_imagegen_v1.png",
+  "reference_hd": "output/validation/claude_frame44_repair_2026-11-11/references/edit_target_hd43.png",
+  "palette": "output/validation/claude_idle_feet_fix/palette_original.png",
+  "prompt": "design/claude_gunner/frame44_repair_prompt_v1.txt",
+  "method": "builtin image_gen edit; uniform alpha-bbox height normalization to approved frame 43; use frame 43's placement; frozen-palette native rendering",
+  "native_is_authoritative": true,
+  "warning": "Do not run global final: it would overwrite other reviewed local character repairs. This revision is for the workbench, with no NPK build or game installation."
+}

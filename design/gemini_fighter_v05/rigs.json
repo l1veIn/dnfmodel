@@ -1,0 +1,52 @@
+{
+ "mount": {
+  "base": 103,
+  "frames": [
+   103,
+   104,
+   105,
+   106,
+   107,
+   108
+  ],
+  "shoulders": {
+   "near": [
+    265,
+    333
+   ],
+   "far": [
+    275,
+    334
+   ]
+  },
+  "bend": {
+   "near": [
+    262,
+    356
+   ],
+   "far": [
+    285,
+    305
+   ]
+  },
+  "pick": "far_is_higher",
+  "upper": {
+   "near": 0.5,
+   "far": 0.5
+  },
+  "sleeve": "her navy sleeve with the white frilled cuff, but SLIM: gathered snugly around the forearm, its opening only a little wider than the wrist, so it never flares out; a small white frill band just above the elbow; the upper arm bare. The arm must be slender, in proportion to the body in cell 1.",
+  "why": "用户#57：锤击四轮都不对，袖子不要去掉；身体只画一次，手臂按握点弯曲",
+  "arm_scale": {
+   "near": 1.06,
+   "far": 1.0
+  },
+  "body_version": 1,
+  "motion": {
+   "amount": 0.6,
+   "planted": 0.8
+  },
+  "swap": [
+   107
+  ]
+ }
+}

@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "source_issue_log_sha256": "5c87a81242b3ec47cd3d71d9f62060856ff825b36b1eb776fbc275c34b842166",
+  "raw_historical_pass_count": 3,
+  "raw_historical_passes": [
+    "character/休闲待机",
+    "character/蹲下与拾取",
+    "character/前冲拳"
+  ],
+  "effective_pass_count": 3,
+  "effective_passes": [
+    "character/休闲待机",
+    "character/蹲下与拾取",
+    "character/前冲拳"
+  ],
+  "api_character_units": 26,
+  "api_status_counts": {
+    "pass": 3,
+    "open": 23
+  },
+  "api_agrees_with_latest_user": true,
+  "cli_final_line": "3 units passed",
+  "regression_open_fixed_precedence_passed": true,
+  "issue_status_counts": {
+    "withdrawn": 4,
+    "open": 25
+  },
+  "protected_unit_count": 3,
+  "protected_frame_count": 9,
+  "pending_unit_count": 23,
+  "pending_frame_count": 127,
+  "issue_log_modified": false,
+  "old_frozen_artifacts_modified": false,
+  "pre_sync_observation": {
+    "source_issue_log_sha256": "283ad5280f5dd436cc109402bf39aa787488ae6af2959a79bbdc06e4ff72d4e1",
+    "raw_historical_pass_count": 6,
+    "effective_pass_count": 3,
+    "explanation": "Before root appended chat-authorized clear events,3 stale raw passes were already overridden by open issues. CLI now also applies status precedence."
+  },
+  "issue_events_count": 54,
+  "observed_at": "2026-11-13T12:01:03.660149+08:00"
+}

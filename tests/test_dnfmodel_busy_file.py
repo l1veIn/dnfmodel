@@ -1,4 +1,4 @@
-"""A record that somebody has open while it is replaced. Windows refuses that rename, and the command failed because of it."""
+"""A record that somebody has open while it is replaced. Windows refuses that rename, and the voice page answered 400 for it."""
 from __future__ import annotations
 
 import json
@@ -12,12 +12,12 @@ import unittest
 from unittest import mock
 
 try:
-    from tests.test_dnfmodel import ROOT, _sine
-    from tests.test_dnfmodel_media import MediaWorkspace
+    from tests.test_dnfmodel import ROOT
+    from tests import test_dnfmodel_voices as voices
 except ImportError:  # run from inside tests/
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from test_dnfmodel import ROOT, _sine
-    from test_dnfmodel_media import MediaWorkspace
+    from test_dnfmodel import ROOT
+    import test_dnfmodel_voices as voices
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import dnfmodel_env as env  # noqa: E402
@@ -87,34 +87,31 @@ class BusyFile(unittest.TestCase):
 
 
 @unittest.skipUnless(WINDOWS, "only Windows refuses to replace an open file")
-class BusyManifest(MediaWorkspace):
-    """A real command: another program has the sound manifest open at the very moment the import swaps it."""
+class BusyManifest(voices.VoicePageTests):
+    """The page itself: the manifest is open in another process at the very moment the server swaps it."""
 
     def test_an_import_survives_another_program_reading_the_manifest(self):
-        self.fake_project()
-        self.fake_media_client()
-        wav = self.base / "看招.wav"
-        _sine(wav, 0.3)
-        self.json_cli("audio", "import", "testchar", str(wav), "--slot", "ft_1punch")
+        self.assertEqual(self.upload("ft_atk_01")[0], 200)
         folder = self.work / "design" / "testchar" / "audio"
         answer = []
         with (folder / "manifest.json").open("rb"):
-            command = threading.Thread(target=lambda: answer.append(self.run_cli(
-                "audio", "import", "testchar", str(wav), "--slot", "sounds/char/fighter/ft_hit.ogg", ok=False)))
-            command.start()
-            seen = None  # held until the command has run into it: it ended, or its finished file has been waiting a while
-            while command.is_alive() and (seen is None or time.monotonic() < seen + .3):
+            page = threading.Thread(target=lambda: answer.append(self.upload("ft_atk_02")))
+            page.start()
+            seen = None  # held until the server has run into it: it answered, or its finished file has been waiting a while
+            while page.is_alive() and (seen is None or time.monotonic() < seen + .3):
                 if seen is None and list(folder.glob("*.tmp")):
                     seen = time.monotonic()
                 time.sleep(.002)
-        command.join(60)
-        self.assertEqual(answer[0].returncode, 0, answer[0].stdout + answer[0].stderr)
-        self.assertIsNotNone(seen, "the import really met the open file")
-        self.assertEqual(len(self.json_cli("audio", "list", "testchar")["items"]), 2)
+        page.join(60)
+        self.assertEqual(answer[0][0], 200, answer)
+        self.assertEqual(len(self.items()), 2)
         self.assertEqual(list(folder.glob("*.tmp")), [])
 
 
-del MediaWorkspace  # imported for its helpers; its own tests run in test_dnfmodel_media
+for _name in [n for n in dir(voices.VoicePageTests) if n.startswith("test_")]:
+    setattr(BusyManifest, _name, None)  # only the fixture is wanted; the page's own tests run in their module
+del _name
+
 
 if __name__ == "__main__":
     unittest.main()

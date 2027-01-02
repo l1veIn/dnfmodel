@@ -1,0 +1,43 @@
+{
+  "overlay_npk": "output/gemini_cutins_v01/package/A_Gemini_FFighter_Cutins_v01.NPK",
+  "sha256": "a7e99b3bfe13c21ef3711ced54e0e66139430c76575454ba43cd45d14efe97f5",
+  "entries": [
+    {
+      "path": "sprite/character/fighter/effect/cutin/fighter_nenmaster_neo.img",
+      "img": "output\\gemini_cutins_v01\\img\\fighter_nenmaster_neo.img",
+      "sha256": "4b858f612e9e939ba779f7d55e311c19c173efefffc2a251b5b371bb0908ce2e"
+    },
+    {
+      "path": "sprite/character/fighter/effect/cutin/fighter_striker_neo.img",
+      "img": "output\\gemini_cutins_v01\\img\\fighter_striker_neo.img",
+      "sha256": "a3b3e36af204d069992acd44ebfd1d6170b1e08e1b422b998c0fb4933053990f"
+    },
+    {
+      "path": "sprite/character/fighter/effect/cutin/fighter_streetfighter_neo.img",
+      "img": "output\\gemini_cutins_v01\\img\\fighter_streetfighter_neo.img",
+      "sha256": "d35595a5ee88d55367cc802f7964ec3725e73953efe2139a2e85af8298c8d559"
+    },
+    {
+      "path": "sprite/character/fighter/effect/cutin/grappler_neo.img",
+      "img": "output\\gemini_cutins_v01\\img\\grappler_neo.img",
+      "sha256": "62d8f4da6c6293c2cd7f8f72e7383f6d6dfe2a2a3969db87f7a6ed1e7ef08d2d"
+    },
+    {
+      "path": "sprite/character/fighter/effect/cutin/(18)grappler_neo.img",
+      "img": "output\\gemini_cutins_v01\\img\\18grappler_neo.img",
+      "sha256": "62d8f4da6c6293c2cd7f8f72e7383f6d6dfe2a2a3969db87f7a6ed1e7ef08d2d"
+    },
+    {
+      "path": "sprite/character/fighter/effect/cutin/fighter_grappler_neo_lexy.img",
+      "img": "output\\gemini_cutins_v01\\img\\fighter_grappler_neo_lexy.img",
+      "sha256": "6ee65ba1639fa9983e89c6142a682a33d46c742cdb3fb70b7a4fc30f58fbf014"
+    },
+    {
+      "path": "sprite/character/fighter/effect/cutin/fighter_grappler_neo_lucy.img",
+      "img": "output\\gemini_cutins_v01\\img\\fighter_grappler_neo_lucy.img",
+      "sha256": "79177cbfecb1a906788de7433e626b6a090f36d0c2ae7422be239e9d89aa9247"
+    }
+  ],
+  "manifest": "output\\gemini_cutins_v01\\manifest.json",
+  "video_cost_usd": 6.24
+}

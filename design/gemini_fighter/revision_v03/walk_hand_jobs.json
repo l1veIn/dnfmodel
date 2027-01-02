@@ -1,0 +1,1636 @@
+{
+  "schema": 1,
+  "jobs": [
+    {
+      "id": "walk_hands_09_12",
+      "frames": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "native_slots": [
+        9,
+        10,
+        11,
+        12
+      ],
+      "native_cell_mapping": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reference_size": [
+        1536,
+        1536
+      ],
+      "cols": 2,
+      "rows": 2,
+      "crop": [
+        180,
+        235,
+        345,
+        400
+      ],
+      "reference_edit_target": "output/gemini_fighter_v03/walk_refs/walk_hands_09_12/target.png",
+      "reference_marked_target": "output/gemini_fighter_v03/walk_refs/walk_hands_09_12/target_marked.png",
+      "reference_wrist_direction": "output/gemini_fighter_v03/walk_refs/walk_hands_09_12/source_neutral_tonfa.png",
+      "reference_order": [
+        "target",
+        "target_marked",
+        "source_neutral_tonfa"
+      ],
+      "prompt": "design/gemini_fighter/revision_v03/prompts_walk/walk_hands_09_12.txt",
+      "exports": {
+        "target": {
+          "path": "output/gemini_fighter_v03/walk_refs/walk_hands_09_12/target.png",
+          "sha256": "00d00e9e9c1e94ed68303550bee2c92f028e1cc19cabb1f2dbc2e9bdde76cc79",
+          "records": [
+            {
+              "frame": 9,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 10,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 11,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 12,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": []
+            }
+          ]
+        },
+        "target_marked": {
+          "path": "output/gemini_fighter_v03/walk_refs/walk_hands_09_12/target_marked.png",
+          "sha256": "d7c1598adfcb9f2a1a61dc409d764d28e501d1f41a6a32b7ce800742bc192ca9",
+          "records": [
+            {
+              "frame": 9,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": [
+                {
+                  "id": "image_order_0",
+                  "fist_or_palm_center": [
+                    256.0,
+                    423.56363636363636
+                  ],
+                  "wrist_center": [
+                    256.0,
+                    395.6363636363636
+                  ]
+                },
+                {
+                  "id": "image_order_1",
+                  "fist_or_palm_center": [
+                    423.56363636363636,
+                    404.94545454545454
+                  ],
+                  "wrist_center": [
+                    400.29090909090905,
+                    390.98181818181814
+                  ]
+                }
+              ]
+            },
+            {
+              "frame": 10,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": [
+                {
+                  "id": "image_order_0",
+                  "fist_or_palm_center": [
+                    1047.2727272727273,
+                    423.56363636363636
+                  ],
+                  "wrist_center": [
+                    1042.6181818181817,
+                    395.6363636363636
+                  ]
+                },
+                {
+                  "id": "image_order_1",
+                  "fist_or_palm_center": [
+                    1196.2181818181818,
+                    409.59999999999997
+                  ],
+                  "wrist_center": [
+                    1172.9454545454546,
+                    390.98181818181814
+                  ]
+                }
+              ]
+            },
+            {
+              "frame": 11,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": [
+                {
+                  "id": "image_order_0",
+                  "fist_or_palm_center": [
+                    307.2,
+                    1191.5636363636363
+                  ],
+                  "wrist_center": [
+                    297.8909090909091,
+                    1163.6363636363635
+                  ]
+                },
+                {
+                  "id": "image_order_1",
+                  "fist_or_palm_center": [
+                    386.3272727272727,
+                    1177.6
+                  ],
+                  "wrist_center": [
+                    377.0181818181818,
+                    1154.3272727272727
+                  ]
+                }
+              ]
+            },
+            {
+              "frame": 12,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": [
+                {
+                  "id": "image_order_0",
+                  "fist_or_palm_center": [
+                    1126.4,
+                    1177.6
+                  ],
+                  "wrist_center": [
+                    1107.7818181818182,
+                    1154.3272727272727
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "source_neutral_tonfa": {
+          "path": "output/gemini_fighter_v03/walk_refs/walk_hands_09_12/source_neutral_tonfa.png",
+          "sha256": "d4b79d9a9e3f4a027934b00d57fbb1686aafeeed16335f9b0f9ca7542ca26eaa",
+          "records": [
+            {
+              "frame": 9,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 10,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 11,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 12,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": []
+            }
+          ]
+        },
+        "roi_candidates_preview": {
+          "path": "output/gemini_fighter_v03/walk_refs/walk_hands_09_12/roi_candidates_preview.png",
+          "sha256": "b9c7d2e52adc607cc03215f90c8917e9f1f3d6d91ce31176b7be5c6383d4dcb9",
+          "preview_only": true
+        }
+      },
+      "source_landmarks": [
+        {
+          "frame": 9,
+          "coordinate_space": "500x500 original IMG world",
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                235,
+                326
+              ],
+              "wrist_center": [
+                235,
+                320
+              ]
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                271,
+                322
+              ],
+              "wrist_center": [
+                266,
+                319
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visually_checked_on": [
+            "walk_refs/inspect_hands_grid_9.png",
+            "walk_refs/inspect_skin_hands.png",
+            "walk_refs/inspect_boxglove_hands.png",
+            "walk_refs/inspect_tonfa_hands.png"
+          ],
+          "face_center": null,
+          "shoulders": null,
+          "hip_center": null,
+          "ankles": null,
+          "notes": [
+            "Non-hand anatomy landmarks have not been manually localized to <=2 px and are explicitly null."
+          ]
+        },
+        {
+          "frame": 10,
+          "coordinate_space": "500x500 original IMG world",
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                240,
+                326
+              ],
+              "wrist_center": [
+                239,
+                320
+              ]
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                272,
+                323
+              ],
+              "wrist_center": [
+                267,
+                319
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visually_checked_on": [
+            "walk_refs/inspect_hands_grid_10.png",
+            "walk_refs/inspect_skin_hands.png",
+            "walk_refs/inspect_boxglove_hands.png",
+            "walk_refs/inspect_tonfa_hands.png"
+          ],
+          "face_center": null,
+          "shoulders": null,
+          "hip_center": null,
+          "ankles": null,
+          "notes": [
+            "Non-hand anatomy landmarks have not been manually localized to <=2 px and are explicitly null."
+          ]
+        },
+        {
+          "frame": 11,
+          "coordinate_space": "500x500 original IMG world",
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                246,
+                326
+              ],
+              "wrist_center": [
+                244,
+                320
+              ]
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                263,
+                323
+              ],
+              "wrist_center": [
+                261,
+                318
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visually_checked_on": [
+            "walk_refs/inspect_hands_grid_11.png",
+            "walk_refs/inspect_skin_hands.png",
+            "walk_refs/inspect_boxglove_hands.png",
+            "walk_refs/inspect_tonfa_hands.png"
+          ],
+          "face_center": null,
+          "shoulders": null,
+          "hip_center": null,
+          "ankles": null,
+          "notes": [
+            "Non-hand anatomy landmarks have not been manually localized to <=2 px and are explicitly null."
+          ]
+        },
+        {
+          "frame": 12,
+          "coordinate_space": "500x500 original IMG world",
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                257,
+                323
+              ],
+              "wrist_center": [
+                253,
+                318
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visually_checked_on": [
+            "walk_refs/inspect_hands_grid_12.png",
+            "walk_refs/inspect_skin_hands.png",
+            "walk_refs/inspect_boxglove_hands.png",
+            "walk_refs/inspect_tonfa_hands.png"
+          ],
+          "face_center": null,
+          "shoulders": null,
+          "hip_center": null,
+          "ankles": null,
+          "notes": [
+            "Only one hand is visible; the other is occluded behind the body/arm, so no second hand or wrist point is fabricated.",
+            "Non-hand anatomy landmarks have not been manually localized to <=2 px and are explicitly null."
+          ]
+        }
+      ],
+      "native_inputs": [
+        {
+          "frame": 9,
+          "path": "output/gemini_fighter_v02/native_frames/0009.png",
+          "sha256": "128139952b0164a8b21a74b55faa02c804b78c7a7e2cfc822cbde5aa90cae050"
+        },
+        {
+          "frame": 10,
+          "path": "output/gemini_fighter_v02/native_frames/0010.png",
+          "sha256": "68015b16ab30cd41838fb8de3e9289915d03a47cb999000375a2775d595f091b"
+        },
+        {
+          "frame": 11,
+          "path": "output/gemini_fighter_v02/native_frames/0011.png",
+          "sha256": "886536f47aa7a8cc4b81171ef1f9238ba98bb1ca79ba79cafecc20e2a2af8fa4"
+        },
+        {
+          "frame": 12,
+          "path": "output/gemini_fighter_v02/native_frames/0012.png",
+          "sha256": "18ed2e989c4df68c6d0f733ed5c6206cc9862a32b56ec3af21fdf39d7c8f0d21"
+        }
+      ],
+      "roi_candidates_status": "Manually reviewed search envelopes, not approved masks; verify final per-pixel boundaries against generated artwork.",
+      "roi_candidates": [
+        {
+          "frame": 9,
+          "coordinate_space": "500x500 original IMG world",
+          "hand_count": 2,
+          "regions": [
+            {
+              "id": "image_left_lower_sleeve_and_hand",
+              "bounds": [
+                230,
+                306,
+                249,
+                335
+              ],
+              "polygon": [
+                [
+                  240,
+                  306
+                ],
+                [
+                  248,
+                  309
+                ],
+                [
+                  248,
+                  327
+                ],
+                [
+                  241,
+                  335
+                ],
+                [
+                  230,
+                  334
+                ],
+                [
+                  230,
+                  320
+                ]
+              ],
+              "targets": [
+                "image_order_0"
+              ],
+              "observation": "Current left hand hangs below the target; include existing white cuff and hand down to y334, retaining the shoulder above y306."
+            },
+            {
+              "id": "image_right_lower_sleeve_and_hand",
+              "bounds": [
+                259,
+                309,
+                278,
+                330
+              ],
+              "polygon": [
+                [
+                  259,
+                  309
+                ],
+                [
+                  266,
+                  311
+                ],
+                [
+                  278,
+                  322
+                ],
+                [
+                  278,
+                  327
+                ],
+                [
+                  270,
+                  330
+                ],
+                [
+                  261,
+                  326
+                ]
+              ],
+              "targets": [
+                "image_order_1"
+              ],
+              "observation": "Current outward hand is near the target; wrist angle and cuff connection need repair. Keep torso to the left and thigh below."
+            }
+          ],
+          "protected_inside_envelopes": [
+            "hair behind/overlapping lower sleeve",
+            "torso and bodice",
+            "skirt/coat-tail and gold trim",
+            "actual thigh and leg pixels"
+          ],
+          "must_not_use_as_mask": "A polygon only bounds where local editing may be needed; it does not identify anatomy. Manually select cuff/forearm/old hand and avoid the protected overlapping regions."
+        },
+        {
+          "frame": 10,
+          "coordinate_space": "500x500 original IMG world",
+          "hand_count": 2,
+          "regions": [
+            {
+              "id": "image_left_lower_sleeve_and_hand",
+              "bounds": [
+                233,
+                306,
+                251,
+                337
+              ],
+              "polygon": [
+                [
+                  240,
+                  306
+                ],
+                [
+                  249,
+                  309
+                ],
+                [
+                  251,
+                  327
+                ],
+                [
+                  247,
+                  337
+                ],
+                [
+                  236,
+                  337
+                ],
+                [
+                  233,
+                  323
+                ]
+              ],
+              "targets": [
+                "image_order_0"
+              ],
+              "observation": "Current hanging hand is lower than the checked palm; restore lower sleeve/cuff shape, preserving shoulder and skirt behind."
+            },
+            {
+              "id": "image_right_lower_sleeve_and_hand",
+              "bounds": [
+                259,
+                309,
+                279,
+                329
+              ],
+              "polygon": [
+                [
+                  259,
+                  309
+                ],
+                [
+                  266,
+                  311
+                ],
+                [
+                  279,
+                  322
+                ],
+                [
+                  279,
+                  327
+                ],
+                [
+                  272,
+                  329
+                ],
+                [
+                  261,
+                  326
+                ]
+              ],
+              "targets": [
+                "image_order_1"
+              ],
+              "observation": "Source wrist is a few pixels left of the present cuff; include the outward bare hand and its cuff, not torso or leg."
+            }
+          ],
+          "protected_inside_envelopes": [
+            "hair behind/overlapping lower sleeve",
+            "torso and bodice",
+            "skirt/coat-tail and gold trim",
+            "actual thigh and leg pixels"
+          ],
+          "must_not_use_as_mask": "A polygon only bounds where local editing may be needed; it does not identify anatomy. Manually select cuff/forearm/old hand and avoid the protected overlapping regions."
+        },
+        {
+          "frame": 11,
+          "coordinate_space": "500x500 original IMG world",
+          "hand_count": 2,
+          "regions": [
+            {
+              "id": "image_left_lower_sleeve_and_hand",
+              "bounds": [
+                238,
+                307,
+                254,
+                338
+              ],
+              "polygon": [
+                [
+                  242,
+                  307
+                ],
+                [
+                  251,
+                  309
+                ],
+                [
+                  254,
+                  328
+                ],
+                [
+                  251,
+                  338
+                ],
+                [
+                  243,
+                  338
+                ],
+                [
+                  238,
+                  323
+                ]
+              ],
+              "targets": [
+                "image_order_0"
+              ],
+              "observation": "Left target lies on existing cuff; current hand below y327 must be replaced. Protect adjacent skirt and leg, rather than treating every skin pixel as hand."
+            },
+            {
+              "id": "image_right_lower_sleeve_and_hand",
+              "bounds": [
+                257,
+                309,
+                273,
+                332
+              ],
+              "polygon": [
+                [
+                  257,
+                  309
+                ],
+                [
+                  264,
+                  311
+                ],
+                [
+                  273,
+                  323
+                ],
+                [
+                  271,
+                  331
+                ],
+                [
+                  264,
+                  332
+                ],
+                [
+                  258,
+                  326
+                ]
+              ],
+              "targets": [
+                "image_order_1"
+              ],
+              "observation": "Include existing outward hand and white cuff to rotate wrist toward the checked grip. Adjacent thigh remains unchanged."
+            }
+          ],
+          "protected_inside_envelopes": [
+            "hair behind/overlapping lower sleeve",
+            "torso and bodice",
+            "skirt/coat-tail and gold trim",
+            "actual thigh and leg pixels"
+          ],
+          "must_not_use_as_mask": "A polygon only bounds where local editing may be needed; it does not identify anatomy. Manually select cuff/forearm/old hand and avoid the protected overlapping regions."
+        },
+        {
+          "frame": 12,
+          "coordinate_space": "500x500 original IMG world",
+          "hand_count": 1,
+          "regions": [
+            {
+              "id": "single_visible_hand_and_old_extra_hand_cleanup",
+              "bounds": [
+                240,
+                307,
+                270,
+                338
+              ],
+              "polygon": [
+                [
+                  244,
+                  307
+                ],
+                [
+                  260,
+                  309
+                ],
+                [
+                  269,
+                  320
+                ],
+                [
+                  270,
+                  329
+                ],
+                [
+                  265,
+                  332
+                ],
+                [
+                  257,
+                  329
+                ],
+                [
+                  253,
+                  338
+                ],
+                [
+                  244,
+                  338
+                ],
+                [
+                  240,
+                  324
+                ]
+              ],
+              "targets": [
+                "image_order_0"
+              ],
+              "observation": "Only one source hand is visible. Existing Gemini shows downward flesh under both cuff edges; distinguish wrong rear-hand flesh from the skirt and two thighs manually. Retain one connected forearm to palm (257,323), hide rear hand, and preserve thighs. This broad envelope is not safe as a rectangle mask."
+            }
+          ],
+          "protected_inside_envelopes": [
+            "hair behind/overlapping lower sleeve",
+            "torso and bodice",
+            "skirt/coat-tail and gold trim",
+            "actual thigh and leg pixels"
+          ],
+          "must_not_use_as_mask": "A polygon only bounds where local editing may be needed; it does not identify anatomy. Manually select cuff/forearm/old hand and avoid the protected overlapping regions."
+        }
+      ],
+      "compositing_policy": "Preserve every native pixel outside manually selected hand/forearm/cuff masks. Do not replace full frames from edited sheets.",
+      "coordinate_policy": "One fixed original 500x500 world crop and affine for every tile. No alpha-box fitting, local scaling, recentering or invented landmarks."
+    },
+    {
+      "id": "walk_hands_13_16",
+      "frames": [
+        13,
+        14,
+        15,
+        16
+      ],
+      "native_slots": [
+        13,
+        14,
+        15,
+        16
+      ],
+      "native_cell_mapping": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reference_size": [
+        1536,
+        1536
+      ],
+      "cols": 2,
+      "rows": 2,
+      "crop": [
+        180,
+        235,
+        345,
+        400
+      ],
+      "reference_edit_target": "output/gemini_fighter_v03/walk_refs/walk_hands_13_16/target.png",
+      "reference_marked_target": "output/gemini_fighter_v03/walk_refs/walk_hands_13_16/target_marked.png",
+      "reference_wrist_direction": "output/gemini_fighter_v03/walk_refs/walk_hands_13_16/source_neutral_tonfa.png",
+      "reference_order": [
+        "target",
+        "target_marked",
+        "source_neutral_tonfa"
+      ],
+      "prompt": "design/gemini_fighter/revision_v03/prompts_walk/walk_hands_13_16.txt",
+      "exports": {
+        "target": {
+          "path": "output/gemini_fighter_v03/walk_refs/walk_hands_13_16/target.png",
+          "sha256": "1da9019376489a47a8f85cc43a216beb6dd126f1f83a661d92a932e5941022c2",
+          "records": [
+            {
+              "frame": 13,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 14,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 15,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 16,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": []
+            }
+          ]
+        },
+        "target_marked": {
+          "path": "output/gemini_fighter_v03/walk_refs/walk_hands_13_16/target_marked.png",
+          "sha256": "5a2b039a4fb3dfbe4ad0f1e6ba75fbd56197d1a09308114a532c5cf698dea967",
+          "records": [
+            {
+              "frame": 13,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": [
+                {
+                  "id": "image_order_0",
+                  "fist_or_palm_center": [
+                    363.05454545454546,
+                    414.25454545454545
+                  ],
+                  "wrist_center": [
+                    344.43636363636364,
+                    390.98181818181814
+                  ]
+                }
+              ]
+            },
+            {
+              "frame": 14,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": [
+                {
+                  "id": "image_order_0",
+                  "fist_or_palm_center": [
+                    1117.090909090909,
+                    414.25454545454545
+                  ],
+                  "wrist_center": [
+                    1098.4727272727273,
+                    390.98181818181814
+                  ]
+                }
+              ]
+            },
+            {
+              "frame": 15,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": [
+                {
+                  "id": "image_order_0",
+                  "fist_or_palm_center": [
+                    307.2,
+                    1182.2545454545455
+                  ],
+                  "wrist_center": [
+                    297.8909090909091,
+                    1154.3272727272727
+                  ]
+                },
+                {
+                  "id": "image_order_1",
+                  "fist_or_palm_center": [
+                    386.3272727272727,
+                    1172.9454545454546
+                  ],
+                  "wrist_center": [
+                    377.0181818181818,
+                    1149.6727272727271
+                  ]
+                }
+              ]
+            },
+            {
+              "frame": 16,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": [
+                {
+                  "id": "image_order_0",
+                  "fist_or_palm_center": [
+                    1047.2727272727273,
+                    1191.5636363636363
+                  ],
+                  "wrist_center": [
+                    1042.6181818181817,
+                    1163.6363636363635
+                  ]
+                },
+                {
+                  "id": "image_order_1",
+                  "fist_or_palm_center": [
+                    1196.2181818181818,
+                    1177.6
+                  ],
+                  "wrist_center": [
+                    1172.9454545454546,
+                    1158.9818181818182
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "source_neutral_tonfa": {
+          "path": "output/gemini_fighter_v03/walk_refs/walk_hands_13_16/source_neutral_tonfa.png",
+          "sha256": "05cdef6fabf3df007c8c6920a5e0a7a31678e51343433bb547d7f9f7894e5e5b",
+          "records": [
+            {
+              "frame": 13,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 14,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 15,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": []
+            },
+            {
+              "frame": 16,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              },
+              "checked_points_sheet": []
+            }
+          ]
+        },
+        "roi_candidates_preview": {
+          "path": "output/gemini_fighter_v03/walk_refs/walk_hands_13_16/roi_candidates_preview.png",
+          "sha256": "9d2dd1fab6949232b66978a63ba86b1ccc7989a5fe578bfddbb2b908afc1030c",
+          "preview_only": true
+        }
+      },
+      "source_landmarks": [
+        {
+          "frame": 13,
+          "coordinate_space": "500x500 original IMG world",
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                258,
+                324
+              ],
+              "wrist_center": [
+                254,
+                319
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visually_checked_on": [
+            "walk_refs/inspect_hands_grid_13.png",
+            "walk_refs/inspect_skin_hands.png",
+            "walk_refs/inspect_boxglove_hands.png",
+            "walk_refs/inspect_tonfa_hands.png"
+          ],
+          "face_center": null,
+          "shoulders": null,
+          "hip_center": null,
+          "ankles": null,
+          "notes": [
+            "Only one hand is visible; the other is occluded behind the body/arm, so no second hand or wrist point is fabricated.",
+            "Non-hand anatomy landmarks have not been manually localized to <=2 px and are explicitly null."
+          ]
+        },
+        {
+          "frame": 14,
+          "coordinate_space": "500x500 original IMG world",
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                255,
+                324
+              ],
+              "wrist_center": [
+                251,
+                319
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visually_checked_on": [
+            "walk_refs/inspect_hands_grid_14.png",
+            "walk_refs/inspect_skin_hands.png",
+            "walk_refs/inspect_boxglove_hands.png",
+            "walk_refs/inspect_tonfa_hands.png"
+          ],
+          "face_center": null,
+          "shoulders": null,
+          "hip_center": null,
+          "ankles": null,
+          "notes": [
+            "Only one hand is visible; the other is occluded behind the body/arm, so no second hand or wrist point is fabricated.",
+            "Non-hand anatomy landmarks have not been manually localized to <=2 px and are explicitly null."
+          ]
+        },
+        {
+          "frame": 15,
+          "coordinate_space": "500x500 original IMG world",
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                246,
+                324
+              ],
+              "wrist_center": [
+                244,
+                318
+              ]
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                263,
+                322
+              ],
+              "wrist_center": [
+                261,
+                317
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visually_checked_on": [
+            "walk_refs/inspect_hands_grid_15.png",
+            "walk_refs/inspect_skin_hands.png",
+            "walk_refs/inspect_boxglove_hands.png",
+            "walk_refs/inspect_tonfa_hands.png"
+          ],
+          "face_center": null,
+          "shoulders": null,
+          "hip_center": null,
+          "ankles": null,
+          "notes": [
+            "Non-hand anatomy landmarks have not been manually localized to <=2 px and are explicitly null."
+          ]
+        },
+        {
+          "frame": 16,
+          "coordinate_space": "500x500 original IMG world",
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                240,
+                326
+              ],
+              "wrist_center": [
+                239,
+                320
+              ]
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                272,
+                323
+              ],
+              "wrist_center": [
+                267,
+                319
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "visually_checked_on": [
+            "walk_refs/inspect_hands_grid_16.png",
+            "walk_refs/inspect_skin_hands.png",
+            "walk_refs/inspect_boxglove_hands.png",
+            "walk_refs/inspect_tonfa_hands.png"
+          ],
+          "face_center": null,
+          "shoulders": null,
+          "hip_center": null,
+          "ankles": null,
+          "notes": [
+            "Non-hand anatomy landmarks have not been manually localized to <=2 px and are explicitly null."
+          ]
+        }
+      ],
+      "native_inputs": [
+        {
+          "frame": 13,
+          "path": "output/gemini_fighter_v02/native_frames/0013.png",
+          "sha256": "2ac24197e20c87e54d2c4865dde476d5e8535511d0fc25a568ee06a4ffe312b6"
+        },
+        {
+          "frame": 14,
+          "path": "output/gemini_fighter_v02/native_frames/0014.png",
+          "sha256": "cbd441bcf63285c04805719f36202d954d9b51db70efd6de452020db9bb4daf7"
+        },
+        {
+          "frame": 15,
+          "path": "output/gemini_fighter_v02/native_frames/0015.png",
+          "sha256": "1f072fb27d722fa1dc57fbe94394cd1fa1ecdaaefd75b82d213fddcbd7e9bf1d"
+        },
+        {
+          "frame": 16,
+          "path": "output/gemini_fighter_v02/native_frames/0016.png",
+          "sha256": "201a976916adb12a3edc72269731e4a5ed22788d5f5dc35de00e307d60435738"
+        }
+      ],
+      "roi_candidates_status": "Manually reviewed search envelopes, not approved masks; verify final per-pixel boundaries against generated artwork.",
+      "roi_candidates": [
+        {
+          "frame": 13,
+          "coordinate_space": "500x500 original IMG world",
+          "hand_count": 1,
+          "regions": [
+            {
+              "id": "single_visible_hand_and_old_extra_hand_cleanup",
+              "bounds": [
+                242,
+                308,
+                270,
+                337
+              ],
+              "polygon": [
+                [
+                  246,
+                  308
+                ],
+                [
+                  260,
+                  310
+                ],
+                [
+                  270,
+                  321
+                ],
+                [
+                  268,
+                  329
+                ],
+                [
+                  261,
+                  332
+                ],
+                [
+                  254,
+                  330
+                ],
+                [
+                  253,
+                  337
+                ],
+                [
+                  244,
+                  337
+                ],
+                [
+                  242,
+                  325
+                ]
+              ],
+              "targets": [
+                "image_order_0"
+              ],
+              "observation": "One checked hand at (258,324). Both current cuff edges overlap skirt/thigh; repair visible cuff and hide the rear hand, keeping the existing front leg and skirt construction. Do not erase all flesh inside the envelope."
+            }
+          ],
+          "protected_inside_envelopes": [
+            "hair behind/overlapping lower sleeve",
+            "torso and bodice",
+            "skirt/coat-tail and gold trim",
+            "actual thigh and leg pixels"
+          ],
+          "must_not_use_as_mask": "A polygon only bounds where local editing may be needed; it does not identify anatomy. Manually select cuff/forearm/old hand and avoid the protected overlapping regions."
+        },
+        {
+          "frame": 14,
+          "coordinate_space": "500x500 original IMG world",
+          "hand_count": 1,
+          "regions": [
+            {
+              "id": "single_visible_hand_and_old_extra_hand_cleanup",
+              "bounds": [
+                238,
+                308,
+                269,
+                338
+              ],
+              "polygon": [
+                [
+                  242,
+                  308
+                ],
+                [
+                  257,
+                  310
+                ],
+                [
+                  269,
+                  321
+                ],
+                [
+                  269,
+                  328
+                ],
+                [
+                  261,
+                  332
+                ],
+                [
+                  254,
+                  330
+                ],
+                [
+                  251,
+                  338
+                ],
+                [
+                  242,
+                  338
+                ],
+                [
+                  238,
+                  325
+                ]
+              ],
+              "targets": [
+                "image_order_0"
+              ],
+              "observation": "One checked hand at (255,324); current two cuff ends and low flesh overlap dark skirt and thighs. Keep one palm, align forearm from (251,319), and preserve all actual leg pixels."
+            }
+          ],
+          "protected_inside_envelopes": [
+            "hair behind/overlapping lower sleeve",
+            "torso and bodice",
+            "skirt/coat-tail and gold trim",
+            "actual thigh and leg pixels"
+          ],
+          "must_not_use_as_mask": "A polygon only bounds where local editing may be needed; it does not identify anatomy. Manually select cuff/forearm/old hand and avoid the protected overlapping regions."
+        },
+        {
+          "frame": 15,
+          "coordinate_space": "500x500 original IMG world",
+          "hand_count": 2,
+          "regions": [
+            {
+              "id": "image_left_lower_sleeve_and_hand",
+              "bounds": [
+                238,
+                307,
+                254,
+                337
+              ],
+              "polygon": [
+                [
+                  242,
+                  307
+                ],
+                [
+                  251,
+                  309
+                ],
+                [
+                  254,
+                  326
+                ],
+                [
+                  251,
+                  337
+                ],
+                [
+                  242,
+                  337
+                ],
+                [
+                  238,
+                  325
+                ]
+              ],
+              "targets": [
+                "image_order_0"
+              ],
+              "observation": "Source left palm is above the current hanging hand; include cuff and old hand, not the skirt hem and thigh beside it."
+            },
+            {
+              "id": "image_right_lower_sleeve_and_hand",
+              "bounds": [
+                257,
+                308,
+                271,
+                334
+              ],
+              "polygon": [
+                [
+                  257,
+                  308
+                ],
+                [
+                  264,
+                  311
+                ],
+                [
+                  271,
+                  323
+                ],
+                [
+                  270,
+                  333
+                ],
+                [
+                  264,
+                  334
+                ],
+                [
+                  258,
+                  326
+                ]
+              ],
+              "targets": [
+                "image_order_1"
+              ],
+              "observation": "Narrow right sleeve needs wrist/hand connection at source (261,317)->(263,322). Lower cuff and old hand are editable; adjacent leg is protected."
+            }
+          ],
+          "protected_inside_envelopes": [
+            "hair behind/overlapping lower sleeve",
+            "torso and bodice",
+            "skirt/coat-tail and gold trim",
+            "actual thigh and leg pixels"
+          ],
+          "must_not_use_as_mask": "A polygon only bounds where local editing may be needed; it does not identify anatomy. Manually select cuff/forearm/old hand and avoid the protected overlapping regions."
+        },
+        {
+          "frame": 16,
+          "coordinate_space": "500x500 original IMG world",
+          "hand_count": 2,
+          "regions": [
+            {
+              "id": "image_left_lower_sleeve_and_hand",
+              "bounds": [
+                227,
+                306,
+                249,
+                337
+              ],
+              "polygon": [
+                [
+                  237,
+                  306
+                ],
+                [
+                  247,
+                  309
+                ],
+                [
+                  249,
+                  325
+                ],
+                [
+                  243,
+                  337
+                ],
+                [
+                  231,
+                  337
+                ],
+                [
+                  227,
+                  322
+                ]
+              ],
+              "targets": [
+                "image_order_0"
+              ],
+              "observation": "Current left hanging hand is left/below source grip. Include existing broad white cuff and the old hand but retain hair crossing behind its upper left edge."
+            },
+            {
+              "id": "image_right_lower_sleeve_and_hand",
+              "bounds": [
+                259,
+                309,
+                279,
+                329
+              ],
+              "polygon": [
+                [
+                  259,
+                  309
+                ],
+                [
+                  266,
+                  311
+                ],
+                [
+                  279,
+                  322
+                ],
+                [
+                  278,
+                  328
+                ],
+                [
+                  271,
+                  329
+                ],
+                [
+                  261,
+                  326
+                ]
+              ],
+              "targets": [
+                "image_order_1"
+              ],
+              "observation": "Current outward hand is close to palm target; fix forearm direction, cuff opening and wrist only. Protect torso/skirt and right thigh."
+            }
+          ],
+          "protected_inside_envelopes": [
+            "hair behind/overlapping lower sleeve",
+            "torso and bodice",
+            "skirt/coat-tail and gold trim",
+            "actual thigh and leg pixels"
+          ],
+          "must_not_use_as_mask": "A polygon only bounds where local editing may be needed; it does not identify anatomy. Manually select cuff/forearm/old hand and avoid the protected overlapping regions."
+        }
+      ],
+      "compositing_policy": "Preserve every native pixel outside manually selected hand/forearm/cuff masks. Do not replace full frames from edited sheets.",
+      "coordinate_policy": "One fixed original 500x500 world crop and affine for every tile. No alpha-box fitting, local scaling, recentering or invented landmarks."
+    }
+  ],
+  "source_landmarks_path": "output/gemini_neutral_pilot/walk_source_landmarks.json",
+  "source_landmarks_sha256": "950b9c80946afa8d41daf4964c45f640cd1c1fc511bb26dfb4febf537ba297cf",
+  "source_avatar_layers": {
+    "skin/ft_body0000": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_skin.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/skin/ft_body0000.img",
+      "frame_count": 136,
+      "img_sha256": "26f5d92203f2348cc6839b7959226e4e41f231bde5b4625453224d4aa184871c"
+    },
+    "shoes/ft_shoes0000b": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_shoes.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/shoes/ft_shoes0000b.img",
+      "frame_count": 136,
+      "img_sha256": "fa3c00ebc0c7283ad3fc49eacfadf0d15de22891d70b5e179f0a84d5d219cd2f"
+    },
+    "shoes/ft_shoes0000a": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_shoes.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/shoes/ft_shoes0000a.img",
+      "frame_count": 136,
+      "img_sha256": "1df7f895b518d33fa9a04994d429268733c14d4c39c4b9857bebdd73ab5a3104"
+    }
+  },
+  "source_weapon_layers": {
+    "tonfa/tonfa0000b": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_weapon_tonfa.NPK",
+      "path": "sprite/character/fighter/equipment/weapon/tonfa/tonfa0000b.img",
+      "img_sha256": "97cc6918d67bf48c8c4acc8a1d8fdd95bb1e78ab1e1d3ca42593b7c9b60c9313",
+      "frame_count": 136
+    },
+    "tonfa/tonfa0000c": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_weapon_tonfa.NPK",
+      "path": "sprite/character/fighter/equipment/weapon/tonfa/tonfa0000c.img",
+      "img_sha256": "6448a05106e9a5807108c6b79e12303735076a3cc0fc9c96049b6734887a228f",
+      "frame_count": 136
+    }
+  },
+  "paid_calls": 0,
+  "native_writes": false,
+  "game_writes": false
+}

@@ -1,0 +1,264 @@
+{
+  "id": "down_pose_redraw_27_28",
+  "frames": [
+    27,
+    28
+  ],
+  "native_slots": [
+    27,
+    28
+  ],
+  "native_cell_mapping": [
+    0,
+    1
+  ],
+  "reference_size": [
+    1536,
+    768
+  ],
+  "cols": 2,
+  "rows": 1,
+  "crop": [
+    165,
+    235,
+    345,
+    415
+  ],
+  "reference_edit_target": "output/gemini_fighter_v03/hit_down_refs/down_hands_27_28/neutral_anchors.png",
+  "reference_edit_target_plain": "output/gemini_fighter_v03/hit_down_refs/down_hands_27_28/neutral.png",
+  "reference_appearance": "output/gemini_fighter_v03/parts/raw/gemini_master_0.png",
+  "reference_appearance_sha256": "957722c397d116c73ebe637833baf8fa82488a345f1c9b70404be8c670d0a3c3",
+  "reference_wrist_direction": "output/gemini_fighter_v03/hit_down_refs/down_hands_27_28/source_neutral_tonfa.png",
+  "reference_order": [
+    "neutral_anchors",
+    "Gemini_master",
+    "source_neutral_tonfa"
+  ],
+  "exports": {
+    "neutral": {
+      "path": "output/gemini_fighter_v03/hit_down_refs/down_hands_27_28/neutral.png",
+      "sha256": "67b2124ed0f8e5a46555e4cb3433169116601b50d4def6b1570014e10fb4075b",
+      "records": [
+        {
+          "frame": 27,
+          "cell": 0,
+          "world_to_sheet": {
+            "scale": 4.266666666666667,
+            "translate": [
+              -704.0,
+              -1002.6666666666666
+            ]
+          },
+          "checked_points_sheet": [
+            {
+              "id": "image_left",
+              "fist_or_palm_center": [
+                251.73333333333332,
+                456.5333333333333
+              ],
+              "wrist_center": [
+                260.26666666666665,
+                477.8666666666667
+              ]
+            },
+            {
+              "id": "image_right",
+              "fist_or_palm_center": [
+                320.0,
+                460.8
+              ],
+              "wrist_center": [
+                298.6666666666667,
+                460.8
+              ]
+            }
+          ]
+        },
+        {
+          "frame": 28,
+          "cell": 1,
+          "world_to_sheet": {
+            "scale": 4.266666666666667,
+            "translate": [
+              64.0,
+              -1002.6666666666666
+            ]
+          },
+          "checked_points_sheet": [
+            {
+              "id": "visible_upper",
+              "fist_or_palm_center": [
+                1066.6666666666667,
+                443.73333333333335
+              ],
+              "wrist_center": [
+                1045.3333333333333,
+                452.26666666666665
+              ]
+            },
+            {
+              "id": "visible_lower",
+              "fist_or_palm_center": [
+                1032.5333333333333,
+                614.4
+              ],
+              "wrist_center": [
+                1015.4666666666667,
+                597.3333333333334
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "neutral_anchors": {
+      "path": "output/gemini_fighter_v03/hit_down_refs/down_hands_27_28/neutral_anchors.png",
+      "sha256": "fcbed4c146d86b487380e39ea802354c62dd818908ec6fcb9729f728fd994b01",
+      "records": [
+        {
+          "frame": 27,
+          "cell": 0,
+          "world_to_sheet": {
+            "scale": 4.266666666666667,
+            "translate": [
+              -704.0,
+              -1002.6666666666666
+            ]
+          },
+          "checked_points_sheet": [
+            {
+              "id": "image_left",
+              "fist_or_palm_center": [
+                251.73333333333332,
+                456.5333333333333
+              ],
+              "wrist_center": [
+                260.26666666666665,
+                477.8666666666667
+              ]
+            },
+            {
+              "id": "image_right",
+              "fist_or_palm_center": [
+                320.0,
+                460.8
+              ],
+              "wrist_center": [
+                298.6666666666667,
+                460.8
+              ]
+            }
+          ]
+        },
+        {
+          "frame": 28,
+          "cell": 1,
+          "world_to_sheet": {
+            "scale": 4.266666666666667,
+            "translate": [
+              64.0,
+              -1002.6666666666666
+            ]
+          },
+          "checked_points_sheet": [
+            {
+              "id": "visible_upper",
+              "fist_or_palm_center": [
+                1066.6666666666667,
+                443.73333333333335
+              ],
+              "wrist_center": [
+                1045.3333333333333,
+                452.26666666666665
+              ]
+            },
+            {
+              "id": "visible_lower",
+              "fist_or_palm_center": [
+                1032.5333333333333,
+                614.4
+              ],
+              "wrist_center": [
+                1015.4666666666667,
+                597.3333333333334
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "prompt": "design/gemini_fighter/revision_v03/hit_down_prompts/down_pose_redraw.txt",
+  "source_landmarks": [
+    {
+      "frame": 27,
+      "hands": [
+        {
+          "id": "image_left",
+          "fist_or_palm_center": [
+            224,
+            342
+          ],
+          "wrist_center": [
+            226,
+            347
+          ]
+        },
+        {
+          "id": "image_right",
+          "fist_or_palm_center": [
+            240,
+            343
+          ],
+          "wrist_center": [
+            235,
+            343
+          ]
+        }
+      ],
+      "notes": [
+        "Two exposed fists. Image-left fist sits above a near-vertical wrist/forearm; image-right fist connects to a short horizontal forearm. Existing Gemini fists are substantially higher/rightward."
+      ]
+    },
+    {
+      "frame": 28,
+      "hands": [
+        {
+          "id": "visible_upper",
+          "fist_or_palm_center": [
+            235,
+            339
+          ],
+          "wrist_center": [
+            230,
+            341
+          ]
+        },
+        {
+          "id": "visible_lower",
+          "fist_or_palm_center": [
+            227,
+            379
+          ],
+          "wrist_center": [
+            223,
+            375
+          ]
+        }
+      ],
+      "notes": [
+        "Two exposed fists. Upper fist points up-right; lower fist finishes the down-right forearm at y379. The lower hand is below the gold guard, not at its center."
+      ]
+    }
+  ],
+  "non_hand_landmarks": {
+    "head": null,
+    "shoulders": null,
+    "hips": null,
+    "ankles": null
+  },
+  "coordinate_policy": "Full repaint of exact original skin+shoes source anatomy. One shared fixed world crop, no body fitting or invented coordinate annotations.",
+  "reason": "Existing tool27 Gemini head/body pose conflicts with checked original weapon grip. Full source-pose redraw is separately prepared and does not replace local hand-edit prompts.",
+  "native_writes": false,
+  "paid_calls": 0
+}

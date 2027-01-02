@@ -1,0 +1,34 @@
+{
+  "note": "右侧按原帽可见的近侧瞳孔逐帧放置头套，沿用酷黑白腹黄脚衣身。",
+  "clips": [
+    {
+      "name": "默认走路",
+      "action": "默认走路",
+      "start": 0,
+      "end": 9,
+      "sheet": "walk",
+      "anchor": "head"
+    },
+    {
+      "name": "待机站立",
+      "action": "待机站立",
+      "start": 10,
+      "end": 13,
+      "sheet": "idle_stand"
+    },
+    {
+      "name": "战斗待机",
+      "action": "战斗待机",
+      "start": 14,
+      "end": 17,
+      "sheet": "idle"
+    },
+    {
+      "name": "战斗跑",
+      "action": "战斗跑",
+      "start": 18,
+      "end": 21,
+      "sheet": "run"
+    }
+  ]
+}

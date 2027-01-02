@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "default_weapon": "katana",
+  "keep_thin_weapon_layers": true,
+  "weapons": [
+    {
+      "kind": "katana",
+      "label": "太刀",
+      "layers": [
+        "sg_katana0000b",
+        "sg_katana0000a"
+      ],
+      "middle_layer": "sg_katana0000x"
+    },
+    {
+      "kind": "sswd",
+      "label": "短剑",
+      "layers": [
+        "sg_sswd0000b",
+        "sg_sswd0000a"
+      ],
+      "middle_layer": "sg_sswd0000x"
+    },
+    {
+      "kind": "lswd",
+      "label": "巨剑",
+      "layers": [
+        "sg_lswd0000b",
+        "sg_lswd0000a"
+      ],
+      "middle_layer": "sg_lswd0000x"
+    },
+    {
+      "kind": "club",
+      "label": "钝器",
+      "layers": [
+        "sg_club0000b",
+        "sg_club0000a"
+      ],
+      "middle_layer": "sg_club0000x"
+    }
+  ],
+  "native_weapon_b_after_layer": "coat/sg_coat0000d",
+  "foreground_trial": {
+    "label": "宽袴分层预览",
+    "default_enabled": true,
+    "rects": {
+      "9": [
+        229,
+        315,
+        274,
+        384
+      ],
+      "10": [
+        229,
+        315,
+        274,
+        384
+      ],
+      "11": [
+        229,
+        315,
+        274,
+        384
+      ],
+      "12": [
+        229,
+        315,
+        274,
+        384
+      ]
+    }
+  },
+  "note": "仅对叉腰待机 9–12 启用宽袴遮挡预览。握点依原版太刀估算。时长来自历史 ANI 的局部片段，未匹配时按工作台默认速度逐槽显示。",
+  "native_weapon_x_after_layer": "shoes/sg_shoes0000b"
+}

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "label": "原版武器",
+  "default_weapon": "tonfa",
+  "native_weapon_b_after_layer": "coat/ft_coat0000d",
+  "weapons": [
+    {"kind": "tonfa", "label": "东方棍", "layers": ["tonfa0000b", "tonfa0000c"]},
+    {"kind": "boxglove", "label": "拳套", "layers": ["bglove0000b", "bglove0000c"]},
+    {"kind": "gauntlet", "label": "臂铠", "layers": ["gauntlet0000b", "gauntlet0000c"]},
+    {"kind": "claw", "label": "爪", "layers": ["claw0000b", "claw0000c"]},
+    {"kind": "knuckle", "label": "手套／指虎", "layers": ["knuckle0000b", "knuckle0000c"]}
+  ],
+  "note": "原版武器b按650层插在coat_d后，c在人物上方；Gemini整人位于skin0，b/c均覆盖整人。武器保持原坐标，不随新手移动；该预览不代表手位或实机已通过。"
+}

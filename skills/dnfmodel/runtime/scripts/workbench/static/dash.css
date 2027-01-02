@@ -252,3 +252,31 @@ ul.plain, ol.plain { list-style: none; margin: 0; padding: 0; display: flex; fle
 .product li.mod.in_progress .st, .product li.mod.check .st { background: #5a4a1a; color: #f6e3a8; }
 .product audio { height: 32px; max-width: 240px; }
 .product img.vprev { max-width: 100%; max-height: 260px; background: repeating-conic-gradient(#3a3f4b 0 25%, #2e323c 0 50%) 0 0/16px 16px; }
+
+/* voice page */
+.voiceBar { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.voiceBar button:disabled, #voiceCats button:disabled { opacity: .45; cursor: default; }
+.voiceBar code { overflow-wrap: anywhere; user-select: all; }
+.voicePackage { margin-top: 8px; display: grid; gap: 4px; overflow-wrap: anywhere; }
+.voiceTools { position: sticky; top: 0; z-index: 5; display: grid; gap: 8px; padding: 10px 0; background: var(--bg); }
+.voiceTools input[type="search"] { width: 220px; }
+.voiceSection h2 { margin-bottom: 4px; }
+.voiceSection > p { margin: 0 0 8px; }
+.voiceCard { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px; overflow: hidden; }
+.voiceHead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px 10px; background: var(--panel-2); }
+.voiceHead h3 { margin: 0 4px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.voiceCard button { font-size: 13px; padding: 2px 9px; }
+.voiceCard ul { gap: 0; }
+.voiceCard li { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 1fr) 350px; gap: 4px 12px; align-items: center; padding: 5px 10px; border-left: 3px solid transparent; overflow-wrap: anywhere; }
+.voiceCard li + li { border-top: 1px solid var(--line); }
+.voiceCard li.changed { border-left-color: var(--accent); }
+.voiceOps { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+.voiceCard .drop { outline: 2px dashed var(--accent); outline-offset: -3px; }
+body.voiceBusy { cursor: progress; }
+body.voiceBusy .voiceCard button { opacity: .6; }
+@media (max-width: 760px) {
+  .voiceCard li { grid-template-columns: minmax(0, 1fr); }
+  .voiceOps { justify-content: flex-start; }
+  .voiceTools { position: static; }
+  .voiceTools input[type="search"] { flex: 1; min-width: 140px; }
+}

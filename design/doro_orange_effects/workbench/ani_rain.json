@@ -1,0 +1,2589 @@
+{
+  "skill": "skill_9d057bf18d4e5a8b42b27b81",
+  "presentations": [
+    {
+      "id": "doro-rain-all",
+      "name": "四属性连落 · 落地与爆裂",
+      "durationMs": 2982,
+      "primaryAnimationId": "doro_rain_fire_drop",
+      "tracks": [
+        {
+          "id": "area",
+          "name": "瞄准区弧线",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_072d7aced5b1bce33f3f3b5c",
+          "startMs": 0,
+          "endMs": 325,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": -1,
+          "loop": true
+        },
+        {
+          "id": "area-10",
+          "name": "瞄准区弧线镜像 · 右上",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_target_10",
+          "startMs": 0,
+          "endMs": 325,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": -1,
+          "loop": true
+        },
+        {
+          "id": "area-01",
+          "name": "瞄准区弧线镜像 · 左下",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_target_01",
+          "startMs": 0,
+          "endMs": 325,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": -1,
+          "loop": true
+        },
+        {
+          "id": "area-11",
+          "name": "瞄准区弧线镜像 · 右下",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_target_11",
+          "startMs": 0,
+          "endMs": 325,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": -1,
+          "loop": true
+        },
+        {
+          "id": "fire-drop-0",
+          "name": "火 · 落体普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_fire_droplayer",
+          "startMs": 325,
+          "endMs": 1617,
+          "x": -154,
+          "y": 15,
+          "z": 0,
+          "layer": 0,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "fire-drop-1",
+          "name": "火 · 落体加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_fire_drop",
+          "startMs": 325,
+          "endMs": 1617,
+          "x": -154,
+          "y": 15,
+          "z": 0,
+          "layer": 1,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "fire-burst-0",
+          "name": "火 · 爆裂普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_59c905f8c885417c5e22c900",
+          "startMs": 1617,
+          "endMs": 2427,
+          "x": -154,
+          "y": 15,
+          "z": 0,
+          "layer": 2,
+          "loop": false
+        },
+        {
+          "id": "fire-burst-1",
+          "name": "火 · 爆裂加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_a91b0743e1fe9496ee6606ce",
+          "startMs": 1617,
+          "endMs": 2427,
+          "x": -154,
+          "y": 15,
+          "z": 0,
+          "layer": 3,
+          "loop": false
+        },
+        {
+          "id": "water-drop-0",
+          "name": "冰 · 落体普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_water_droplayer",
+          "startMs": 480,
+          "endMs": 1772,
+          "x": -52,
+          "y": -9,
+          "z": 0,
+          "layer": 0,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "water-drop-1",
+          "name": "冰 · 落体加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_water_drop",
+          "startMs": 480,
+          "endMs": 1772,
+          "x": -52,
+          "y": -9,
+          "z": 0,
+          "layer": 1,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "water-burst-0",
+          "name": "冰 · 爆裂普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_c8dd25bf617d9056bd492f26",
+          "startMs": 1772,
+          "endMs": 2042,
+          "x": -52,
+          "y": -9,
+          "z": 0,
+          "layer": 2,
+          "loop": false
+        },
+        {
+          "id": "water-burst-1",
+          "name": "冰 · 爆裂加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_6b92bca62207dbad4dfc9bb1",
+          "startMs": 1772,
+          "endMs": 2672,
+          "x": -52,
+          "y": -9,
+          "z": 0,
+          "layer": 3,
+          "loop": false
+        },
+        {
+          "id": "light-drop-0",
+          "name": "光 · 落体普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_light_droplayer",
+          "startMs": 635,
+          "endMs": 1927,
+          "x": 52,
+          "y": 10,
+          "z": 0,
+          "layer": 0,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "light-drop-1",
+          "name": "光 · 落体加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_light_drop",
+          "startMs": 635,
+          "endMs": 1927,
+          "x": 52,
+          "y": 10,
+          "z": 0,
+          "layer": 1,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "light-burst-0",
+          "name": "光 · 爆裂普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_f9f2108bd0735f48a81d8482",
+          "startMs": 1927,
+          "endMs": 2737,
+          "x": 52,
+          "y": 10,
+          "z": 0,
+          "layer": 2,
+          "loop": false
+        },
+        {
+          "id": "light-burst-1",
+          "name": "光 · 爆裂加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_ab0c5aab29c7d96e8896f856",
+          "startMs": 1927,
+          "endMs": 2737,
+          "x": 52,
+          "y": 10,
+          "z": 0,
+          "layer": 3,
+          "loop": false
+        },
+        {
+          "id": "dark-drop-0",
+          "name": "暗 · 落体普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_dark_droplayer",
+          "startMs": 790,
+          "endMs": 2082,
+          "x": 154,
+          "y": -13,
+          "z": 0,
+          "layer": 0,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "dark-drop-1",
+          "name": "暗 · 落体加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_dark_drop",
+          "startMs": 790,
+          "endMs": 2082,
+          "x": 154,
+          "y": -13,
+          "z": 0,
+          "layer": 1,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "dark-burst-0",
+          "name": "暗 · 爆裂普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_da7837660fb5133cb2d8609b",
+          "startMs": 2082,
+          "endMs": 2982,
+          "x": 154,
+          "y": -13,
+          "z": 0,
+          "layer": 2,
+          "loop": false
+        },
+        {
+          "id": "dark-burst-1",
+          "name": "暗 · 爆裂加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_0c0f9294688a66a3de93e2a8",
+          "startMs": 2082,
+          "endMs": 2982,
+          "x": 154,
+          "y": -13,
+          "z": 0,
+          "layer": 3,
+          "loop": false
+        }
+      ],
+      "issues": [
+        "四个投放位置、155 ms 投放间隔和 325 ms 瞄准区用于同屏对照。瞄准区原图为单象限，本预览镜像补成外圈。",
+        "使用历史 86 幻境 .obj 引用的落体普通层、加光层和爆裂普通层、加光层，保留 ANI 原始图号、绘制偏移、混合及落地后的帧长。",
+        "落体首帧的原 ANI 10000 ms 等待压缩至 112 ms。按历史粒子表的高度、速度和重力估算下落，落地切帧、爆裂切换由本预览衔接。",
+        "历史样本无这一技能的完整运行调度，当前国服的施法人物、投放数量、间隔和分支尚未核实。"
+      ],
+      "markers": [
+        {
+          "label": "瞄准区参照",
+          "timeMs": 0
+        },
+        {
+          "label": "第一颗开始下落",
+          "timeMs": 325
+        },
+        {
+          "label": "首颗落地",
+          "timeMs": 437
+        },
+        {
+          "label": "末颗落地",
+          "timeMs": 902
+        },
+        {
+          "label": "首颗爆裂",
+          "timeMs": 1617
+        },
+        {
+          "label": "末颗爆裂",
+          "timeMs": 2082
+        }
+      ]
+    },
+    {
+      "id": "doro-rain-fire",
+      "name": "火属性 · 落地与爆裂",
+      "durationMs": 2102,
+      "primaryAnimationId": "doro_rain_fire_drop",
+      "tracks": [
+        {
+          "id": "fire-drop-0",
+          "name": "火 · 落体普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_fire_droplayer",
+          "startMs": 0,
+          "endMs": 1292,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 0,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "fire-drop-1",
+          "name": "火 · 落体加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_fire_drop",
+          "startMs": 0,
+          "endMs": 1292,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 1,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "fire-burst-0",
+          "name": "火 · 爆裂普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_59c905f8c885417c5e22c900",
+          "startMs": 1292,
+          "endMs": 2102,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 2,
+          "loop": false
+        },
+        {
+          "id": "fire-burst-1",
+          "name": "火 · 爆裂加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_a91b0743e1fe9496ee6606ce",
+          "startMs": 1292,
+          "endMs": 2102,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 3,
+          "loop": false
+        }
+      ],
+      "issues": [
+        "使用历史 86 幻境 .obj 引用的落体普通层、加光层和爆裂普通层、加光层，保留 ANI 原始图号、绘制偏移、混合及落地后的帧长。",
+        "落体首帧的原 ANI 10000 ms 等待压缩至 112 ms。按历史粒子表的高度、速度和重力估算下落，落地切帧、爆裂切换由本预览衔接。",
+        "历史样本无这一技能的完整运行调度，当前国服的施法人物、投放数量、间隔和分支尚未核实。"
+      ],
+      "markers": [
+        {
+          "label": "开始下落",
+          "timeMs": 0
+        },
+        {
+          "label": "落地",
+          "timeMs": 112
+        },
+        {
+          "label": "爆裂",
+          "timeMs": 1292
+        },
+        {
+          "label": "爆裂碎片",
+          "timeMs": 1472
+        }
+      ]
+    },
+    {
+      "id": "doro-rain-water",
+      "name": "冰属性 · 落地与爆裂",
+      "durationMs": 2192,
+      "primaryAnimationId": "doro_rain_water_drop",
+      "tracks": [
+        {
+          "id": "water-drop-0",
+          "name": "冰 · 落体普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_water_droplayer",
+          "startMs": 0,
+          "endMs": 1292,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 0,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "water-drop-1",
+          "name": "冰 · 落体加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_water_drop",
+          "startMs": 0,
+          "endMs": 1292,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 1,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "water-burst-0",
+          "name": "冰 · 爆裂普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_c8dd25bf617d9056bd492f26",
+          "startMs": 1292,
+          "endMs": 1562,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 2,
+          "loop": false
+        },
+        {
+          "id": "water-burst-1",
+          "name": "冰 · 爆裂加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_6b92bca62207dbad4dfc9bb1",
+          "startMs": 1292,
+          "endMs": 2192,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 3,
+          "loop": false
+        }
+      ],
+      "issues": [
+        "使用历史 86 幻境 .obj 引用的落体普通层、加光层和爆裂普通层、加光层，保留 ANI 原始图号、绘制偏移、混合及落地后的帧长。",
+        "落体首帧的原 ANI 10000 ms 等待压缩至 112 ms。按历史粒子表的高度、速度和重力估算下落，落地切帧、爆裂切换由本预览衔接。",
+        "历史样本无这一技能的完整运行调度，当前国服的施法人物、投放数量、间隔和分支尚未核实。"
+      ],
+      "markers": [
+        {
+          "label": "开始下落",
+          "timeMs": 0
+        },
+        {
+          "label": "落地",
+          "timeMs": 112
+        },
+        {
+          "label": "爆裂",
+          "timeMs": 1292
+        },
+        {
+          "label": "爆裂碎片",
+          "timeMs": 1472
+        }
+      ]
+    },
+    {
+      "id": "doro-rain-light",
+      "name": "光属性 · 落地与爆裂",
+      "durationMs": 2102,
+      "primaryAnimationId": "doro_rain_light_drop",
+      "tracks": [
+        {
+          "id": "light-drop-0",
+          "name": "光 · 落体普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_light_droplayer",
+          "startMs": 0,
+          "endMs": 1292,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 0,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "light-drop-1",
+          "name": "光 · 落体加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_light_drop",
+          "startMs": 0,
+          "endMs": 1292,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 1,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "light-burst-0",
+          "name": "光 · 爆裂普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_f9f2108bd0735f48a81d8482",
+          "startMs": 1292,
+          "endMs": 2102,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 2,
+          "loop": false
+        },
+        {
+          "id": "light-burst-1",
+          "name": "光 · 爆裂加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_ab0c5aab29c7d96e8896f856",
+          "startMs": 1292,
+          "endMs": 2102,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 3,
+          "loop": false
+        }
+      ],
+      "issues": [
+        "使用历史 86 幻境 .obj 引用的落体普通层、加光层和爆裂普通层、加光层，保留 ANI 原始图号、绘制偏移、混合及落地后的帧长。",
+        "落体首帧的原 ANI 10000 ms 等待压缩至 112 ms。按历史粒子表的高度、速度和重力估算下落，落地切帧、爆裂切换由本预览衔接。",
+        "历史样本无这一技能的完整运行调度，当前国服的施法人物、投放数量、间隔和分支尚未核实。"
+      ],
+      "markers": [
+        {
+          "label": "开始下落",
+          "timeMs": 0
+        },
+        {
+          "label": "落地",
+          "timeMs": 112
+        },
+        {
+          "label": "爆裂",
+          "timeMs": 1292
+        },
+        {
+          "label": "爆裂碎片",
+          "timeMs": 1472
+        }
+      ]
+    },
+    {
+      "id": "doro-rain-dark",
+      "name": "暗属性 · 落地与爆裂",
+      "durationMs": 2192,
+      "primaryAnimationId": "doro_rain_dark_drop",
+      "tracks": [
+        {
+          "id": "dark-drop-0",
+          "name": "暗 · 落体普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_dark_droplayer",
+          "startMs": 0,
+          "endMs": 1292,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 0,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "dark-drop-1",
+          "name": "暗 · 落体加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "doro_rain_dark_drop",
+          "startMs": 0,
+          "endMs": 1292,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 1,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": -250.0
+            },
+            {
+              "atMs": 28,
+              "x": 0,
+              "y": -192.43
+            },
+            {
+              "atMs": 56,
+              "x": 0,
+              "y": -131.73
+            },
+            {
+              "atMs": 84,
+              "x": 0,
+              "y": -67.89
+            },
+            {
+              "atMs": 112,
+              "x": 0,
+              "y": 0
+            }
+          ]
+        },
+        {
+          "id": "dark-burst-0",
+          "name": "暗 · 爆裂普通层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_da7837660fb5133cb2d8609b",
+          "startMs": 1292,
+          "endMs": 2192,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 2,
+          "loop": false
+        },
+        {
+          "id": "dark-burst-1",
+          "name": "暗 · 爆裂加光层",
+          "role": "effect",
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "animationId": "ani_0c0f9294688a66a3de93e2a8",
+          "startMs": 1292,
+          "endMs": 2192,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 3,
+          "loop": false
+        }
+      ],
+      "issues": [
+        "使用历史 86 幻境 .obj 引用的落体普通层、加光层和爆裂普通层、加光层，保留 ANI 原始图号、绘制偏移、混合及落地后的帧长。",
+        "落体首帧的原 ANI 10000 ms 等待压缩至 112 ms。按历史粒子表的高度、速度和重力估算下落，落地切帧、爆裂切换由本预览衔接。",
+        "历史样本无这一技能的完整运行调度，当前国服的施法人物、投放数量、间隔和分支尚未核实。"
+      ],
+      "markers": [
+        {
+          "label": "开始下落",
+          "timeMs": 0
+        },
+        {
+          "label": "落地",
+          "timeMs": 112
+        },
+        {
+          "label": "爆裂",
+          "timeMs": 1292
+        },
+        {
+          "label": "爆裂碎片",
+          "timeMs": 1472
+        }
+      ]
+    }
+  ],
+  "animations": [
+    {
+      "id": "doro_rain_target_10",
+      "name": "瞄准区弧线镜像 · 右上",
+      "path": "character/mage/effect/animation/elementalshowerarea.ani",
+      "role": "mage",
+      "sourceId": "beenee_86_fantasy_b0fa6c23",
+      "sourceAnimationId": "ani_072d7aced5b1bce33f3f3b5c",
+      "rotationUnit": "radians",
+      "timingUnit": "milliseconds",
+      "frames": [
+        {
+          "index": 0,
+          "imagePath": "Character/Mage/Effect/ThunderStrike/magic.img",
+          "imageIndex": 0,
+          "x": -306,
+          "y": -94,
+          "delayMs": 62,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": true,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ThunderStrike/magic.img`",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-306\t-94"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "62"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "doro_rain_target_01",
+      "name": "瞄准区弧线镜像 · 左下",
+      "path": "character/mage/effect/animation/elementalshowerarea.ani",
+      "role": "mage",
+      "sourceId": "beenee_86_fantasy_b0fa6c23",
+      "sourceAnimationId": "ani_072d7aced5b1bce33f3f3b5c",
+      "rotationUnit": "radians",
+      "timingUnit": "milliseconds",
+      "frames": [
+        {
+          "index": 0,
+          "imagePath": "Character/Mage/Effect/ThunderStrike/magic.img",
+          "imageIndex": 0,
+          "x": -306,
+          "y": -94,
+          "delayMs": 62,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": true,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ThunderStrike/magic.img`",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-306\t-94"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "62"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "doro_rain_target_11",
+      "name": "瞄准区弧线镜像 · 右下",
+      "path": "character/mage/effect/animation/elementalshowerarea.ani",
+      "role": "mage",
+      "sourceId": "beenee_86_fantasy_b0fa6c23",
+      "sourceAnimationId": "ani_072d7aced5b1bce33f3f3b5c",
+      "rotationUnit": "radians",
+      "timingUnit": "milliseconds",
+      "frames": [
+        {
+          "index": 0,
+          "imagePath": "Character/Mage/Effect/ThunderStrike/magic.img",
+          "imageIndex": 0,
+          "x": -306,
+          "y": -94,
+          "delayMs": 62,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": true,
+          "flipY": true,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ThunderStrike/magic.img`",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-306\t-94"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "62"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "doro_rain_fire_droplayer",
+      "name": "firedroplayer.ani",
+      "path": "passiveobject/character/mage/animation/elementalshower/firedroplayer.ani",
+      "role": "mage",
+      "sourceId": "beenee_86_fantasy_b0fa6c23",
+      "sourceAnimationId": "ani_f422cbc93748898970ac2d00",
+      "rotationUnit": "radians",
+      "timingUnit": "milliseconds",
+      "frames": [
+        {
+          "index": 0,
+          "imagePath": "Character/Mage/Effect/ElementalShower/fire-a-normal.img",
+          "imageIndex": 0,
+          "x": -122,
+          "y": -263,
+          "delayMs": 112,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/fire-a-normal.img`",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "10000"
+            ]
+          },
+          "sourceDelayMs": 10000
+        },
+        {
+          "index": 1,
+          "imagePath": "Character/Mage/Effect/ElementalShower/fire-a-normal.img",
+          "imageIndex": 1,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/fire-a-normal.img`",
+              "1"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "90"
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "imagePath": "Character/Mage/Effect/ElementalShower/fire-a-normal.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 1000,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/fire-a-normal.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "1000"
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "imagePath": "Character/Mage/Effect/ElementalShower/fire-a-normal.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/fire-a-normal.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "90"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "doro_rain_fire_drop",
+      "name": "firedrop.ani",
+      "path": "passiveobject/character/mage/animation/elementalshower/firedrop.ani",
+      "role": "mage",
+      "sourceId": "beenee_86_fantasy_b0fa6c23",
+      "sourceAnimationId": "ani_c193e72452d0b926f8c6e66a",
+      "rotationUnit": "radians",
+      "timingUnit": "milliseconds",
+      "frames": [
+        {
+          "index": 0,
+          "imagePath": "Character/Mage/Effect/ElementalShower/fire-a-dodge.img",
+          "imageIndex": 0,
+          "x": -122,
+          "y": -263,
+          "delayMs": 112,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/fire-a-dodge.img`",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "10000"
+            ],
+            "ATTACK BOX": [
+              "-27\t-13\t-1\t55\t26\t221"
+            ]
+          },
+          "sourceDelayMs": 10000
+        },
+        {
+          "index": 1,
+          "imagePath": "Character/Mage/Effect/ElementalShower/fire-a-dodge.img",
+          "imageIndex": 1,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/fire-a-dodge.img`",
+              "1"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "90"
+            ],
+            "ATTACK BOX": [
+              "-26\t-13\t0\t56\t26\t133"
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "imagePath": "Character/Mage/Effect/ElementalShower/fire-a-dodge.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 1000,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/fire-a-dodge.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "1000"
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "imagePath": "Character/Mage/Effect/ElementalShower/fire-a-dodge.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/fire-a-dodge.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "90"
+            ],
+            "SET FLAG": [
+              "1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "doro_rain_water_droplayer",
+      "name": "waterdroplayer.ani",
+      "path": "passiveobject/character/mage/animation/elementalshower/waterdroplayer.ani",
+      "role": "mage",
+      "sourceId": "beenee_86_fantasy_b0fa6c23",
+      "sourceAnimationId": "ani_9707c976b3b4a5229f5da400",
+      "rotationUnit": "radians",
+      "timingUnit": "milliseconds",
+      "frames": [
+        {
+          "index": 0,
+          "imagePath": "Character/Mage/Effect/ElementalShower/ice-a-normal.img",
+          "imageIndex": 0,
+          "x": -122,
+          "y": -263,
+          "delayMs": 112,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/ice-a-normal.img`",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "10000"
+            ]
+          },
+          "sourceDelayMs": 10000
+        },
+        {
+          "index": 1,
+          "imagePath": "Character/Mage/Effect/ElementalShower/ice-a-normal.img",
+          "imageIndex": 1,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/ice-a-normal.img`",
+              "1"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "90"
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "imagePath": "Character/Mage/Effect/ElementalShower/ice-a-normal.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 1000,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/ice-a-normal.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "1000"
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "imagePath": "Character/Mage/Effect/ElementalShower/ice-a-normal.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/ice-a-normal.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "90"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "doro_rain_water_drop",
+      "name": "waterdrop.ani",
+      "path": "passiveobject/character/mage/animation/elementalshower/waterdrop.ani",
+      "role": "mage",
+      "sourceId": "beenee_86_fantasy_b0fa6c23",
+      "sourceAnimationId": "ani_6dc2642bc95571b3bf71f533",
+      "rotationUnit": "radians",
+      "timingUnit": "milliseconds",
+      "frames": [
+        {
+          "index": 0,
+          "imagePath": "Character/Mage/Effect/ElementalShower/ice-a-dodge.img",
+          "imageIndex": 0,
+          "x": -122,
+          "y": -263,
+          "delayMs": 112,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/ice-a-dodge.img`",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "10000"
+            ],
+            "ATTACK BOX": [
+              "-27\t-13\t-1\t55\t26\t221"
+            ]
+          },
+          "sourceDelayMs": 10000
+        },
+        {
+          "index": 1,
+          "imagePath": "Character/Mage/Effect/ElementalShower/ice-a-dodge.img",
+          "imageIndex": 1,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/ice-a-dodge.img`",
+              "1"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "90"
+            ],
+            "ATTACK BOX": [
+              "-26\t-13\t0\t56\t26\t133"
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "imagePath": "Character/Mage/Effect/ElementalShower/ice-a-dodge.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 1000,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/ice-a-dodge.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "1000"
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "imagePath": "Character/Mage/Effect/ElementalShower/ice-a-dodge.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/ice-a-dodge.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "90"
+            ],
+            "SET FLAG": [
+              "1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "doro_rain_light_droplayer",
+      "name": "lightdroplayer.ani",
+      "path": "passiveobject/character/mage/animation/elementalshower/lightdroplayer.ani",
+      "role": "mage",
+      "sourceId": "beenee_86_fantasy_b0fa6c23",
+      "sourceAnimationId": "ani_76c345d02d299bf297b3c094",
+      "rotationUnit": "radians",
+      "timingUnit": "milliseconds",
+      "frames": [
+        {
+          "index": 0,
+          "imagePath": null,
+          "imageIndex": 0,
+          "x": -122,
+          "y": -263,
+          "delayMs": 112,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "``",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "10000"
+            ]
+          },
+          "sourceDelayMs": 10000
+        },
+        {
+          "index": 1,
+          "imagePath": "Character/Mage/Effect/ElementalShower/light-a-normal.img",
+          "imageIndex": 0,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/light-a-normal.img`",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "90"
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "imagePath": "Character/Mage/Effect/ElementalShower/light-a-normal.img",
+          "imageIndex": 1,
+          "x": -122,
+          "y": -263,
+          "delayMs": 1000,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/light-a-normal.img`",
+              "1"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "1000"
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "imagePath": "Character/Mage/Effect/ElementalShower/light-a-normal.img",
+          "imageIndex": 1,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/light-a-normal.img`",
+              "1"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "90"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "doro_rain_light_drop",
+      "name": "lightdrop.ani",
+      "path": "passiveobject/character/mage/animation/elementalshower/lightdrop.ani",
+      "role": "mage",
+      "sourceId": "beenee_86_fantasy_b0fa6c23",
+      "sourceAnimationId": "ani_62e7bea0a329fbcd8a27c882",
+      "rotationUnit": "radians",
+      "timingUnit": "milliseconds",
+      "frames": [
+        {
+          "index": 0,
+          "imagePath": "Character/Mage/Effect/ElementalShower/light-a-dodge.img",
+          "imageIndex": 0,
+          "x": -122,
+          "y": -263,
+          "delayMs": 112,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/light-a-dodge.img`",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "10000"
+            ],
+            "ATTACK BOX": [
+              "-27\t-13\t-1\t55\t26\t221"
+            ]
+          },
+          "sourceDelayMs": 10000
+        },
+        {
+          "index": 1,
+          "imagePath": "Character/Mage/Effect/ElementalShower/light-a-dodge.img",
+          "imageIndex": 1,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/light-a-dodge.img`",
+              "1"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "90"
+            ],
+            "ATTACK BOX": [
+              "-26\t-13\t0\t56\t26\t133"
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "imagePath": "Character/Mage/Effect/ElementalShower/light-a-dodge.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 1000,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/light-a-dodge.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "1000"
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "imagePath": "Character/Mage/Effect/ElementalShower/light-a-dodge.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/light-a-dodge.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "90"
+            ],
+            "SET FLAG": [
+              "1"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "doro_rain_dark_droplayer",
+      "name": "darkdroplayer.ani",
+      "path": "passiveobject/character/mage/animation/elementalshower/darkdroplayer.ani",
+      "role": "mage",
+      "sourceId": "beenee_86_fantasy_b0fa6c23",
+      "sourceAnimationId": "ani_d5e9d6ea96ff714b0937f916",
+      "rotationUnit": "radians",
+      "timingUnit": "milliseconds",
+      "frames": [
+        {
+          "index": 0,
+          "imagePath": "Character/Mage/Effect/ElementalShower/dark-a-normal.img",
+          "imageIndex": 0,
+          "x": -122,
+          "y": -263,
+          "delayMs": 112,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/dark-a-normal.img`",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "10000"
+            ]
+          },
+          "sourceDelayMs": 10000
+        },
+        {
+          "index": 1,
+          "imagePath": "Character/Mage/Effect/ElementalShower/dark-a-normal.img",
+          "imageIndex": 1,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/dark-a-normal.img`",
+              "1"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "90"
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "imagePath": "Character/Mage/Effect/ElementalShower/dark-a-normal.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 1000,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/dark-a-normal.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "1000"
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "imagePath": "Character/Mage/Effect/ElementalShower/dark-a-normal.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "NONE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/dark-a-normal.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "DELAY": [
+              "90"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "doro_rain_dark_drop",
+      "name": "darkdrop.ani",
+      "path": "passiveobject/character/mage/animation/elementalshower/darkdrop.ani",
+      "role": "mage",
+      "sourceId": "beenee_86_fantasy_b0fa6c23",
+      "sourceAnimationId": "ani_583c7c2e912b0f482ee7af77",
+      "rotationUnit": "radians",
+      "timingUnit": "milliseconds",
+      "frames": [
+        {
+          "index": 0,
+          "imagePath": "Character/Mage/Effect/ElementalShower/dark-a-dodge.img",
+          "imageIndex": 0,
+          "x": -122,
+          "y": -263,
+          "delayMs": 112,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/dark-a-dodge.img`",
+              "0"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "10000"
+            ],
+            "ATTACK BOX": [
+              "-27\t-13\t-1\t55\t26\t221"
+            ]
+          },
+          "sourceDelayMs": 10000
+        },
+        {
+          "index": 1,
+          "imagePath": "Character/Mage/Effect/ElementalShower/dark-a-dodge.img",
+          "imageIndex": 1,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/dark-a-dodge.img`",
+              "1"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "90"
+            ],
+            "ATTACK BOX": [
+              "-26\t-13\t0\t56\t26\t133"
+            ]
+          }
+        },
+        {
+          "index": 2,
+          "imagePath": "Character/Mage/Effect/ElementalShower/dark-a-dodge.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 1000,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/dark-a-dodge.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "1000"
+            ]
+          }
+        },
+        {
+          "index": 3,
+          "imagePath": "Character/Mage/Effect/ElementalShower/dark-a-dodge.img",
+          "imageIndex": 2,
+          "x": -122,
+          "y": -263,
+          "delayMs": 90,
+          "scaleX": 1,
+          "scaleY": 1,
+          "rotation": 0,
+          "rgba": [
+            255,
+            255,
+            255,
+            255
+          ],
+          "blend": "LINEARDODGE",
+          "flipX": false,
+          "flipY": false,
+          "interpolation": 0,
+          "rawFields": {
+            "IMAGE": [
+              "`Character/Mage/Effect/ElementalShower/dark-a-dodge.img`",
+              "2"
+            ],
+            "IMAGE POS": [
+              "-122\t-263"
+            ],
+            "GRAPHIC EFFECT": [
+              "`LINEARDODGE`"
+            ],
+            "DELAY": [
+              "90"
+            ],
+            "SET FLAG": [
+              "1"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "path": "passiveobject/character/mage/elementalshowerfire.obj",
+      "relation": "registered-passiveobject-animation-bindings"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/firedroplayer.ani",
+      "relation": "object-drop-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/firedrop.ani",
+      "relation": "object-drop-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/fireexplayer.ani",
+      "relation": "object-burst-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/fireexp.ani",
+      "relation": "object-burst-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/elementalshowerwater.obj",
+      "relation": "registered-passiveobject-animation-bindings"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/waterdroplayer.ani",
+      "relation": "object-drop-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/waterdrop.ani",
+      "relation": "object-drop-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/waterexplayer.ani",
+      "relation": "object-burst-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/waterexp.ani",
+      "relation": "object-burst-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/elementalshowerlight.obj",
+      "relation": "registered-passiveobject-animation-bindings"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/lightdroplayer.ani",
+      "relation": "object-drop-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/lightdrop.ani",
+      "relation": "object-drop-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/lightexplayer.ani",
+      "relation": "object-burst-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/lightexp.ani",
+      "relation": "object-burst-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/elementalshowerdark.obj",
+      "relation": "registered-passiveobject-animation-bindings"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/darkdroplayer.ani",
+      "relation": "object-drop-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/darkdrop.ani",
+      "relation": "object-drop-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/darkexplayer.ani",
+      "relation": "object-burst-animation"
+    },
+    {
+      "path": "passiveobject/character/mage/animation/elementalshower/darkexp.ani",
+      "relation": "object-burst-animation"
+    },
+    {
+      "path": "character/mage/particle/elementalshower.ptl",
+      "relation": "historical-particle-Z-speed-gravity"
+    },
+    {
+      "path": "character/mage/effect/animation/elementalshowerarea.ani",
+      "relation": "target-area-asset"
+    },
+    {
+      "path": "skill/mage/elementalshower.skl",
+      "relation": "registered-skill-description"
+    }
+  ]
+}

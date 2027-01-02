@@ -1,494 +1,364 @@
-"""The character's look, settled before any action is drawn: four fronts to choose from, then the back of the chosen one.
+"""DNF look: what to decide before drawing a character, the prompt for it, and a check before a candidate is shown.
 
-    dnfmodel style form <ID> [--reference 图 ...]      make, then check, design/<ID>/定妆/清单.json
-    dnfmodel style draw <ID> [--number 2 4 | --more]   paint the fronts with the player's Codex, land and check them, one chart
-    dnfmodel style draw <ID> --prompts                 only write the prompts: this session paints, then `style land <ID>`
-    dnfmodel style pick <ID> 2                         the front the player chose
-    dnfmodel style back <ID> [--prompts] [--redo]      its back; from then on every action sheet is drawn from this pair
-    dnfmodel style face <职业>                          where the eyes go on this class's head
-    dnfmodel style check <1 倍图 ...>                   one sprite against the limits
+    dnfmodel style form <ID>                                  make, then check, design/<ID>/style_form.json
+    dnfmodel style face <职业>                                 where the eyes go on this class's head
+    dnfmodel style board <小人.png> [--out F]                  a 1x sprite enlarged as the board to draw on
+    dnfmodel style prompt <ID> --view front --tall 98          the prompt, filled from the form and the face table
+    dnfmodel style check <图...> [--cell 12] [--type 浅] [--out F]   grid, tones and lone squares against official limits
 
-Form, prompts, landing, limits and charts are the new workflow's own files (h3/引擎), run here as they are and never copied, so
-both ways of working keep one standard. engine() gives them the few things they ask their surroundings for. Passing the check
-means "built like an official sprite"; which one is best is for the player to say. See references/dnf-style.md.
+Rules and numbers are in references/dnf-style.md; data/style.json holds the tables. None of it needs the client or the video
+toolkit. Passing means "built like an official sprite"; whether it looks good is for the player to say.
 """
 from __future__ import annotations
 
-import contextlib
 import functools
-import importlib.util
-import io
 import json
-import os
 from pathlib import Path
-import re
-import sys
-import time
-import types
 
 import dnfmodel_env as env
-from . import craft, draw as painter
-from .common import UserError, emit, norm, read_json, write_json
+from .common import UserError, emit, norm, patch_data, read_json, resolve_project, write_json
 
+WIDE, HIGH = 1024, 1536
 KINDS = ("浅", "中", "深")
-FORM, LIST, BOARD = "清单.json", "出图清单.json", "外观参考.png"
-VIEWS = ("正面", "背面")
-PICTURES = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
-# The new workflow's names for the steps, and what they are called here.
-STEPS = {"定妆画布": "form", "定妆出图": "draw", "定妆落格": "land", "选定妆": "pick", "定妆背面": "back"}
-OPTIONS = {"--再抽": "--more", "--重画": "--redo", "--重做": "--redo", "--参考": "--reference", "--只写提示词": "--prompts"}
-STYLE = ("Style: Image 1 shows this one character {views}, as finished sprite pixel art enlarged. Draw the character once per cell "
-         "with the same richness, tone steps, clean surfaces and outline colours, each outline in the darkest tone of its own material, "
-         "readable at small size.")
-SIDES = (" Where a pose faces left, the side of the head and body nearest the viewer is the character's own left: show there only what "
-         "belongs to the left, while what belongs to the own right side is on the far side, mostly hidden.")
-
-
-# ---------------------------------------------------------------- the new workflow's modules
-
-
-def _kit():
-    kit = craft.bundled()
-    if not kit:
-        raise UserError("画风程序不完整。运行 npx -y dnfmodel setup 重新安装。")
-    return kit
-
-
-def _load(name, folder):
-    """One of its modules under its own name. Nothing is written into the program's folder, not even a bytecode cache."""
-    spec = importlib.util.spec_from_file_location(name, folder / f"{name}.py")
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name], before = module, sys.dont_write_bytecode
-    sys.dont_write_bytecode = True
-    try:
-        spec.loader.exec_module(module)
-    finally:
-        sys.dont_write_bytecode = before
-    return module
+FORM = {
+    "怎么填": "把每个【】换掉。给出图模型看的写英文短句。识别点最多 5 条，排不进的删掉，不要缩小硬塞。材质从 dnfmodel style form 列出的色表里选，"
+              "表里没有的颜色写进 自定色。眼睛比一般角色大的，大眼 写 true",
+    "类型": "【浅 / 中 / 深】", "材质": [], "自定色": "", "一句话": "【姓名、年龄感、气质；孩子写 wholesome all-ages】",
+    "识别点": ["【发型剪影】", "【主衣大色块】", "【一处高饱和小物】", "【袜鞋】"],
+    "镶边": "【只给一种衣料的外沿：哪种颜色、走哪里】", "留空": "【哪几大片里面不画东西】", "深色放哪": "【两三处整块深色：披风里侧 / 裙里 / 袜 / 鞋】",
+    "头发": "【发型发色一句话】", "瞳色": "【亮色 / 深色，例 bright green / dark green】", "大眼": False, "背面": "【背面看到什么】",
+    "左右": "【只在一侧的东西，写角色自己的哪一侧，例 long glove on her own left arm；没有就写 none】",
+    "方向": {"1": "【均衡】", "2": "【留白最多】", "3": "【深色最重】", "4": "【头和领口最细】"},
+}
+FIX = {
+    "孤点": "散点太多，头发和衣料并成长条", "零散单格": "碎格偏多，去掉小花纹和过渡色", "色数": "颜色太多", "深色成片": "整块深色不够，挑一两处衣服里侧、袜或鞋做成整块",
+    "近白": "白不够，受光面用接近纯白的整块", "最亮": "最亮处不够亮", "糊差": "相邻颜色太接近，会糊", "大块平涂": "大面切得太碎", "强边": "线和花纹太密",
+    "最暗": "最深处不够深", "近黑边": "近黑描边的占比不在官方范围", "白边比": "白色旁边描边的深浅不在官方范围",
+}
+PROMPT = """HARD RULES (most important, check them before finishing):
+1. This is real 1x game pixel art shown enlarged {z} times. The picture is a {w} x {h} board of big squares; every square is {z}x{z} screen pixels and holds ONE flat colour. The thinnest line, the smallest dot, one eye pixel = one whole {z}-pixel square. Never draw anything finer than a square, never shift squares by half a step, no blur, no gradient, no anti-aliasing.
+2. The figure is about {tall} squares tall. Keep its size, position, standing pose, hands and feet exactly as in image 1.
+3. Few big shapes: every material is 3 to 5 flat tones, each tone a connected band 2 to 5 squares wide, neighbours one tone apart. No lone squares scattered inside hair or cloth.
+TASK: {task}
+ATTACHED IN ORDER: {attached}
+CHARACTER: {who}, fully clothed, standing calmly, empty hands. {view}
+KEEP READABLE, nothing else: {points}.
+{sides}TRIM: only one, {trim}, one square wide and unbroken. QUIET AREAS: {quiet}. SOLID DARK: {dark}.
+HAIR: 5 to 7 tones, vertical connected locks 1 to 3 squares wide, {hair}; brightest towards the face side of the crown, darkest at the back of the head; tips end in one square; no speckles.
+{face}
+COLOURS (light to dark, use only these ramps): {ramps}. Shadows lean to blue-violet, never plain grey.
+{tone}
+THIS VERSION: {direction}
+Canvas {W}x{H}, portrait. Background plain flat grey RGB 128,128,128, no weapon, no text, no ground shadow, no effects."""
 
 
 @functools.lru_cache(maxsize=1)
-def tone():
-    """The measures and limits. They need nothing but the picture."""
-    return _load("tone", _kit() / "引擎")
+def table():
+    return json.loads((Path(__file__).with_name("data") / "style.json").read_text("utf-8"))
 
 
-@functools.lru_cache(maxsize=1)
-def classes():
-    """{folder name: its data} of the 16 classes that have a body of their own."""
-    return {p.parent.name: read_json(p) for p in sorted((_kit() / "职业库").glob("*/资料.json"))}
-
-
-class Stop(SystemExit):
-    """How its code ends with a sentence for people. It catches this class itself and cuts off the first two characters."""
-    pid = ""
-
-    def __init__(self, text):
-        super().__init__("✗ " + _here(text, self.pid))
-
-
-class KMeans:
-    """The part of scikit-learn's class its code uses, on scipy: this environment has no scikit-learn."""
-    def __init__(self, k, n_init=4, random_state=0):
-        self.k, self.runs, self.seed = k, n_init, random_state
-
-    def fit(self, x):
-        import warnings
-        import numpy as np
-        from scipy.cluster.vq import kmeans2
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")   # an empty cluster is harmless here
-            runs = [kmeans2(np.asarray(x, float), self.k, iter=40, minit="++", seed=self.seed + i) for i in range(self.runs)]
-        self.cluster_centers_ = min(runs, key=lambda r: ((r[0][r[1]] - x) ** 2).sum())[0]
-        return self
-
-
-class Body:
-    """[frame] -> (x, y, RGBA) of the bare body, or of the clothed original when the client cannot be read."""
-    def __init__(self, design, data):
-        self.design, self.data = design, data
-
-    @functools.lru_cache(maxsize=4)
-    def __getitem__(self, slot):
-        import numpy as np
-        from . import sheet
-        frame = sheet.original(self.design, self.data, slot)
-        with contextlib.suppress(Exception, SystemExit):
-            frame = sheet._mannequins(self.design, [slot], [frame])[0]
-        return 0, 0, np.array(frame.convert("RGBA"))
-
-
-def _game():
-    from dnf_paths import GamePathError, require_game
-    try:
-        return require_game()
-    except GamePathError:
-        return env.WORK / "没有游戏"   # its code then finds no official outfits and does without
-
-
-def _job(design, data):
-    for name, job in classes().items():
-        if job["class"] == data.get("class") and job["equipment"] == data.get("equipment", "equipment"):
-            return name, job
-    raise UserError(f"画风资料里没有这个职业（{data.get('class')}）。黑暗武士和缔造者分别用男鬼剑、女法师的外观，按那两个职业建工程。")
-
-
-def folder(design):
-    return env.DESIGN / design / "定妆"
-
-
-def engine(pid):
-    """(refsheet3, project row, design): its look module, working on this project's folder."""
-    from . import sheet
-    row, design, data = sheet._design(pid)
-    name, job = _job(design, data)
-    sheet.original(design, data, job["待机帧"])   # says what to do when the originals were not prepared
-    kit, look = _kit(), folder(design)
-
-    def load(path):
-        return dict(职业=name, 落格={}) if Path(path) == look / "角色.json" else read_json(path)
-    paths, origin = types.ModuleType("paths"), types.ModuleType("origin")
-    vars(paths).update(os=os, sys=sys, json=json, time=time, Path=Path, 人话=type("人话", (Stop,), dict(pid=row["id"])), ROOT=kit, ENG=kit / "引擎", HOME=env.WORK, WORK=env.DESIGN,
-                       C={}, val=lambda k, d=None: d, p=Path, jload=load, jsave=lambda path, value, indent=1: write_json(path, value),
-                       rel=env.rel, game=_game, use_dnf=lambda: None, role_dir=lambda _: look)
-    vars(origin).update(body=lambda _: Body(design, data), frames=lambda _: sheet._reference_dir(design, data))
-    if importlib.util.find_spec("av") is None:
-        sys.modules["av"] = types.ModuleType("av")   # land.py opens recordings with it, never a still picture
-    if importlib.util.find_spec("sklearn") is None:
-        cluster = types.ModuleType("sklearn.cluster")
-        cluster.KMeans = KMeans
-        sys.modules.setdefault("sklearn", types.ModuleType("sklearn"))
-        sys.modules["sklearn.cluster"] = cluster
-    before = os.environ.get("XGY_ROLE")
-    os.environ["XGY_ROLE"] = design
-    sys.modules.update(paths=paths, origin=origin)
-    try:
-        for module in ("ctx", "clean2", "tone", "pitch", "land", "refsheet", "refsheet3"):
-            _load(module, kit / "引擎")
-    finally:
-        os.environ.pop("XGY_ROLE")
-        if before is not None:
-            os.environ["XGY_ROLE"] = before
-        for module in ("paths", "origin"):
-            sys.modules.pop(module, None)
-    look3 = sys.modules["refsheet3"]
-    look3.R.cmd = lambda step, *args: " ".join(["新工艺.cmd", step, *map(str, args)])   # Stop puts it into our words
-    return look3, row, design
-
-
-def _here(text, pid):
-    """Its commands as they are written here."""
-    text = str(text).replace("新工艺.cmd ", "").replace(f" {pid} ", " ")
-    for word, option in OPTIONS.items():
-        text = text.replace(word, option)
-    for step, name in STEPS.items():
-        text = text.replace(step, f"dnfmodel style {name} {pid}")
-    return text
-
-
-def _quiet(call, *args, **kwargs):
-    """The lines it printed. Its report is for its own command line; the verdicts are read back from 把关.json."""
-    said = io.StringIO()
-    with contextlib.redirect_stdout(said):
-        try:
-            call(*args, **kwargs)
-        except Stop as exc:
-            raise UserError("\n".join([*_dropped(said.getvalue()), str(exc.code).removeprefix("✗ ")])) from None
-    return said.getvalue()
-
-
-def _dropped(said):
-    """The pictures it could not use at all, with the reason: those have no verdict."""
-    lines = [line.strip() for line in said.splitlines()]
-    return [line for line in lines if re.match(r"\d+ 号(正面|背面)：", line) and not re.search("：(可以给玩家看|建议重画|已有落格图|已定稿)", line)]
-
-
-# ---------------------------------------------------------------- the steps
-
-
-def _own_pictures(design):
-    home = env.DESIGN / design
-    return [p for p in (*sorted(home.glob("front.*")), *sorted((home / "refs").glob("*"))) if p.suffix.lower() in PICTURES][:4]
-
-
-def form(pid, refs=()):
-    look3, row, design = engine(pid)
-    look = folder(design)
-    path = look / FORM
-    made = not path.exists()
-    kept = list((look / "参考").glob("参考_*.png"))
-    if made or refs or not kept or not (look / "画布_正面.png").exists():
-        _quiet(look3.canvas, refs or ([] if kept else _own_pictures(design)))
-    if made:
-        data = read_json(path)
-        data["怎么填"] = _here(data["怎么填"], row["id"]).replace(f"填完运行 dnfmodel style draw {row['id']}", f"填完再运行一次 dnfmodel style form {row['id']}")
-        write_json(path, data)
-    problem = None
-    try:
-        _quiet(look3.form)
-    except UserError as exc:
-        problem = str(exc)
-    count = len(list((look / "参考").glob("参考_*.png")))
-    if not count:
-        problem = (problem + "\n" if problem else "") + f"还没有玩家的参考图：dnfmodel style form {row['id']} --reference 图片路径"
-    return dict(path=env.rel(path), created=made, ok=not problem, problem=problem, references=count)
-
-
-def _paint(look, pid, prompts, after):
-    """The list its code just wrote: leave it for this session, or have Codex paint it."""
-    path = look / LIST
-    data = read_json(path)
-    data["说明"] = ("每一条单独画一次：按顺序附上“附图”，把“提示词”文件里的话原样交给画图工具，得到的横图（1536×1024）存成“存成”。"
-                  f"不要改图、不要裁。全部存好后运行 {after}")
-    write_json(path, data)
-    if prompts:
-        return dict(list=env.rel(path), pictures=[dict(prompt=env.rel(look / r["提示词"]), images=[env.rel(look / i) for i in r["附图"]],
-                                                       out=env.rel(look / r["存成"])) for r in data["要画的"]], next=after)
-    rows = painter.run(painter.listed(path))
-    if not any(r["ok"] for r in rows):
-        raise UserError(painter.report(rows))
-    return dict(pictures=rows)
-
-
-def _whole(look, view):
-    """This session may have saved half a file. Its code would stop on that with a system message."""
-    for path in sorted(look.glob(f"候选_*_{view}.png")):
-        if not painter.is_picture(path):
-            raise UserError(f"{env.rel(path)} 打不开，不是完整的图片。重新存一次再运行。")
-
-
-def _verdicts(look, view):
-    data = read_json(look / "把关.json", {})
-    rows = [dict(number=int(k.split("_")[0]), ok=not v["硬线"], redraw=v["硬线"], notes=v["提示"], sprite=env.rel(look / f"落格_{k}.png"))
-            for k, v in data.items() if k.endswith("_" + view) and (look / f"落格_{k}.png").is_file()]
-    return sorted(rows, key=lambda r: r["number"])
-
-
-def fronts(pid, numbers=(), more=None, prompts=False):
-    look3, row, design = engine(pid)
-    look, after = folder(design), f"dnfmodel style land {row['id']}"
-    if not (look / FORM).exists():
-        raise UserError(f"还没有清单。先运行 dnfmodel style form {row['id']}，填好再画。")
-    _quiet(look3.draw, which=numbers, more=more, text=True)
-    out = _paint(look, row["id"], prompts, after)
-    return out if prompts else dict(out, **land(pid, look3=look3))
-
-
-def land(pid, redo=False, look3=None):
-    look3, row, design = (look3, *_names(pid)) if look3 else engine(pid)
-    look = folder(design)
-    if not (look / "定妆.json").exists():
-        raise UserError(f"还没有开始定妆。先运行 dnfmodel style form {row['id']}。")
-    _whole(look, "正面")
-    dropped = _dropped(_quiet(look3.landall, redo))
-    for path in look.glob("标尺_*.png"):   # read from the client for painting only; made again when needed
-        path.unlink()
-    return dict(charts=[env.rel(p) for p in sorted(look.glob("候选总图*.png"))], candidates=_verdicts(look, "正面"), dropped=dropped,
-                next=f"dnfmodel style pick {row['id']} 编号")
-
-
-def _names(pid):
-    from . import sheet
-    return sheet._design(pid)[:2]
-
-
-def pick(pid, number):
-    look3, row, design = engine(pid)
-    _quiet(look3.R.pick, number)
-    both = (folder(design) / "背面.png").exists()
-    return dict(number=int(number), back=both, board=reference_board(design), identity=_write_identity(design),
-                next=f"dnfmodel sheet plan {row['id']} --next --mannequin" if both else f"dnfmodel style back {row['id']}")
-
-
-def back(pid, redo=False, prompts=False):
-    look3, row, design = engine(pid)
-    look, after = folder(design), f"dnfmodel style back {row['id']}"
-    number = read_json(look / "定妆.json", {}).get("选定")
-    if not number:
-        raise UserError(f"先让玩家挑正面：dnfmodel style pick {row['id']} 编号")
-    raw, out = look / f"候选_{number}_背面.png", {}
-    if not redo:
-        _whole(look, "背面")
-    try:
-        _quiet(look3.back, redo=redo, text=True)
-        if not raw.exists():
-            out = _paint(look, row["id"], prompts, after)
-            if prompts:
-                return out
-            _quiet(look3.back, text=True)
-    except UserError as exc:
-        raise UserError(f"{exc}\n重画：{after} --redo" if raw.exists() else str(exc)) from None
-    for path in look.glob("标尺_*.png"):
-        path.unlink()
-    verdict = next(r for r in _verdicts(look, "背面") if r["number"] == int(number))
-    return dict(out, number=int(number), chart=env.rel(look / f"正背对照_{number}.png"), verdict=verdict, registered=verdict["ok"],
-                board=reference_board(design), next=f"dnfmodel sheet plan {row['id']} --next --mannequin" if verdict["ok"]
-                else f"dnfmodel style back {row['id']} --redo（重画）或 dnfmodel style pick {row['id']} {number}（看过觉得能用）")
-
-
-# ---------------------------------------------------------------- what the action sheets get
-
-
-def reference_board(design):
-    """The chosen front and back side by side, eight pixels a square: Image 1 of every action sheet."""
-    import numpy as np
-    from PIL import Image
-    look = folder(design)
-    sprites = [np.array(Image.open(look / f"{v}.png").convert("RGBA")) for v in VIEWS if (look / f"{v}.png").exists()]
-    if not sprites:
-        return None
-    sprites = [a[ys.min():ys.max() + 1, xs.min():xs.max() + 1] for a in sprites for ys, xs in [np.nonzero(a[..., 3])]]
-    gap, high = 10, max(a.shape[0] for a in sprites) + 16
-    cells = np.full((high, sum(a.shape[1] + gap for a in sprites) + gap, 3), 128, np.uint8)
-    x = gap
-    for a in sprites:
-        part = cells[high - 8 - a.shape[0]:high - 8, x:x + a.shape[1]]
-        part[a[..., 3] > 0] = a[a[..., 3] > 0][:, :3]
-        x += a.shape[1] + gap
-    Image.fromarray(cells.repeat(8, 0).repeat(8, 1)).save(look / BOARD)
-    return env.rel(look / BOARD)
-
-
-def _form(design):
-    """({item: what was filled in}, the items that are on one side of the character only)."""
-    filled = {k: str(v.get("填") or "").strip().rstrip(".;") for k, v in read_json(folder(design) / FORM, {}).items() if isinstance(v, dict)}
-    return filled, [f"on the character's own {side} side only: {filled[key]}" for side, key in (("right", "只在自己右边"), ("left", "只在自己左边"))
-                    if filled.get(key) and filled[key].lower() not in ("none", "no", "无", "没有")]
-
-
-def _write_identity(design):
-    """The look in words goes into patch.json, where sheets, repairs and `status` read it, unless somebody wrote it by hand."""
-    note, target = folder(design) / "定妆.json", env.DESIGN / design / "patch.json"
-    state, data = read_json(note), read_json(target)
-    character = data.setdefault("character", {})
-    now = str(character.get("identity") or "").strip()
-    if now and "TODO" not in now and now != state.get("外观文字"):
-        return now
-    filled, sides = _form(design)
-    character["identity"] = "; ".join(t for t in (filled.get("人物"), filled.get("完整设计"), *sides) if t)
-    write_json(target, data)
-    write_json(note, dict(state, 外观文字=character["identity"]))
-    return character["identity"]
-
-
-def chosen(design):
-    """What `sheet plan` needs of the chosen look, or None while nothing is chosen."""
-    look = folder(design)
-    if not (look / BOARD).exists() or not (look / "正面.png").exists():
-        return None
-    both = (look / "背面.png").exists()
-    return dict(board=look / BOARD, back=both,
-                style=STYLE.format(views="twice, the front view on the left and the back view on the right" if both else "from the front")
-                + (SIDES if _form(design)[1] else ""))
-
-
-# ---------------------------------------------------------------- face and check
+# ---------------------------------------------------------------- face
 
 
 def face_of(role):
-    """(class id, its data, its face row) for a class id or a name players use."""
+    """(class id, its face row) for a class id or a name players use."""
     from character_catalog import ROLES
-    key = norm(role or "")
-    faces = read_json(_kit() / "引擎" / "模板" / "脸模板.json")
-    for job in classes().values():
-        ident = job["class"] + ("_at" if job["equipment"] == "atequipment" else "")
-        if key and key in map(norm, (ident, job["职业"], *ROLES[ident][:1], *ROLES[ident][2].split())):
-            return ident, faces[job["前缀"]]
-    raise UserError(f"脸模板里没有“{role}”。已有：" + "、".join(j["职业"] for j in classes().values())
-                    + "。黑暗武士和男鬼剑、缔造者和女法师共用素体，查那两个。")
+    key, rows = norm(role or ""), table()["脸"]
+    for ident, row in rows.items():
+        if key and key in map(norm, (ident, row["职业"], *ROLES[ident][:1], *ROLES[ident][2].split())):
+            return ident, row
+    raise UserError(f"脸模板里没有“{role}”。已有：" + "、".join(r["职业"] for r in rows.values())
+                    + "。黑暗武士和缔造者没有量过；按资源索引它们分别和男鬼剑、女法师共用素体，可以查那两个，再和原版小人对一眼。")
+
+
+def face_prompt(row, iris="", big=False):
+    light, _, dark = (iris or "mid tone / dark tone").partition("/")
+    light, dark = light.strip(), (dark or light).strip()
+    up, low = (light, dark) if row["上亮"] else (dark, light)
+    text = (f"FACE: flat skin. The eye line sits {row['眼高比']:.0%} of the way down the bare head (same place as image 1). Near eye: one dark lash line "
+            f"{row['睫']} squares long, directly under it 1 square of white on the left touching {'1 to 2 squares' if big else '1 square'} of iris on the right, ")
+    text += f"two rows high, the upper iris square {up}, the lower one {low}." if row["行数"] == 2 else f"one row high, iris {light}."
+    text += (f" Far eye: {row['瞳距']} squares further right, {'1 to 2 squares' if big else 'one square'} wide, no white." if row["远眼"]
+             else " The far eye is hidden, only a shadow square.")
+    text += (" Brow and lash are one merged dark line sloping down to the nose." if row["男"] and not row["眉"]
+             else " A thin brow one or two tones darker than skin, or hidden by the fringe.")
+    text += (" No mouth.", " Mouth: 1 square.", " Mouth: 2 squares.")[min(2, row["嘴"])]
+    return text + " The fringe never covers the near eye; a side lock falls on the far side of the face, never between the eyes. No highlight dot, no blush, no nose line, no outlined eyeball."
 
 
 def face_text(ident, row):
-    eyes = "；".join(f"{name} {q[0]},{q[1]}" for name, q in zip(("上格", "下格") if row["行数"] == 2 else ("一格",), row["瞳"]))
+    iris = "；".join(f"{'上' if k == 0 else '下'}格 {q[0]},{q[1]}" if row["行数"] == 2 else f"{q[0]},{q[1]}" for k, q in enumerate(row["瞳"]))
     return "\n".join([
         f"{row['职业']}（{ident}）：头高 {row['头高']} 格，头宽 {row['头宽']} 格，眼睛在光头高度的 {row['眼高比']:.0%}",
-        f"近眼：上面压 {row['睫']} 格深睫毛，眼白 {row['白'][0][0]},{row['白'][0][1]}，瞳 {eyes}（24 格头框里的 右,下，从 0 数）"
-        + (f"；远眼再往右 {row['瞳距']} 格，没有眼白" if row["远眼"] else "；远眼看不见") + f"；嘴 {row['嘴']} 格",
-        "只管眼睛的位置和瞳距。改过眼睛要和改之前并排看神态，变差就不改。"])
+        f"近眼：上面压 {row['睫']} 格深睫毛，眼白 {row['白'][0]},{row['白'][1]}，瞳 {iris}（头框里的 右,下，从 0 数）",
+        (f"瞳 2 行，{'上亮下深' if row['上亮'] else '上深下亮'}" if row["行数"] == 2 else "瞳 1 行")
+        + (f"，到远眼 {row['瞳距']} 格，远眼没有眼白" if row["远眼"] else "，远眼看不见，只有一格阴影") + f"，嘴 {row['嘴']} 格",
+        "模板只管眼睛的位置和瞳距。大眼角色的瞳可以 2 格宽。改过眼睛要和改之前并排看神态，变差就不改。"])
 
 
-def check(path, kind=None, view="front"):
+# ---------------------------------------------------------------- form
+
+
+def form_path(design):
+    return env.DESIGN / design / "style_form.json"
+
+
+def form_problems(form):
+    todo = [k for k in FORM if k not in ("怎么填", "方向", "大眼") and ("【" in json.dumps(form.get(k, "" if k == "左右" else "【"), ensure_ascii=False))]
+    out = ["还没填：" + "、".join(todo)] if todo else []
+    if "类型" not in todo and form.get("类型") not in KINDS:
+        out.append("类型 只能是 浅、中、深")
+    points = form.get("识别点")
+    if not isinstance(points, list) or not 1 <= len(points) <= 5:
+        out.append("识别点要 1–5 条，多出来的删掉")
+    materials = form.get("材质") if isinstance(form.get("材质"), list) else []
+    unknown = [str(m) for m in materials if m not in table()["色表"]]
+    if unknown:
+        out.append(f"色表里没有 {'、'.join(unknown)}，写进 自定色")
+    if not materials and not form.get("自定色"):
+        out.append("材质 和 自定色 至少填一项")
+    ways = form.get("方向")
+    if not isinstance(ways, dict) or not any("【" not in str(v) for v in ways.values()):
+        out.append("方向 至少填好一个")
+    return out
+
+
+def load_form(design):
+    path = form_path(design)
+    if not path.exists():
+        raise UserError(f"还没有画风清单。先运行 dnfmodel style form {design}，填好再继续。")
+    form = read_json(path)
+    if not isinstance(form, dict):
+        raise UserError(f"{env.rel(path)} 应该是一个 JSON 对象。改名放一边，再运行 dnfmodel style form {design} 重新建。")
+    return form
+
+
+def form(pid):
+    row = resolve_project(pid)
+    design = row.get("current") or row["designs"][0]
+    path = form_path(design)
+    made = not path.exists()
+    if made:
+        write_json(path, FORM)
+    problems = form_problems(load_form(design))
+    return dict(path=env.rel(path), created=made, ok=not problems, problems=problems, ramps=list(table()["色表"]))
+
+
+def prompt(pid, view, tall, cell=None, way=None, edit=False):
+    row = resolve_project(pid)
+    design = row.get("current") or row["designs"][0]
+    q = load_form(design)
+    problems = form_problems(q)
+    if problems:
+        raise UserError(f"{env.rel(form_path(design))} 还没填好：" + "；".join(problems))
+    ready = [k for k, v in q["方向"].items() if "【" not in str(v)]
+    way = way or ready[0]
+    if way not in ready:
+        raise UserError(f"方向 {way} 没有填。已填：" + "、".join(ready))
+    meta = patch_data(design) or {}
+    if not meta.get("class"):
+        raise UserError("工程还没有确定职业，查不到脸模板。先用 dnfmodel new 建职业工程。")
+    ident = meta["class"] + ("_at" if meta.get("equipment") == "atequipment" else "")
+    z, back = cell or cell_for(tall), view == "back"
+    ramps = [": ".join((name, rgb)) for name, rgb in (table()["色表"][m] for m in q["材质"])] + ([q["自定色"]] if q["自定色"] else [])
+    task = ("Edit image 1: re-pixel this sprite square by square on its own board." if edit
+            else "Repaint image 1 as one sprite of the character described below, in place. Nothing of its old clothes or hair remains.")
+    attached = "(1) the sprite to edit; " + ("(2) the approved FRONT view of the same character: copy its hair, garments, trims, colours and hem height exactly; "
+                                             if back else "") + "then the wanted character, design only."
+    if back:
+        task += " It must be the same character as image 2, seen from behind."
+        face = (f"BACK VIEW: {q['背面']}. A hand or forearm held in front of the body is hidden from behind: only the upper arms and elbows show beside a "
+                "flat plain back. Do not draw front-only parts (face, bow, buttons, buckle, knee guards) on the back.")
+    else:
+        face = face_prompt(table()["脸"][ident], q["瞳色"], q.get("大眼")) if ident in table()["脸"] else (
+            "FACE: same eye position as image 1; near eye = dark upper lash, one white square, one iris square; no highlight dot, no blush, no nose line.")
+    sides = str(q.get("左右") or "").strip()
+    sides = "" if sides.lower() in ("", "none", "无", "没有") else (
+        f"ONE-SIDED PARTS: {sides}. Left and right are the character's own; in this view the character's own right side is at the "
+        f"{'right' if back else 'left'} of the picture. Left and right never swap.\n")
+    text = PROMPT.format(
+        sides=sides,
+        z=z, w=WIDE // z, h=HIGH // z, W=WIDE, H=HIGH, tall=tall, task=task, attached=attached, who=q["一句话"],
+        view="Seen from behind, back of the head only, no face, feet in the same places as image 1." if back else "Facing three-quarters to screen-right.",
+        points="; ".join(f"{i}. {x}" for i, x in enumerate(q["识别点"], 1)), trim=q["镶边"], quiet=q["留空"], dark=q["深色放哪"], hair=q["头发"],
+        face=face, ramps="; ".join(ramps), tone=table()["明暗写法"][q["类型"]], direction=q["方向"][way])
+    return dict(view=view, cell=z, direction=way, size=[WIDE, HIGH], prompt=text)
+
+
+# ---------------------------------------------------------------- board
+
+
+def cell_for(tall):
+    z = min(12, HIGH // (tall + 16))
+    if z < 6:
+        raise UserError(f"人物 {tall} 格高，放不进 {WIDE}×{HIGH} 的画布。要用 1 倍大小的小人。")
+    return z
+
+
+def _sprite(path):
+    """An RGBA array when the file is a 1x sprite with a transparent background, else None."""
     import numpy as np
     from PIL import Image
     try:
-        with Image.open(path) as image:
-            a = np.array(image.convert("RGBA"))
+        image = Image.open(path)
+        image.load()
     except (OSError, ValueError) as exc:
-        raise UserError(f"打不开图片 {path}：{exc}") from None
+        raise UserError(f"打不开图片 {path}：{exc}")
+    a = np.array(image.convert("RGBA"))
     a[..., 3] = np.where(a[..., 3] > 127, 255, 0)
-    ys, xs = np.nonzero(a[..., 3])
-    if a[..., 3].all() or not len(ys) or np.ptp(ys) >= 260:
-        raise UserError(f"{Path(path).name} 不是 1 倍大小的透明底小人（高不超过 260 格）。放大的画存成 候选_编号_正面.png，用 dnfmodel style land 查。")
-    a = a[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    found, measured, redraw, notes = tone().gate(a, kind, view == "back")
-    return dict(file=str(path), ok=not redraw, kind=found, tall=int(a.shape[0]), redraw=redraw, notes=notes,
-                measured={k: round(float(v), 3) for k, v in measured.items()})
+    if a[..., 3].all() or not a[..., 3].any():
+        return None, a
+    from .pixelart import crop
+    a = crop(a)
+    return (a, a) if a.shape[0] <= 260 else (None, a)
+
+
+def board(path, out, cell=None):
+    import numpy as np
+    from PIL import Image
+    a, _ = _sprite(path)
+    if a is None:
+        raise UserError(f"{path} 不是 1 倍大小的透明底小人（高不超过 260 格）。用原版待机帧，或 style check --out 存下的落格图。")
+    z = cell or cell_for(a.shape[0])
+    w, h = WIDE // z, HIGH // z
+    x, y = (w - a.shape[1]) // 2, h - 7 - a.shape[0]
+    if x < 0 or y < 0:
+        raise UserError(f"小人 {a.shape[1]}×{a.shape[0]} 格，每格 {z} 像素放不下。去掉 --cell 让命令自己算。")
+    cells = np.full((h, w, 3), 128, np.uint8)
+    m = a[..., 3] > 0
+    cells[y:y + a.shape[0], x:x + a.shape[1]][m] = a[m][:, :3]
+    big = cells.repeat(z, 0).repeat(z, 1)
+    canvas = np.full((HIGH, WIDE, 3), 128, np.uint8)
+    oy, ox = (HIGH - big.shape[0]) // 2, (WIDE - big.shape[1]) // 2
+    canvas[oy:oy + big.shape[0], ox:ox + big.shape[1]] = big
+    out = Path(out) if out else Path(path).with_name(Path(path).stem + "_board.png")
+    if out.exists():
+        raise UserError(f"{out} 已存在，不覆盖。用 --out 换个名字。")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    Image.fromarray(canvas).save(out)
+    return dict(board=str(out), cell=z, tall=int(a.shape[0]), size=[WIDE, HIGH])
+
+
+# ---------------------------------------------------------------- check
+
+
+def _outside(measured, limits):
+    count = ("最亮", "最暗", "色数")
+    rows = []
+    for name, (low, high) in limits.items():
+        value = measured[name]
+        if value is None or low <= round(value, 3) <= high:
+            continue
+        show = (lambda x: f"{x:.0f}") if name in count else (lambda x: f"{x * 100:.1f}".removesuffix(".0") + "%")
+        want = f"不超过 {show(high)}" if low == 0 else f"至少 {show(low)}" if high in (1, 256) else f"{show(low)}–{show(high)}"
+        rows.append(dict(name=name, value=round(float(value), 3), text=f"{name} {show(value)}（{want}）：{FIX[name]}"))
+    return rows
+
+
+def judge(a, kind=None, face=False):
+    """Check one 1x sprite. hard: do not show it yet. notes: look closer, official art breaks these now and then."""
+    from . import pixelart
+    m = pixelart.measure(a)
+    natural = "浅" if m["浅色"] > .33 else "深" if m["暗色"] > .45 else "中"
+    m["白边比"] = pixelart.white_edge(a)
+    kind = kind or natural
+    hard = _outside(m, table()["硬线"][kind])
+    taken = {r["name"] for r in hard}
+    notes = [r for r in _outside(m, table()["提示线"][kind]) if r["name"] not in taken]
+    if kind != natural:
+        notes.append(dict(name="类型", value=None, text=f"按“{kind}”检查，但这张图量出来是“{natural}”"))
+    if m["色数"] > 120:
+        notes.append(dict(name="缩小的帧", value=None, text="颜色很多，像是高清图缩小得到的动作帧。这些线是给按格画的定妆图定的，动作帧按 quality.md 查"))
+    if face and not pixelart.eye_found(a):
+        notes.append(dict(name="眼睛", value=None, text="没找到“左眼白右瞳、上压睫毛”的眼睛，放大看脸"))
+    return dict(kind=kind, tall=int(a.shape[0]), hard=hard, notes=notes,
+                measured={k: None if v is None else round(float(v), 3) for k, v in m.items()})
+
+
+def check(path, cell=None, kind=None, view="front", out=None):
+    from . import pixelart
+    a, raw = _sprite(path)
+    result, found = {}, None
+    if a is None:
+        if not cell:
+            raise UserError(f"{Path(path).name} 是放大的画，要说明每格几像素：--cell 12（style board 输出的 cell）。")
+        if not 6 <= cell <= 20:
+            raise UserError("--cell 要在 6–20 之间。")
+        if min(raw.shape[:2]) < 30 * cell:
+            raise UserError(f"{Path(path).name} 太小，每格 {cell} 像素不到 30 格宽。")
+        import numpy as np
+        back = np.where(raw[..., 3:] > 0, raw[..., :3], 128).astype(np.uint8)
+        found = pixelart.grid(back, cell)
+        a = pixelart.land(back, cell)
+        if a is None:
+            raise UserError(f"{Path(path).name} 里没找到人物。背景要是一整片纯灰。")
+    result = judge(a, kind, face=view == "front")
+    if found:
+        result["grid"] = found
+        if not found["合格"]:
+            width = f"约 {found['格宽']:g} 像素" if found["格宽"] else "量不出"
+            result["hard"].insert(0, dict(name="按格画", value=found["格宽"], text=f"按格画：实际一格{width}（要 {cell}），碎段 {found['碎段']:.0%}。落格会碎，重画"))
+    if out:
+        from PIL import Image
+        target = Path(out)
+        if target.exists():
+            raise UserError(f"{target} 已存在，不覆盖。用 --out 换个名字。")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(a).save(target)
+        result["sprite"] = str(target)
+    return dict(file=str(path), ok=not result["hard"], **result)
+
+
+def check_text(r):
+    m = r["measured"]
+    grid = f"实际一格约 {r['grid']['格宽']:g} 像素，" if r.get("grid", {}).get("格宽") else ""
+    lines = [f"{Path(r['file']).name}：{dict(中='中间').get(r['kind'], r['kind'])}色角色，高 {r['tall']} 格，{grid}单格 {m['零散单格']:.0%}，孤点 {m['孤点']:.0%}。"
+             + ("必查项全过" if r["ok"] else "先不要给玩家看")]
+    lines += [f"  不合格  {x['text']}" for x in r["hard"]] + [f"  放大看  {x['text']}" for x in r["notes"]]
+    return "\n".join(lines)
 
 
 # ---------------------------------------------------------------- command
 
 
-def _verdict_text(r, name):
-    return "\n".join([f"{name}：" + ("可以给玩家看" if r["ok"] else "建议重画：" + "；".join(r["redraw"]))] + [f"  提示：{n}" for n in r["notes"]])
-
-
-def _land_text(r):
-    rows = [painter.report(r["pictures"])] if r.get("pictures") else []
-    rows += [_verdict_text(c, f"{c['number']} 号") for c in r["candidates"]] + r["dropped"]
-    return "\n".join([*rows, "给玩家看：" + "、".join(r["charts"]), "请玩家自己挑一个编号，不要替他选。挑好：" + r["next"]
-                      + "。都不满意：把他的话写进清单，再加 --more 抽一组"])
-
-
-def _list_text(r):
-    return f"没有画图。照 {r['list']} 一张一张画好，按名字存好，再运行 {r['next']}：\n" + "\n".join(f"  {p['out']}" for p in r["pictures"])
-
-
 def cmd_style(a):
-    if a.cmd == "face" and not a.target:
-        rows = {ident: row for ident, row in (face_of(j["职业"]) for j in classes().values())}
-        return emit(rows, a.json, "\n".join(face_text(k, r).splitlines()[0] for k, r in rows.items()))
-    if not a.target:
-        raise UserError("要写图片路径。" if a.cmd == "check" else f"要写工程：dnfmodel style {a.cmd} <ID>")
-    if a.cmd == "check":
-        rows = [check(p, a.type, a.view) for p in a.target]
-        emit(rows, a.json, "\n".join(_verdict_text(r, f"{Path(r['file']).name}（{r['kind']}色角色，高 {r['tall']} 格）") for r in rows))
-        return 0 if all(r["ok"] for r in rows) else 1
-    if len(a.target) != (2 if a.cmd == "pick" else 1) or a.cmd == "pick" and not a.target[1].isdigit():
-        raise UserError("要写工程和玩家选的编号：dnfmodel style pick <ID> 2" if a.cmd == "pick" else "这个命令一次只收一个目标。")
-    pid = a.target[0]
     if a.cmd == "face":
-        ident, row = face_of(pid)
-        return emit(dict(id=ident, **row), a.json, face_text(ident, row))
+        if not a.target:
+            rows = table()["脸"]
+            return emit(rows, a.json, "\n".join(face_text(*face_of(k)).splitlines()[0] for k in rows))
+        ident, row = face_of(a.target[0])
+        return emit(dict(id=ident, **row, prompt=face_prompt(row)), a.json, face_text(ident, row))
+    if not a.target:
+        raise UserError({"form": "需要工程：dnfmodel style form <ID>", "prompt": "需要工程：dnfmodel style prompt <ID> --tall <小人高多少格>",
+                         "board": "需要 1 倍小人：dnfmodel style board <小人.png>", "check": "需要图片：dnfmodel style check <图> --cell 12"}[a.cmd])
+    if len(a.target) > 1 and (a.cmd != "check" or a.out):
+        raise UserError("这个命令一次只收一个目标。" if a.cmd != "check" else "--out 只能配一张图。")
     if a.cmd == "form":
-        r = form(pid, a.reference or ())
-        return emit(r, a.json, f"{r['path']} 填好了，可以画了" if r["ok"] else r["problem"])
-    if a.cmd == "draw":
-        r = fronts(pid, a.number or (), a.more, a.prompts)
-        return emit(r, a.json, _list_text(r) if a.prompts else _land_text(r))
-    if a.cmd == "land":
-        r = land(pid, a.redo)
-        return emit(r, a.json, _land_text(r))
-    if a.cmd == "pick":
-        r = pick(pid, a.target[1])
-        return emit(r, a.json, f"已选定 {r['number']} 号。下一步：{r['next']}")
-    r = back(pid, a.redo, a.prompts)
-    if a.prompts and "list" in r:
-        return emit(r, a.json, _list_text(r))
-    text = "\n".join([*([painter.report(r["pictures"])] if r.get("pictures") else []), _verdict_text(r["verdict"], f"{r['number']} 号背面"),
-                      f"放大看 {r['chart']}：左右有没有画反，背上有没有长出脸和正面的扣子",
-                      ("正背面已登记，动作表会照着画。" if r["registered"] else "没有登记。") + "下一步：" + r["next"]])
-    return emit(r, a.json, text)
+        r = form(a.target[0])
+        return emit(r, a.json, (f"已建好 {r['path']}，把【】换掉再运行一次。" if r["created"] else f"{r['path']}：" + ("填好了" if r["ok"] else "；".join(r["problems"])))
+                    + f"\n色表：{'、'.join(r['ramps'])}")
+    if a.cmd == "prompt":
+        if not a.tall:
+            raise UserError("要写 --tall：小人高多少格（style board 会输出）。")
+        r = prompt(a.target[0], a.view, a.tall, a.cell, a.direction, a.edit)
+        return emit(r, a.json, r["prompt"])
+    if a.cmd == "board":
+        r = board(a.target[0], a.out, a.cell)
+        return emit(r, a.json, f"底图 {r['board']}：每格 {r['cell']} 像素，人物高 {r['tall']} 格")
+    rows = [check(p, a.cell, a.type, a.view, a.out) for p in a.target]
+    emit(rows, a.json, "\n".join(map(check_text, rows)))
+    return 0 if all(r["ok"] for r in rows) else 1
 
 
 def register(add):
-    sp = add("style", cmd_style, "定妆：填清单，画一组正面给玩家挑，再画选中那张的背面，之后的动作表都照它画")
-    sp.add_argument("cmd", choices=["form", "draw", "land", "pick", "back", "face", "check"])
-    sp.add_argument("target", nargs="*", help="工程；pick 后面再写编号；face 写职业；check 写 1 倍小人的图")
-    sp.add_argument("--reference", nargs="+", help="form：玩家的参考图。不写就用建工程时的那张")
-    sp.add_argument("--number", nargs="+", type=int, help="draw：只画这几号")
-    sp.add_argument("--more", nargs="?", type=int, const=4, help="draw：再抽几张，编号接着往下排（默认 4 张）")
-    sp.add_argument("--prompts", action="store_true", help="draw、back：不调 Codex，只写提示词和出图清单，由当前会话自己画")
-    sp.add_argument("--redo", action="store_true", help="land：重新落格；back：把原来的背面挪开重画")
+    sp = add("style", cmd_style, "DNF 画风：出图前的取舍清单、脸模板、底图和提示词，给玩家看之前的把关")
+    sp.add_argument("cmd", choices=["form", "face", "board", "prompt", "check"])
+    sp.add_argument("target", nargs="*", help="form/prompt：工程；face：职业；board：1 倍小人；check：一张或几张图")
+    sp.add_argument("--cell", type=int, help="放大的画每格几像素（board 会输出）")
     sp.add_argument("--type", choices=KINDS, help="check：按哪一类检查，不写就按图判断")
-    sp.add_argument("--view", choices=["front", "back"], default="front", help="check：正面还是背面")
+    sp.add_argument("--view", choices=["front", "back"], default="front")
+    sp.add_argument("--tall", type=int, help="prompt：小人高多少格")
+    sp.add_argument("--direction", help="prompt：用清单里的哪个方向，例如 2")
+    sp.add_argument("--edit", action="store_true", help="prompt：底图已经是这个角色的旧小人，照着重画")
+    sp.add_argument("--out", help="board：底图存哪；check：把落成 1 倍的小人存下来")
     return sp

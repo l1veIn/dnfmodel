@@ -1,0 +1,63 @@
+{"t": "2026-11-24 23:27:25", "op": "open", "by": "user", "note": "1 2  3 8  9 10这几帧的头部亮度是不是稍微高了一些？跟567相比？", "asset": "character", "unit": "默认走路", "frames_version": 1795518040, "frames": [], "marks": [], "issue": 1}
+{"t": "2026-11-24 23:27:30", "op": "pass", "by": "user", "asset": "character", "unit": "待机站立", "frames_version": 1795518041}
+{"t": "2026-11-24 23:28:46", "op": "pass", "by": "user", "asset": "character", "unit": "战斗待机", "frames_version": "1795518041689321900:dec495620bfee1c076b748da"}
+{"t": "2026-11-24 23:28:54", "op": "pass", "by": "user", "asset": "character", "unit": "战斗跑", "frames_version": 1795518042}
+{"t": "2026-11-24 23:29:53", "op": "open", "by": "user", "note": "26帧的头套跟前三帧画风有点不一样啊，需要重画", "asset": "character", "unit": "前冲", "frames_version": 1795518042, "frames": [], "marks": [], "issue": 2}
+{"t": "2026-11-24 23:31:10", "op": "open", "by": "user", "note": "34 35帧，白肚皮画到背部了，这两帧白肚皮应该在下面，我觉得可以不画，或者只画一点点", "asset": "character", "unit": "前冲摔倒", "frames_version": 1795518043, "frames": [], "marks": [], "issue": 3}
+{"t": "2026-11-24 23:34:09", "op": "open", "by": "user", "note": "36 37 38前面的脚还是黑色。", "asset": "character", "unit": "碎霸", "frames_version": "1795518043838437500:aa0f224f3b709e56c91aad5f", "frames": [], "marks": [], "issue": 4}
+{"t": "2026-11-24 23:35:03", "op": "open", "by": "user", "note": "44帧抬起来的脚没处理，还是黑色，注意旁边是尾巴别染错了", "asset": "character", "unit": "召唤", "frames_version": 1795518044, "frames": [], "marks": [], "issue": 5}
+{"t": "2026-11-24 23:35:06", "op": "pass", "by": "user", "asset": "character", "unit": "蹲伏", "frames_version": 1795518044}
+{"t": "2026-11-24 23:35:15", "op": "pass", "by": "user", "asset": "character", "unit": "杰克爆弹", "frames_version": 1795518045}
+{"t": "2026-11-24 23:36:04", "op": "open", "by": "user", "note": "67 到 70帧也是，图片右侧是抬起来的脚，能看到脚底板，现在还是黑色没处理", "asset": "character", "unit": "落花掌", "frames_version": 1795518046, "frames": [], "marks": [], "issue": 6}
+{"t": "2026-11-24 23:36:29", "op": "pass", "by": "user", "asset": "character", "unit": "跳跃", "frames_version": "1795518047304370700:79c8c1a2ac6f32177208ab03"}
+{"t": "2026-11-24 23:37:41", "op": "open", "by": "user", "note": "89帧头套好像少画了一笔，直接把88帧的头套复制过来吧。", "asset": "character", "unit": "跳跃平A", "frames_version": 1795518048, "frames": [], "marks": [], "issue": 7}
+{"t": "2026-11-24 23:39:20", "op": "pass", "by": "user", "asset": "character", "unit": "啦啦啦", "frames_version": "1795518049319573700:d090ad3e2e7342ccf4c189d7"}
+{"t": "2026-11-24 23:41:01", "op": "open", "by": "user", "note": "118不对，直接把119帧复制到118就行", "asset": "character", "unit": "三段平A", "frames_version": "1795518050909372900:f380dc58643e4d368dbca226", "frames": [], "marks": [], "issue": 8}
+{"t": "2026-11-24 23:43:39", "op": "pass", "by": "user", "asset": "character", "unit": "受击", "frames_version": "1795518051071792600:f7b3312e589a1d748b14de68"}
+{"t": "2026-11-24 23:44:07", "op": "pass", "by": "user", "asset": "character", "unit": "受击倒地", "frames_version": "1795518051479275600:ffaa29f50d8d0892ab915959"}
+{"t": "2026-11-24 23:44:41", "op": "open", "by": "user", "note": "139帧不对，直接把140帧复制过去就行", "asset": "character", "unit": "魔法星弹", "frames_version": 1795518052, "frames": [], "marks": [], "issue": 9}
+{"t": "2026-11-24 23:45:40", "op": "pass", "by": "user", "asset": "character", "unit": "加buff", "frames_version": "1795518052556642400:3448329bc616d3a21eabfa6b"}
+{"t": "2026-11-24 23:46:45", "op": "pass", "by": "user", "asset": "character", "unit": "鞭挞", "frames_version": "1795518053161077700:1c95539f9ce204842b7b0159"}
+{"t": "2026-11-24 23:46:52", "op": "pass", "by": "user", "asset": "character", "unit": "魔道学者修东西", "frames_version": 1795518053}
+{"t": "2026-11-24 23:47:23", "op": "pass", "by": "user", "asset": "character", "unit": "魔道学者丢东西", "frames_version": "1795518053841494600:c7a53119fa676f556ee21496"}
+{"t": "2026-11-24 23:47:41", "op": "pass", "by": "user", "asset": "character", "unit": "魔道学者修东西2", "frames_version": "1795518054083408100:3dd2b74b66d956083ded1f47"}
+{"t": "2026-11-24 23:47:51", "op": "pass", "by": "user", "asset": "character", "unit": "召唤骑士", "frames_version": 1795518054}
+{"t": "2026-11-24 23:47:57", "op": "pass", "by": "user", "asset": "character", "unit": "驱散", "frames_version": 1795518054}
+{"t": "2026-11-25 00:16:47", "op": "fixed", "by": "claude", "note": "走路第 1、2、3、8、9、10 帧收低帽身、头发和皮肤的偏亮档，眼睛和黄嘴高光保留。", "issue": 1, "frames_version": 1795536947}
+{"t": "2026-11-25 00:16:47", "op": "fixed", "by": "claude", "note": "第 26 帧按第 25 帧的侧脸画风重新做头套，局部校对虹膜方向与袖口遮挡。", "issue": 2, "frames_version": 1795536947}
+{"t": "2026-11-25 00:16:47", "op": "fixed", "by": "claude", "note": "第 34、35 帧清去背面的白腹残片，填回原有的炭灰明暗。", "issue": 3, "frames_version": 1795536947}
+{"t": "2026-11-25 00:16:47", "op": "fixed", "by": "claude", "note": "第 36–38 帧前脚掌补成黄脚，保留原有脚底轮廓和你保存的头套位移。", "issue": 4, "frames_version": "1795536947944030500:aa0f224f3b709e56c91aad5f"}
+{"t": "2026-11-25 00:16:47", "op": "fixed", "by": "claude", "note": "第 44 帧只补黄抬起的脚底，旁边的深色尾巴保留原色。", "issue": 5, "frames_version": 1795536947}
+{"t": "2026-11-25 00:16:47", "op": "fixed", "by": "claude", "note": "第 67–70 帧补黄右侧露出的脚底，前景袖口保持原来的遮挡。", "issue": 6, "frames_version": 1795536947}
+{"t": "2026-11-25 00:16:47", "op": "fixed", "by": "claude", "note": "第 89 帧用第 88 帧的前后头套层，衣身和原短杖按第 89 帧。", "issue": 7, "frames_version": 1795536947}
+{"t": "2026-11-25 00:16:47", "op": "fixed", "by": "claude", "note": "将第 119 帧的人物图层复制到第 118 帧，使用第 118 帧的原版武器层。", "issue": 8, "frames_version": "1795536947994944100:cd69b5547e30193382c2724f"}
+{"t": "2026-11-25 00:16:47", "op": "fixed", "by": "claude", "note": "将第 140 帧的人物图层复制到第 139 帧，使用第 139 帧的原版武器层。", "issue": 9, "frames_version": 1795536948}
+{"t": "2026-11-25 00:17:21", "op": "verify", "by": "user", "issue": 1}
+{"t": "2026-11-25 00:17:23", "op": "pass", "by": "user", "asset": "character", "unit": "默认走路", "frames_version": 1795536947}
+{"t": "2026-11-25 00:17:29", "op": "verify", "by": "user", "issue": 2}
+{"t": "2026-11-25 00:17:30", "op": "pass", "by": "user", "asset": "character", "unit": "前冲", "frames_version": 1795536947}
+{"t": "2026-11-25 00:17:43", "op": "verify", "by": "user", "issue": 3}
+{"t": "2026-11-25 00:17:51", "op": "open", "by": "user", "note": "31帧也有这个问题，上轮忘记标记了", "asset": "character", "unit": "前冲摔倒", "frames_version": 1795536947, "frames": [], "marks": [], "issue": 10}
+{"t": "2026-11-25 00:17:57", "op": "verify", "by": "user", "issue": 4}
+{"t": "2026-11-25 00:17:58", "op": "pass", "by": "user", "asset": "character", "unit": "碎霸", "frames_version": "1795536947944030500:aa0f224f3b709e56c91aad5f"}
+{"t": "2026-11-25 00:18:04", "op": "verify", "by": "user", "issue": 5}
+{"t": "2026-11-25 00:18:05", "op": "pass", "by": "user", "asset": "character", "unit": "召唤", "frames_version": 1795536947}
+{"t": "2026-11-25 00:18:09", "op": "verify", "by": "user", "issue": 6}
+{"t": "2026-11-25 00:18:09", "op": "pass", "by": "user", "asset": "character", "unit": "落花掌", "frames_version": 1795536947}
+{"t": "2026-11-25 00:18:15", "op": "verify", "by": "user", "issue": 7}
+{"t": "2026-11-25 00:18:21", "op": "pass", "by": "user", "asset": "character", "unit": "跳跃平A", "frames_version": 1795536947}
+{"t": "2026-11-25 00:18:29", "op": "verify", "by": "user", "issue": 8}
+{"t": "2026-11-25 00:18:32", "op": "pass", "by": "user", "asset": "character", "unit": "三段平A", "frames_version": "1795536947994944100:cd69b5547e30193382c2724f"}
+{"t": "2026-11-25 00:18:35", "op": "verify", "by": "user", "issue": 9}
+{"t": "2026-11-25 00:18:36", "op": "pass", "by": "user", "asset": "character", "unit": "魔法星弹", "frames_version": 1795536948}
+{"t": "2026-11-25 00:29:03", "op": "fixed", "by": "claude", "note": "修复第31帧背面白肚皮漏色。用相邻的企鹅深灰色补齐，保留原透明轮廓、头套和武器位置。", "issue": 10, "frames_version": 1795537630}
+{"t": "2026-11-25 09:39:58", "op": "pass", "by": "user", "asset": "character", "unit": "待机站立", "frames_version": 1795570660}
+{"t": "2026-11-25 09:42:03", "op": "pass", "by": "user", "asset": "character", "unit": "战斗待机", "frames_version": "1795518041689321900:3fe2108d9247332259f93441"}
+{"t": "2026-11-25 09:42:05", "op": "pass", "by": "user", "asset": "character", "unit": "待机站立", "frames_version": "1795570660223265800:d8ed019d6154c1dadae73f73"}
+{"t": "2026-11-25 09:42:06", "op": "pass", "by": "user", "asset": "character", "unit": "默认走路", "frames_version": "1795536947898977600:41d4f8e9fabe35593aa93227"}
+{"t": "2026-11-25 09:42:10", "op": "pass", "by": "user", "asset": "character", "unit": "前冲摔倒", "frames_version": 1795537630}
+{"t": "2026-11-25 09:42:11", "op": "verify", "by": "user", "issue": 10}
+{"t": "2026-11-25 09:42:12", "op": "pass", "by": "user", "asset": "character", "unit": "前冲摔倒", "frames_version": 1795537630}
+{"t": "2026-11-25 09:43:49", "op": "open", "by": "user", "note": "59到62这几帧，头套的视线方向不太对，成了面向屏幕了，实际上看原图头套视线是面向肚皮方向的。不是面向镜头", "asset": "character", "unit": "杰克爆弹", "frames_version": 1795518045, "frames": [], "marks": [], "issue": 11}
+{"t": "2026-11-25 09:44:24", "op": "note", "by": "user", "note": "跟战斗待机时候的头套视线方向是一样的", "issue": 11}
+{"t": "2026-11-25 09:49:27", "op": "fixed", "by": "claude", "note": "第59–62帧采用战斗待机同向头套，视线随原动作朝右下。逐帧对齐头颈、围巾和袖口。", "issue": 11, "frames_version": 1795571347}

@@ -1,0 +1,180 @@
+{
+ "fix_a": {
+  "frames": [
+   1,
+   2,
+   3,
+   26,
+   29,
+   30,
+   31,
+   49
+  ],
+  "skip": [
+   1,
+   2
+  ]
+ },
+ "fix_b": {
+  "frames": [
+   61,
+   62,
+   75,
+   77,
+   78,
+   81,
+   104,
+   107
+  ],
+  "note": "Arms that reach toward a dot high above her head or far from her body must be drawn fully straight and long enough that the fist is centered on the dot.",
+  "skip": [
+   81,
+   104,
+   107
+  ]
+ },
+ "fix_c": {
+  "frames": [
+   115,
+   119,
+   121,
+   126,
+   130,
+   134
+  ],
+  "note": "Arms that reach toward a dot high above her head or far from her body must be drawn fully straight and long enough that the fist is centered on the dot.",
+  "skip": [
+   126
+  ]
+ },
+ "buff_var": {
+  "frames": [
+   109,
+   110,
+   111,
+   112
+  ],
+  "from": 109,
+  "apply": "whole",
+  "prompt": "Image 1 is a sheet of {count} copies of the same finished drawing of an anime catgirl, in a 4 by 2 grid on a flat gray background.\n\nRedraw every cell keeping her body EXACTLY as drawn: same pose, same place and size in the cell, same face, head, arms, hands, legs, boots and clothes. She stands perfectly still while gathering power; only the loose parts move with a rising aura, a different moment in each cell: cell 1 almost at rest; cell 2 the hair ends, coat tails and sleeve hems begin to lift; cell 3 they float highest and her fluffy violet tail curls up naturally; cell 4 they settle back down. The tail is always one whole continuous tail rooted behind her pelvis, rising in a smooth curve, never cut or broken. Same clean cel shading and outlines as Image 1. Background: flat uniform medium gray RGB 128 128 128, no grid lines, no text, no effects."
+ },
+ "fix_d": {
+  "frames": [
+   61,
+   66,
+   67,
+   68
+  ],
+  "note": "In the high-kick cells both fists are tucked behind her back on the left side of her body at the dots: move each fist exactly onto its dot. The raised fist above her head reaches fully up to its dot.",
+  "skip": [
+   66,
+   67,
+   68
+  ]
+ },
+ "mount_arms": {
+  "frames": [
+   104,
+   105,
+   106,
+   107,
+   108
+  ],
+  "from": 103,
+  "apply": "whole",
+  "note": "Her body, head, face, hair, tail, kneeling legs and boots must stay EXACTLY as in Image 1 in every cell: only her two arms move. Where a dot is low and far in front of her, past her knee, she punches down to it with one fully straight arm reaching from the shoulder. Where a dot is behind her head, that forearm is raised with the elbow up and the fist at the dot.",
+  "skip": [
+   104,
+   105,
+   106,
+   107,
+   108
+  ]
+ },
+ "dash_var": {
+  "frames": [
+   126,
+   127,
+   128,
+   129
+  ],
+  "from": 127,
+  "apply": "whole",
+  "prompt": "Image 1 is a sheet of {count} copies of the same finished drawing of an anime catgirl, in a 4 by 2 grid on a flat gray background.\n\nRedraw every cell keeping her body EXACTLY as drawn: same pose, same place and size in the cell, same head, face, ears, raised arm and fists, legs, boots and clothes. She holds this pose after a fast spinning dash; only her very long hair swings, a different moment in each cell: cell 1 the long hair whips out far behind her to the left in a wide horizontal arc; cell 2 it streams back to the left and starts to fall; cell 3 it falls down behind her back; cell 4 it hangs down her back, settling, with only the ends still swaying. Her ahoge and coat tails may sway slightly. The hair always grows from the same head: the top of her head, her bangs and ears never change. Same clean cel shading and outlines as Image 1. Background: flat uniform medium gray RGB 128 128 128, no grid lines, no text, no effects."
+ },
+ "throw_var": {
+  "frames": [
+   79,
+   80,
+   81,
+   82
+  ],
+  "from": 79,
+  "apply": "whole",
+  "prompt": "Image 1 is a sheet of {count} copies of the same finished drawing of an anime catgirl, in a 4 by 2 grid on a flat gray background.\n\nRedraw every cell keeping her body EXACTLY as drawn: same lunge, same place and size in the cell, same head, face, ears, outstretched arm and open hand, legs, boots and clothes. She holds this pose after throwing; only her long back hair and the coat tails swing down, a different moment in each cell: cell 1 the long hair streams straight out far behind her to the left; cell 2 it starts to drop; cell 3 it falls lower behind her; cell 4 it hangs down her back. Her ahoge may bob slightly. The top of her head, her bangs, ears and hair buns never change. Same clean cel shading and outlines as Image 1. Background: flat uniform medium gray RGB 128 128 128, no grid lines, no text, no effects."
+ },
+ "idle_tail": {
+  "frames": [
+   5,
+   6,
+   7,
+   8
+  ],
+  "from": 4,
+  "apply": "loose",
+  "save_to": "tail",
+  "body_grow": 3,
+  "head_lock": 9,
+  "prompt": "Image 1 is a sheet of {count} copies of the same finished drawing of an anime catgirl, in a 4 by 2 grid on a flat gray background.\n\nRedraw every cell keeping her EXACTLY as drawn: same fighting stance, same place and size in the cell, same head, face, ears, arms, fists, legs, boots and clothes. Only her fluffy violet tail moves, a SMALL playful sway: it stays rooted and hanging where it is now, and only its lower half swings a little, a different moment in each cell: cell 1 the tip curls slightly outward; cell 2 the lower half swings a little to the left with the tip flicking up; cell 3 it swings back past center a little; cell 4 it settles back almost to where it is in Image 1. The tail moves by no more than about its own width. It is always one whole continuous tail. Same clean cel shading and outlines as Image 1. Background: flat uniform medium gray RGB 128 128 128, no grid lines, no text, no effects.",
+  "free_nonskin_below": 0.45
+ },
+ "mount_arms2": {
+  "frames": [
+   104,
+   105,
+   106,
+   107,
+   108
+  ],
+  "from": 103,
+  "apply": "whole",
+  "note": "This is a ground-pound: she kneels on a pinned enemy (not drawn) and hammers down. Her body, head, face, hair, tail, kneeling legs and boots stay EXACTLY as in Image 1; only her arms move. In every cell her FAR arm stays raised high with the fist cocked above her head at the upper dot. Her NEAR arm does the hitting: cell 1 it punches straight down and forward to the low dot past her knee, arm fully straight from the shoulder; cell 2 that fist is pulled back to her stomach at the lower dot; cell 3 it is drawn up to her chest at the dot, winding up; cell 4 it punches straight down and forward to the low dot again, arm fully straight; cell 5 it is pulled back to her chin at the dot. Her forearms are bare with short frilled white cuffs above the elbows, exactly as in Image 1, and always drawn in front of her hair."
+ },
+ "mount_follow": {
+  "frames": [
+   108,
+   106
+  ],
+  "from": {
+   "108": 107,
+   "106": 105
+  },
+  "apply": "whole",
+  "dots": true,
+  "prompt": "Image 1 is a sheet of {count} finished drawings of the same anime catgirl kneeling on a pinned enemy (not drawn) and hammering him with her fists, in a 4 by 2 grid on a flat gray background. Each cell is the NEXT animation frame after the drawing shown in it, so change it only a little: same character, face, hair, ears, tail, outfit, sleeves, kneeling legs and boots, same place and size in the cell.\n\nCell 1: after the punch she pulls her outstretched right fist (the near arm, punching down to the lower right) back up to her chin, elbow bent, the fist at the magenta dot by her chin; her torso straightens slightly, rising a little out of the twist. Her raised far fist stays cocked above her head at the upper dot.\nCell 2: winding up for the next blow: she draws her near fist up from her stomach to her chest, by her near shoulder, at the right magenta dot, elbow bent down; her raised far fist comes down a little to beside her head at the left dot; her torso straightens slightly, sitting a little more upright.\n\nEach fist sits centered on its magenta dot; remove all magenta. Same clean cel shading and outlines as Image 1. Background: flat uniform medium gray RGB 128 128 128, no grid lines, no text."
+ },
+ "mount_follow2": {
+  "frames": [
+   103
+  ],
+  "from": {
+   "103": 108
+  },
+  "apply": "whole",
+  "dots": true,
+  "prompt": "Image 1 is a sheet with one finished drawing of an anime catgirl kneeling on a pinned enemy (not drawn) between punches, in a 4 by 2 grid on a flat gray background (only cell 1 is used). Redraw cell 1 as the NEXT animation frame, changing it only a little: same character, face, hair, ears, tail, outfit, sleeves, kneeling legs and boots, same place and size in the cell. Her torso straightens once more, turning back a little toward the viewer and sitting more upright, ready for the next blow; her near fist stays at her chin at the right magenta dot and her raised far fist stays cocked above her head at the upper dot. Each fist sits centered on its magenta dot; remove all magenta. Same clean cel shading and outlines as Image 1. Background: flat uniform medium gray RGB 128 128 128, no grid lines, no text."
+ },
+ "mount_fix": {
+  "frames": [
+   103,
+   106
+  ],
+  "from": {
+   "103": 108,
+   "106": 105
+  },
+  "apply": "whole",
+  "dots": true,
+  "prompt": "Image 1 is a sheet of {count} finished drawings of the same anime catgirl kneeling on a pinned enemy (not drawn) between punches, in a 4 by 2 grid on a flat gray background. Redraw each cell as the NEXT animation frame of the drawing shown in it, changing it only a little: same character, hair, ears, tail, outfit, wide sleeves, kneeling legs and boots, same place and size in the cell.\n\nHEAD: in both cells keep her head EXACTLY as drawn in that cell: the same head angle and tilt, the same face, eyes, mouth and expression, still looking down to the lower right at the pinned enemy. Do not turn her face toward the viewer and do not redraw the face. The face stays symmetric and undistorted.\n\nCell 1: only her torso moves: it untwists and straightens, her chest turning back toward the viewer and her back more upright, as she gathers herself for the next blow. Her near fist stays at her chin at the right magenta dot with that forearm across in front of her chest; her far fist stays cocked above her head at the upper dot.\nCell 2: winding up for the next blow: she draws her near fist up from her stomach to her chest by her near shoulder, at the right magenta dot, elbow bent down; her raised far fist comes down a little to beside her head at the left dot; her torso straightens slightly.\n\nEach fist sits centered on its magenta dot; remove all magenta. Same clean cel shading and outlines as Image 1. Background: flat uniform medium gray RGB 128 128 128, no grid lines, no text."
+ }
+}

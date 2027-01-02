@@ -73,10 +73,10 @@ def setup_outcome(r, agents=()):
                 "Skill 已装好，但环境变量 DNF_IMAGEPACKS2 指向的位置不对（见上面游戏客户端一项），不用让玩家重新发路径。")
         return 2, dict(kind="ask_game_dir", say=ASK_GAME_DIR), (
             f"Skill 已装好，但还没找到 DNF 游戏客户端。请对玩家说：「{ASK_GAME_DIR}」收到后运行 dnfmodel game --set <路径>。")
-    example = "我想把女格斗家改成这个角色"
-    where = {"codex": f"在 Codex 输入 $dnfmodel {example}", "claude": f"在 Claude Code 输入 /dnfmodel {example}"}
-    howto = "，或".join(where[a] for a in agents if a in where) or "，或".join(where.values())
-    return 0, dict(kind="start"), f"Skill 已装好，游戏客户端也找到了。可以开始了。新开对话，发一张角色图，{howto}。"
+    where = {"codex": "打开 Codex，输入 $dnfmodel 我要制作一个角色补丁", "claude": "打开 Claude Code，输入 /dnfmodel 我要制作一个角色补丁",
+             "dsh": "打开 dsh，告诉它「使用 dnfmodel 查一下驭剑士的雷鸣千军破」"}
+    howto = "；或".join(where[a] for a in agents if a in where) or "打开 Codex 或 Claude Code，输入 $dnfmodel 我要制作一个角色补丁"
+    return 0, dict(kind="start"), f"Skill 已装好，游戏客户端也找到了。可以开始了：{howto}"
 
 
 def cmd_setup(a):
@@ -89,7 +89,7 @@ def cmd_setup(a):
     agents = [s for s in listed.split(",") if s] if listed is not None else sorted({i["agent"] for i in doctor.skill_installs()})
     code, step, line = setup_outcome(r, agents)
     if not agents:
-        line = line.replace("Skill 已装好", "工具可以运行（Skill 没有装进 Codex 或 Claude Code 的用户目录）", 1)
+        line = line.replace("Skill 已装好", "工具可以运行（未向 Agent 用户目录安装 Skill）", 1)
     emit(dict(workspace=str(env.WORK), doctor=r, skill_installed=bool(agents), ready=code == 0, exit_code=code, next=step, message=line),
          a.json, doctor.as_text(r) + f"\n工作区：{env.WORK}\n\n{line}")
     return code
@@ -866,8 +866,35 @@ def cmd_export(a):
 
 def cmd_audio(a):
     from . import audio
+    if a.cmd == "batch":
+        from . import voice_batch
+        if not a.recipe or not a.dest:
+            raise UserError("按选句表制作需要 --recipe 和 --dest。")
+        try:
+            result = voice_batch.build(audio._game_root(), a.recipe, a.dest)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise UserError(f"选句表或音频无法处理。{exc}") from exc
+        label = "局部试听样包" if result["sample"] else "离线候选包"
+        return emit(result, a.json, f"已生成{label} {result['package']}，共 {result['entries']} 个语音路径。未安装。")
+    if a.cmd == "coverage":
+        from . import audio_events
+        if not a.cls or not a.npk:
+            raise UserError("逐款复核需要 --class 职业ID 和 --npk 文件，可分别重复指定。")
+        try:
+            result = audio_events.check_packages(audio._game_root(), a.cls, a.npk, a.preserved)
+        except (OSError, ValueError) as exc:
+            raise UserError(f"无法核对语音覆盖范围。{exc}") from exc
+        msg = [f"已替换 {result['covered']} / {result['total']}，有据保留 {len(result['preserved'])}，"
+               f"未处理 {result['remaining']}，格式异常 {len(result['invalid_audio'])}。",
+               f"部分覆盖组 {len(result['partial_groups'])}，整组未配 {len(result['untouched_groups'])}，"
+               f"越界或重复 {len(result['unexpected']) + len(result['duplicates'])}。",
+               f"同名候选已用 {len(result['candidate_used'])}，未用 {len(result['missing_candidates'])}。"
+               "详见 --json 的 review。仅离线核对。"]
+        return emit(result, a.json, "\n".join(msg))
     if a.cmd == "catalog":
-        cid = a.cls or audio.class_of(_design_of(a.project)[1])
+        if a.cls and len(a.cls) != 1:
+            raise UserError("catalog 一次查看一个职业。多职业复核请用 audio coverage。")
+        cid = a.cls[0] if a.cls else audio.class_of(_design_of(a.project)[1])
         r = audio.catalog(cid)
         if a.category:
             r["items"] = [i for i in r["items"] if i["group"] == a.category or i["category"] == a.category]
@@ -905,6 +932,9 @@ def cmd_audio(a):
     if a.cmd == "import":
         if not a.slot or not a.file:
             raise UserError("需要音频文件和 --slot。")
+        if len(a.slot) > 1:
+            rows = audio.import_group(resolve_project(a.project)["id"], a.file, a.slot, a.note, a.custom_path)
+            return emit(rows, a.json, f"已把同一个文件用到 {len(rows)} 条：" + "、".join(r["slot"].rsplit("/", 1)[-1] for r in rows))
         r = audio.import_file(resolve_project(a.project)["id"], a.file, a.slot[0], a.note, a.custom_path)
         return emit(r, a.json, f"已导入 {r['slot']}" + ("（自定义路径，未在客户端核对）。" if r.get("custom_path") else "。"))
     if a.cmd == "process":
@@ -966,7 +996,7 @@ def cmd_video(a):
         r = video.review(pid, a.item, a.ok, a.note)
         return emit(r, a.json, f"{r['item']}：已记下（{'没问题' if r['ok'] else '有问题'}）{r['note']}")
     if a.cmd == "build":
-        r = video.build(pid, a.item, a.img_path, a.buff_name, a.allow_count_mismatch, a.custom_path)
+        r = video.build(pid, a.item, a.img_path, a.buff_name, a.allow_count_mismatch, a.custom_path, a.slot_frame)
         return emit(r, a.json, json.dumps(r, ensure_ascii=False, indent=2))
     if a.cmd == "list":
         return emit(video.listing(pid), True)
@@ -995,7 +1025,7 @@ def cmd_migrate(a):
 # ---------------------------------------------------------------- parser
 
 
-def parser():
+def parser(selected=None):
     p = argparse.ArgumentParser(prog="dnfmodel", description="用 AI 制作 DNF 角色补丁。通常由 Agent 调用。")
     p.add_argument("--home", help="本次使用的工作区（也可设置环境变量 DNFMODEL_HOME）")
     sub = p.add_subparsers(dest="command", required=True)
@@ -1159,10 +1189,14 @@ def parser():
     sp.add_argument("--list", action="store_true")
 
     sp = add("audio", cmd_audio, "配音和音效")
-    sp.add_argument("cmd", choices=["catalog", "provider", "voices", "generate", "import", "process", "build", "list"])
+    sp.add_argument("cmd", choices=["catalog", "coverage", "batch", "provider", "voices", "generate", "import", "process", "build", "list"])
     sp.add_argument("project", nargs="?")
     sp.add_argument("file", nargs="?")
-    sp.add_argument("--class", dest="cls")
+    sp.add_argument("--class", dest="cls", action="append")
+    sp.add_argument("--npk", action="append", help="coverage 复核同款语音成品，可重复")
+    sp.add_argument("--preserved", help="coverage 有据保留的原声路径与理由 JSON")
+    sp.add_argument("--recipe", help="batch 经逐句确认的角色语音选段 JSON")
+    sp.add_argument("--dest", help="batch 新输出目录，位于游戏目录外")
     sp.add_argument("--category")
     sp.add_argument("--set", choices=["elevenlabs", "command", "mock"])
     sp.add_argument("--voice")
@@ -1216,6 +1250,7 @@ def parser():
     sp.add_argument("--img-path")
     sp.add_argument("--buff-name")
     sp.add_argument("--allow-count-mismatch", action="store_true")
+    sp.add_argument("--slot-frame", type=int, help="build 一觉插图时：原版一个文件里有几张插画，新素材替换第几帧（从 0 数），其余帧放原图")
     sp.add_argument("--custom-path", action="store_true", help="build 时允许别的职业或客户端里核对不到的目标（标为未核对，不算完成）")
     sp.add_argument("--note", help="import：备注；review：看到了什么")
     look = sp.add_mutually_exclusive_group()
@@ -1229,7 +1264,11 @@ def parser():
     sp.add_argument("--from-env")
     sp = add("migrate", cmd_migrate, "检查旧工程，按需补充需求记录")
     sp.add_argument("--write-briefs", action="store_true", help="为没有需求记录的旧工程生成一份（不改动其他文件）")
-    for name in COMMAND_MODULES:  # commands that live in their own module: register(add) adds its subcommands
+    # Never import the image/video stack to register unrelated commands in short-lived agent
+    # processes. Unknown commands and top-level help still get the full parser.
+    if selected in sub.choices:
+        return p
+    for name in ((selected,) if selected in COMMAND_MODULES else COMMAND_MODULES):
         try:
             module = importlib.import_module(f".{name}", __package__)
         except ModuleNotFoundError as exc:
@@ -1241,12 +1280,15 @@ def parser():
 
 
 # Modules that register their own subcommands (each owns its parser block and command function).
-COMMAND_MODULES = ("seal", "baseline", "continuity", "stage", "repair", "classdb", "boards", "efficiency", "media", "followup", "craft", "h3", "style", "draw", "occlusion")
+COMMAND_MODULES = ("seal", "baseline", "continuity", "stage", "repair", "classdb", "boards", "efficiency", "media",
+                   "followup", "craft", "extras", "style", "occlusion", "picks", "capture_preflight", "release_check",
+                   "fx", "control", "replay")
 
 
 def main(argv=None):
     configure_stdio()
-    args = parser().parse_args(argv)
+    argsv = sys.argv[1:] if argv is None else argv
+    args = parser(argsv[0] if argsv else None).parse_args(argsv)
     try:
         code = args.func(args)
     except UserError as exc:

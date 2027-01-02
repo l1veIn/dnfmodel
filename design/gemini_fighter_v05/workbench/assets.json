@@ -1,0 +1,16 @@
+{
+  "note": "Gemini assets are read from the completed candidate NPK. These labels only group actual IMG paths.",
+  "assets": [
+    {
+      "id": "gemini_awakening",
+      "kind": "img",
+      "label": "Gemini · 四转职觉醒演出",
+      "groups": [
+        {"id": "nenmaster", "label": "气功 · 星辉掌", "match": ["fighter_nenmaster_neo", "nenmaster2nd", "fighter_nenma", "fighter_nenma_event", "awakebody_nenmaster_0000"]},
+        {"id": "striker", "label": "散打 · 星光拳", "match": ["fighter_striker_neo", "striker2nd", "fighter_striker", "fighter_striker_event", "awakebody_striker_0000"]},
+        {"id": "streetfighter", "label": "街霸 · 紫星轨迹", "match": ["fighter_streetfighter_neo", "streetfighter2nd", "fighter_streetf", "fighter_streetf_event", "awakebody_streetfighter_0000"]},
+        {"id": "grappler", "label": "柔道 · 星旋演出", "match": ["grappler_neo", "(18)grappler_neo", "fighter_grappler_neo_lexy", "fighter_grappler_neo_lucy", "grappler2nd", "fighter_grap", "(tn)fighter_grap", "fighter_diva_event", "awakebody_grappler_0000"]}
+      ]
+    }
+  ]
+}

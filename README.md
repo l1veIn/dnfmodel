@@ -1,10 +1,30 @@
-# dnfmodel：用一张图做 DNF 角色外观
+# dnfmodel · DNF 角色外观与技能特效
 
-发一张图，就能把游戏里的职业换成你喜欢的角色。不用会画画，也不用懂电脑。
+可以从一招技能开始。告诉助手你想改哪个职业、哪个技能、什么颜色，就能先看对比。想换整个人物时，再给一张角色参考图。
+
+## 没有独立显卡也能做什么
+
+还没选好做哪一招时，直接说“用 dnfmodel 打开离线技能图鉴”。助手会用 `fx atlas` 生成一张可搜索的网页。可以筛选职业和转职、查看属性独用图层、复制一段需求发给助手。图鉴只带资料，不收集玩家数据。
+
+| 想要的结果 | 可以直接这样说 | 要准备什么 |
+|---|---|---|
+| 看改动会影响谁 | “女机械的 RX-78 和男机械共用吗？” | 随包知识，离线可查 |
+| 做第一份技能补丁 | “把驭剑士雷鸣千军破的光属性改成金色，其他属性别动，先看对比。” | 本机客户端、CPU。满意后再说“导出这版” |
+| 准备动作参考 | “给我看弓箭手走路的原版和远近标色，再导出控制片。” | 本机客户端、CPU |
+| 按真实演出切动作 | “按普通版雷鸣千军破的实际出招顺序，给我看原速和模型参考片。” | 本机客户端，读取录像和自动切段只需 Python 标准库 |
+| 重画角色或召唤物 | “照这张图换外观，先做小样。” | 另需画稿或能出图的工具。视频生成可另选本地或获授权的线上服务 |
+
+支持 Codex、Claude Code 和能调用本机命令的 dsh。用 DeepSeek 等文字模型时，助手可以查资源、选范围、做换色、导出并校验。看脸、验握点和审美判断需要玩家或有视觉能力的模型。只查职业、动作、技能不要求游戏客户端或图像库。
+
+**这份源码包含 0.6.0-rc.2 的新功能。** 试用本地候选版时，让助手从这个仓库的 `skills/dnfmodel` 加载技能。使用 dsh 时可以告诉它“请从本地这份 dnfmodel 安装到 dsh 专用目录，先不要下载依赖”。仓库入口为 `node skills/dnfmodel/bin/dnfmodel.cjs setup --agent dsh --no-python`。已有共享技能可直接加载。详见 [dsh 使用说明](skills/dnfmodel/references/dsh.md)。
+
+[录像辅助切段](skills/dnfmodel/references/replay.md)会从本机读取普通版、VP1、VP2 的技能录像，保留重复姿势和时间证据。可以让助手打开全职业覆盖图，点击某个帧位追溯它来自哪段录像。动作对照使用本职业默认外观，展示姿势和节拍，不含地图、技能特效和镜头位移。安装包不附客户端资源。
 
 ## 怎么用
 
-**1. 装好。** 打开 Codex，把下面这句话复制给它：
+**1. 安装已发布版本**
+
+在 Codex 或 Claude Code 里说下文这句话。公开版本可能还没有本地候选版的功能。
 
 ```
 帮我安装 dnfmodel：在终端运行 npx -y dnfmodel。如果电脑上没有 Node.js，先帮我装好。
@@ -57,8 +77,16 @@ $dnfmodel 我想把女格斗家改成这个角色
 
 ---
 
+**要知道的三件事**
+
+- 整身替换会改变使用同一外观的角色。技能特效另按实际资源判断共用范围。
+- 它不会自己改你的游戏，也不会偷偷花钱。
+- 只改表现，不改技能机制和数值。预览和文件回读通过后，实际播放效果仍需游戏内确认。
+
 许可：[MIT](LICENSE)。不附带任何游戏资源；补丁里的游戏素材和角色形象属于各自的权利人。
 
-别的装法（直接从 GitHub 装，要有 Git 和 Node.js 22.20 以上）：`npx -y skills add l1veIn/dnfmodel --skill dnfmodel -g -a codex -y`，Claude Code 把 `codex` 换成 `claude-code`。
+欢迎[补一条技能知识](docs/dnfmodel/skills-contributing.md)。记录一个具体分支的触发条件和共用情况，就能帮助下一个玩家。
 
-开发者：[更新说明](docs/dnfmodel/changelog.md) · [架构说明](docs/dnfmodel/architecture.md) · [已知限制](docs/dnfmodel/limitations.md) · [验收指南](docs/dnfmodel/acceptance.md) · [测试报告](docs/dnfmodel/test_report.md) · [仓库版使用说明](docs/dnfmodel/仓库版使用说明.md) · 升级 `npx -y dnfmodel@latest` · 回退 `npx -y dnfmodel rollback` · 卸载 `npx -y dnfmodel uninstall`
+[架构说明](docs/dnfmodel/architecture.md) · [已知限制](docs/dnfmodel/limitations.md) · [验收指南](docs/dnfmodel/acceptance.md) · [历史测试报告](https://github.com/l1veIn/dnfmodel/blob/main/docs/dnfmodel/test_report.md) · [旧仓库版说明](https://github.com/l1veIn/dnfmodel/blob/main/docs/dnfmodel/仓库版使用说明.md)
+
+升级 `npx -y dnfmodel@latest` · 回退 `npx -y dnfmodel rollback` · 卸载 `npx -y dnfmodel uninstall`

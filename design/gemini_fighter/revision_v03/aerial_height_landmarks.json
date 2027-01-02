@@ -1,0 +1,273 @@
+{
+  "schema": 1,
+  "status": "manual_three_key_audit_not_production_landmarks",
+  "frames_are_zero_based_tool_numbers": true,
+  "scope": [
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124
+  ],
+  "manually_measured_keys": [
+    117,
+    120,
+    124
+  ],
+  "coordinate_space": "500x500 native IMG world; points manually read on1px/2px coordinate rulers from actual official skin/full avatar and current v02 PNG. No alpha-box height or costume/hair area fitting.",
+  "semantics": {
+    "face": "center of visible facial feature patch around nose/cheek, not hair/ear crown",
+    "hip_proxy": "visually estimated midpoint of visible proximal thigh roots/pelvis; true joint under costume is not directly visible",
+    "ankle": "visible narrow shin-foot bend on official bare skin, corresponding ankle/shoe bend inferred within v02 boot; not the alpha-bottom of whole character",
+    "palms_wrists": "actual visible hand center and joint entering cuff; original target is never substituted for generated annotation"
+  },
+  "uncertainty_native_px": {
+    "face": 2,
+    "hip_proxy": 3,
+    "ankle": 3,
+    "palm": 2,
+    "wrist": 2,
+    "bent_ankle": 4
+  },
+  "head_crown": "Not measured on v02 because human crown is hidden by hair and cat ears. Hair/ears were deliberately excluded.",
+  "calibration_anchors": [
+    "face",
+    "mean long-leg ankle(s) per frame: both for117, image-left for120/124"
+  ],
+  "held_out": [
+    "hip_proxy",
+    "all palms and wrists",
+    "bent ankles120/124"
+  ],
+  "measurements": [
+    {
+      "frame": 117,
+      "source": {
+        "face": [
+          263,
+          299
+        ],
+        "hip_proxy": [
+          251,
+          331
+        ],
+        "ankle_left": [
+          221,
+          374
+        ],
+        "ankle_right": [
+          281,
+          374
+        ],
+        "palm_left": [
+          241,
+          299
+        ],
+        "wrist_left": [
+          244,
+          296
+        ],
+        "palm_right": [
+          282,
+          332
+        ],
+        "wrist_right": [
+          281,
+          327
+        ]
+      },
+      "v02": {
+        "face": [
+          262,
+          304
+        ],
+        "hip_proxy": [
+          251,
+          337
+        ],
+        "ankle_left": [
+          223,
+          377
+        ],
+        "ankle_right": [
+          279,
+          377
+        ],
+        "palm_left": [
+          239,
+          310
+        ],
+        "wrist_left": [
+          235,
+          311
+        ],
+        "palm_right": [
+          283,
+          335
+        ],
+        "wrist_right": [
+          282,
+          330
+        ]
+      },
+      "visible_hand_shape": {
+        "source": "two closed fists",
+        "v02": "two closed fists; raised-side fist moved down to chest/shoulder level"
+      },
+      "pose_notes": [
+        "Original image-left forearm is pulled back with fist near head; v02 clenched fist is forward at chest level. The anatomical upper arm and exposed shoulder were traced through the HD reference before identifying the fist."
+      ]
+    },
+    {
+      "frame": 120,
+      "source": {
+        "face": [
+          263,
+          299
+        ],
+        "hip_proxy": [
+          251,
+          331
+        ],
+        "ankle_left": [
+          220,
+          376
+        ],
+        "ankle_right": null,
+        "palm_left": [
+          241,
+          299
+        ],
+        "wrist_left": [
+          244,
+          296
+        ],
+        "palm_right": [
+          282,
+          332
+        ],
+        "wrist_right": [
+          281,
+          327
+        ]
+      },
+      "v02": {
+        "face": [
+          267,
+          309
+        ],
+        "hip_proxy": [
+          251,
+          336
+        ],
+        "ankle_left": [
+          222,
+          379
+        ],
+        "ankle_right": null,
+        "palm_left": [
+          228,
+          313
+        ],
+        "wrist_left": [
+          231,
+          311
+        ],
+        "palm_right": [
+          285,
+          338
+        ],
+        "wrist_right": [
+          282,
+          332
+        ]
+      },
+      "visible_hand_shape": {
+        "source": "two closed fists",
+        "v02": "rear/image-left hand clenched; forward/image-right hand open with fingers extended"
+      },
+      "pose_notes": [
+        "Upper body in official skin matches117; v02 is pitched forward more, rear fist placed far left/down, and forward hand is open. Bent ankle is partially covered/foreshortened; excluded from calibration.",
+        "Bent-side anatomical ankle cannot be confidently identified through occlusion/boot; it is null rather than inferred from an empty-space joint target."
+      ]
+    },
+    {
+      "frame": 124,
+      "source": {
+        "face": [
+          250,
+          285
+        ],
+        "hip_proxy": [
+          249,
+          320
+        ],
+        "ankle_left": [
+          250,
+          375
+        ],
+        "ankle_right": null,
+        "palm_left": [
+          223,
+          275
+        ],
+        "wrist_left": [
+          223,
+          281
+        ],
+        "palm_right": [
+          263,
+          304
+        ],
+        "wrist_right": [
+          258,
+          304
+        ]
+      },
+      "v02": {
+        "face": [
+          253,
+          304
+        ],
+        "hip_proxy": [
+          251,
+          337
+        ],
+        "ankle_left": [
+          250,
+          377
+        ],
+        "ankle_right": null,
+        "palm_left": [
+          229,
+          298
+        ],
+        "wrist_left": [
+          228,
+          301
+        ],
+        "palm_right": [
+          263,
+          317
+        ],
+        "wrist_right": [
+          262,
+          321
+        ]
+      },
+      "visible_hand_shape": {
+        "source": "raised/image-left closed fist plus waist-side closed fist",
+        "v02": "raised/image-left open palm with splayed fingers plus chest-side closed fist"
+      },
+      "pose_notes": [
+        "Official face and pelvis are substantially higher while long-leg ankle stays at comparable height. New leg/body proportions and waist-side arm placement differ. Bent ankle is occluded/foreshortened; excluded from calibration.",
+        "Bent-side anatomical ankle cannot be confidently identified through occlusion/boot; it is null rather than inferred from an empty-space joint target."
+      ]
+    }
+  ],
+  "production_modified": false,
+  "occlusion_policy": "Only visible body landmarks or explicitly labeled visible-thigh-root/boot-bend proxies are annotated. Hidden crown and occluded bent ankle are null, never filled from source targets."
+}

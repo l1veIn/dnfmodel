@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "default_weapon": "rod",
+  "weapons": [
+    {
+      "kind": "rod",
+      "label": "原版短杖",
+      "layers": [
+        "mg_rod0000d",
+        "mg_rod0000c"
+      ]
+    }
+  ],
+  "native_weapon_b_after_layer": null,
+  "note": "左侧为萌萌雪人酷黑外套原版，右侧为小咕嘎头套、炭灰衣身、白腹和黄脚。"
+}

@@ -1,0 +1,12 @@
+{
+  "combat_idle_four": {
+    "scale": 0.8167202572,
+    "translation": [42.6655948553, 72.9316720257],
+    "method": "One shared whole-body scale and translation fitted to independently read face and both sole points; hands held out. Not alpha area."
+  },
+  "buff_cast_four": {
+    "scale": 0.7813765182,
+    "translation": [45.9350539811, 82.8421052632],
+    "method": "One shared whole-body scale and translation fitted to independently read face and both sole points; hands held out. Not alpha area."
+  }
+}

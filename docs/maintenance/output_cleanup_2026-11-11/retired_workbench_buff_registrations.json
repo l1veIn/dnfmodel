@@ -1,0 +1,68 @@
+{
+  "reason": "Retire obsolete preview registrations so cleanup can remove old derived previews. Current installed buff sources remain.",
+  "files": [
+    {
+      "path": "D:\\dnfmodel\\design\\claude_gunner\\workbench\\buff.json",
+      "original_sha256": "e1e8948a0124441b5b6f28a82a8d3d58db066a94d54f48137ea5ed07481f353e",
+      "original": {
+        "assets": [
+          {
+            "id": "portrait",
+            "name": "大小姐 buff · 中央展开金焰竖带",
+            "version": "v07",
+            "purpose": "中央展开与同步光轨、Claude花徽及A\\光纹，保留眨眼和衣发微动；已安装，用户实机认可并定版",
+            "manifest": "output/claude_buff_v07/preview/manifest.json",
+            "encoding_report": "output/claude_buff_v07/preview/encoding_report.json"
+          }
+        ]
+      },
+      "retired_asset_ids": [
+        "portrait_v06",
+        "portrait_v05",
+        "portrait_v04",
+        "portrait_v03"
+      ]
+    },
+    {
+      "path": "D:\\dnfmodel\\design\\gpt_dragon_slayer_v03\\workbench\\buff.json",
+      "original_sha256": "2554a2676ef2f13a943642e26be5b97204b3d4a88180a638ed089ec2ba5ed1e7",
+      "original": {
+        "assets": [
+          {
+            "id": "portrait",
+            "name": "龙娘 buff · 刀锋掠屏 / 短暂斩痕",
+            "version": "v05",
+            "purpose": "当前已安装的龙娘 buff；保留已确认龙头与人物，刀光划过后原位变细淡去。",
+            "manifest": "output/dragon_buff_v05/preview/manifest.json",
+            "encoding_report": "output/dragon_buff_v05/preview/encoding_report.json"
+          }
+        ]
+      },
+      "retired_asset_ids": [
+        "portrait_v04",
+        "portrait_v03",
+        "portrait_v02",
+        "portrait_v01"
+      ]
+    },
+    {
+      "path": "D:\\dnfmodel\\design\\fatfish_whale_maid\\workbench\\buff.json",
+      "original_sha256": "61b2e75fa5228f9f002bb89c867bef42108d9d8e5e7c71660fa1e1bbd60bd12b",
+      "original": {
+        "assets": [
+          {
+            "id": "portrait",
+            "name": "鲸鱼娘 buff · 深海水镜与巨鲸浪幕",
+            "version": "v02",
+            "purpose": "当前已安装的鲸鱼娘 buff；水镜与巨鲸浪幕，保留半闭/闭眼及衣发微动。",
+            "manifest": "output/whale_buff_v02/preview/manifest.json",
+            "encoding_report": "output/whale_buff_v02/preview/encoding_report.json"
+          }
+        ]
+      },
+      "retired_asset_ids": [
+        "portrait_v01"
+      ]
+    }
+  ]
+}

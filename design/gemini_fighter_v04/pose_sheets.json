@@ -1,0 +1,1038 @@
+{
+ "combat_idle": {
+  "frames": [
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "cols": 3,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "motion": "Five frames of a boxer's FIGHTING STANCE, ready to strike: feet wide apart and firmly rooted, knees slightly bent, both fists up in guard near the chin and in front of the chest. All five cells are the SAME stance: the boots stay in exactly the same place, and from the ankles up her whole body sways very slightly forward and back, as the mannequin does. Same face, same hair, same size in every cell; only a gentle sway and a slight flutter of hair ends and coat tails.",
+  "clips": {
+   "clip_004_008": [
+    {
+     "slot": 4,
+     "cell": 0
+    },
+    {
+     "slot": 5,
+     "cell": 1
+    },
+    {
+     "slot": 6,
+     "cell": 2
+    },
+    {
+     "slot": 7,
+     "cell": 3
+    },
+    {
+     "slot": 8,
+     "cell": 4
+    }
+   ]
+  },
+  "hold": true
+ },
+ "walk": {
+  "frames": [
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16
+  ],
+  "cols": 4,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "motion": "An eight-frame calm WALK to the right, read left to right, then the second row. Her head, face and chest stay at the same height and the same size in every cell: only the arms and legs move. Arms swing opposite to the legs, close to her sides, with relaxed closed fists at hip height. Where a cell has only one dot, her other hand is hidden behind her hip: do not draw a second visible hand there. Long hair, tail, sleeves and coat tails hang and trail gently to the left behind her, never over her fists. Both complete boots in every cell.",
+  "clips": {
+   "clip_009_016": [
+    {
+     "slot": 9,
+     "cell": 0
+    },
+    {
+     "slot": 10,
+     "cell": 1
+    },
+    {
+     "slot": 11,
+     "cell": 2
+    },
+    {
+     "slot": 12,
+     "cell": 3
+    },
+    {
+     "slot": 13,
+     "cell": 4
+    },
+    {
+     "slot": 14,
+     "cell": 5
+    },
+    {
+     "slot": 15,
+     "cell": 6
+    },
+    {
+     "slot": 16,
+     "cell": 7
+    }
+   ]
+  }
+ },
+ "run": {
+  "frames": [
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "cols": 4,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1,
+   4,
+   5
+  ],
+  "motion": "An eight-frame RUN to the right with a strong forward lean, read left to right, then the second row. Opposite arm and leg lead. Cells 1, 2, 3 and 8: her LEFT fist is forward at chest height and her RIGHT knee leads; her right arm swings back with the elbow raised behind her. Cells 4, 5, 6 and 7: the opposite, her RIGHT fist is forward and her LEFT knee leads; her left arm swings back. Her right side is the side nearer to the viewer, as on the mannequin. Her head and chest stay at nearly the same height in all eight cells. Long hair, tail, sleeves and coat tails stream straight back to the left behind her, never over her fists. Both complete boots in every cell.",
+  "clips": {
+   "clip_017_024": [
+    {
+     "slot": 17,
+     "cell": 0
+    },
+    {
+     "slot": 18,
+     "cell": 1
+    },
+    {
+     "slot": 19,
+     "cell": 2
+    },
+    {
+     "slot": 20,
+     "cell": 3
+    },
+    {
+     "slot": 21,
+     "cell": 4
+    },
+    {
+     "slot": 22,
+     "cell": 5
+    },
+    {
+     "slot": 23,
+     "cell": 6
+    },
+    {
+     "slot": 24,
+     "cell": 7
+    }
+   ]
+  }
+ },
+ "hit_down": {
+  "frames": [
+   25,
+   26,
+   27,
+   28,
+   29,
+   30,
+   31
+  ],
+  "cols": 4,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1
+  ],
+  "motion": "Cells 1-2: she is HIT and recoils while standing: cell 1 hunched over, guarding with one fist at her chest; cell 2 knocked upright with her head thrown back, chest pushed out and arms flung down at her sides. Cells 3-4: she is knocked off her feet and falls backwards through the air, her body tilted with her head low at the left and both boots kicking up at the upper right; her fists are near her chest and shoulder exactly at the dots. Cells 5-7: she lies flat on her back on the ground, head at the left and boots at the right, one knee bent up; her arms lie along the ground at the dots. In cells 3-7 her hair spills out on the ground behind her head, never over her fists or face.",
+  "clips": {
+   "clip_025_026": [
+    {
+     "slot": 25,
+     "cell": 0
+    },
+    {
+     "slot": 26,
+     "cell": 1
+    }
+   ],
+   "clip_027_031": [
+    {
+     "slot": 27,
+     "cell": 2
+    },
+    {
+     "slot": 28,
+     "cell": 3
+    },
+    {
+     "slot": 29,
+     "cell": 4
+    },
+    {
+     "slot": 30,
+     "cell": 5
+    },
+    {
+     "slot": 31,
+     "cell": 6
+    }
+   ]
+  }
+ },
+ "charge": {
+  "frames": [
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41
+  ],
+  "cols": 4,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "motion": "A SHOULDER CHARGE. All eight cells are one low, powerful pose: she crouches in a deep lunge to the right, her LEFT shoulder driving forward like a battering ram, head tucked low behind that shoulder, her right arm raised and bent back behind her at head height with that fist at the upper dot, her left fist low at her hip at the lower dot. Arms and legs barely change between cells: the power is shown by her hair, sleeves and coat tails whipping back to the left. Her whole head, face, ears and hair buns are always complete and visible above the leading shoulder.",
+  "clips": {
+   "clip_034_039": [
+    {
+     "slot": 34,
+     "cell": 0
+    },
+    {
+     "slot": 35,
+     "cell": 1
+    },
+    {
+     "slot": 36,
+     "cell": 2
+    },
+    {
+     "slot": 37,
+     "cell": 3
+    },
+    {
+     "slot": 38,
+     "cell": 4
+    },
+    {
+     "slot": 39,
+     "cell": 5
+    }
+   ],
+   "clip_040_041": [
+    {
+     "slot": 40,
+     "cell": 6
+    },
+    {
+     "slot": 41,
+     "cell": 7
+    }
+   ]
+  }
+ },
+ "jump": {
+  "frames": [
+   42,
+   43,
+   44,
+   45,
+   46,
+   47,
+   48
+  ],
+  "cols": 4,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   5,
+   6
+  ],
+  "motion": "A JUMP. Cell 1: crouched take-off stance, fists up in guard. Cell 2: rising straight up, legs tucked under her. Cells 3-5: at the top of the jump, knees pulled up and tucked, arms spread wide with one fist out to each side at the dots. Cells 6-7: landed again in a wide fighting stance, fists up in guard. Her head keeps the same size and stays upright and facing right in every cell. The long hair floats up and around her head while she is in the air but never covers her face, arms or fists.",
+  "clips": {
+   "clip_042_047": [
+    {
+     "slot": 42,
+     "cell": 0
+    },
+    {
+     "slot": 43,
+     "cell": 1
+    },
+    {
+     "slot": 44,
+     "cell": 2
+    },
+    {
+     "slot": 45,
+     "cell": 3
+    },
+    {
+     "slot": 46,
+     "cell": 4
+    },
+    {
+     "slot": 47,
+     "cell": 5
+    }
+   ],
+   "clip_048_048": [
+    {
+     "slot": 48,
+     "cell": 6
+    }
+   ]
+  }
+ },
+ "air_jab": {
+  "frames": [
+   49,
+   50,
+   51,
+   52,
+   53,
+   54,
+   55
+  ],
+  "cols": 4,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   3,
+   4,
+   5,
+   6
+  ],
+  "motion": "Cell 1: tucked in mid-air, knees up, one fist raised beside her head and the other in front of her chest. Cells 2-3: a deep low lunge to the right, front knee bent, rear leg stretched straight out exactly as the mannequin, one fist drawn back by her face and the other at her waist. Cell 4: upright boxing guard, both fists in front of her chin. Cell 5: a straight JAB, the front arm fully extended forward to the right at shoulder height, the rear fist by her chin. Cells 6-7: she winds up the next punch, twisting her torso, one fist in front of her chest and the other pulled back to her hip.",
+  "clips": {
+   "clip_049_051": [
+    {
+     "slot": 49,
+     "cell": 0
+    },
+    {
+     "slot": 50,
+     "cell": 1
+    },
+    {
+     "slot": 51,
+     "cell": 2
+    }
+   ],
+   "clip_052_053": [
+    {
+     "slot": 52,
+     "cell": 3
+    },
+    {
+     "slot": 53,
+     "cell": 4
+    }
+   ],
+   "clip_054_055": [
+    {
+     "slot": 54,
+     "cell": 5
+    },
+    {
+     "slot": 55,
+     "cell": 6
+    }
+   ]
+  }
+ },
+ "uppercut": {
+  "frames": [
+   56,
+   57,
+   58,
+   59,
+   60,
+   61,
+   62,
+   63
+  ],
+  "cols": 4,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "motion": "Cells 1-2: she rushes forward to the right, low and leaning, her front fist cocked at chest height, the other arm swung back behind her body and hidden. Cells 3-5: a long straight punch reaching forward and UP to the upper right, arm fully extended. Cells 6-8: the UPPERCUT finish: her punching arm is thrust straight up above her head, her torso turned so that her back is partly toward the viewer, her other fist tucked at her chest. Same head size in all cells; hair and coat trail behind and below her, never over her raised arm.",
+  "clips": {
+   "clip_056_063": [
+    {
+     "slot": 56,
+     "cell": 0
+    },
+    {
+     "slot": 57,
+     "cell": 1
+    },
+    {
+     "slot": 58,
+     "cell": 2
+    },
+    {
+     "slot": 59,
+     "cell": 3
+    },
+    {
+     "slot": 60,
+     "cell": 4
+    },
+    {
+     "slot": 61,
+     "cell": 5
+    },
+    {
+     "slot": 62,
+     "cell": 6
+    },
+    {
+     "slot": 63,
+     "cell": 7
+    }
+   ]
+  }
+ },
+ "high_kick": {
+  "frames": [
+   64,
+   65,
+   66,
+   67,
+   68,
+   69,
+   70
+  ],
+  "cols": 4,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1,
+   6
+  ],
+  "motion": "Cells 1-2: crouched guard, both fists together in front of her chin, knees bent. Cells 3-5: a HIGH KICK: her front leg kicks straight up to the upper right above head height, the standing leg straight; BOTH of her fists are pulled back at the LEFT, behind her body at chest height, at the two dots, for balance. Cell 6: the kicking knee folds down in front of her, one fist back at the left, the other at her chest. Cell 7: she lands back into a guard stance, one fist at her chest and one at her hip. Her head stays upright, facing right, the same shape and size in every cell. Hair and coat trail to the left, behind her fists.",
+  "clips": {
+   "clip_064_070": [
+    {
+     "slot": 64,
+     "cell": 0
+    },
+    {
+     "slot": 65,
+     "cell": 1
+    },
+    {
+     "slot": 66,
+     "cell": 2
+    },
+    {
+     "slot": 67,
+     "cell": 3
+    },
+    {
+     "slot": 68,
+     "cell": 4
+    },
+    {
+     "slot": 69,
+     "cell": 5
+    },
+    {
+     "slot": 70,
+     "cell": 6
+    }
+   ]
+  }
+ },
+ "throw": {
+  "frames": [
+   74,
+   75,
+   76,
+   77,
+   78,
+   79,
+   80,
+   81,
+   82
+  ],
+  "cols": 5,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1,
+   2,
+   3,
+   4
+  ],
+  "motion": "One continuous move: wind-up, then launch. Cells 1-5: she stands in a low wide stance, turned slightly, holding BOTH fists together in front of her chest on the left side, charging up power with ONE hand. Her body does not move in cells 1-4: same stance, same head, same feet; only her right hand shifts slightly at the dot. In cell 5 her whole body sinks a little lower: the charge is complete. Cells 6-9: the LAUNCH: a long deep lunge to the right with her front arm thrust fully forward at shoulder height, palm pushing out at the dot. Her pose is the same in cells 6-9; only her hair, sleeves and coat tails fly up and fall back between them, showing the force of the throw.",
+  "clips": {
+   "clip_074_078": [
+    {
+     "slot": 74,
+     "cell": 0
+    },
+    {
+     "slot": 75,
+     "cell": 1
+    },
+    {
+     "slot": 76,
+     "cell": 2
+    },
+    {
+     "slot": 77,
+     "cell": 3
+    },
+    {
+     "slot": 78,
+     "cell": 4
+    }
+   ],
+   "clip_079_079": [
+    {
+     "slot": 79,
+     "cell": 5
+    }
+   ],
+   "clip_080_082": [
+    {
+     "slot": 80,
+     "cell": 6
+    },
+    {
+     "slot": 81,
+     "cell": 7
+    },
+    {
+     "slot": 82,
+     "cell": 8
+    }
+   ]
+  }
+ },
+ "flip_throw": {
+  "frames": [
+   83,
+   84,
+   85,
+   86,
+   87,
+   88
+  ],
+  "cols": 3,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1
+  ],
+  "motion": "Cell 1: wind-up: she stands with legs wide, her RIGHT arm swung up and back behind her head with the fist high at the upper left dot, her left fist forward at the right. Cell 2: she lunges forward to the right, her body low, her left hand reaching forward and down at the right dot and her right fist pulled back behind her at the left dot. Cells 3-6: the LAUNCH: she has spun so that her BACK is toward the viewer, in a deep lunge to the right; her right arm is the arm nearest the viewer, bent with its fist at the dot behind her shoulder, after hurling forward. Show her back, the back of her head and her hair falling down her back; her face is hidden or shown only in profile at the right. Do not turn her to face the viewer and do not swap her arms.",
+  "clips": {
+   "clip_083_087": [
+    {
+     "slot": 83,
+     "cell": 0
+    },
+    {
+     "slot": 84,
+     "cell": 1
+    },
+    {
+     "slot": 85,
+     "cell": 2
+    },
+    {
+     "slot": 86,
+     "cell": 3
+    },
+    {
+     "slot": 87,
+     "cell": 4
+    }
+   ],
+   "clip_088_088": [
+    {
+     "slot": 88,
+     "cell": 5
+    }
+   ]
+  }
+ },
+ "low_kick": {
+  "frames": [
+   89,
+   90,
+   91,
+   92,
+   93,
+   94,
+   95,
+   96
+  ],
+  "cols": 4,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1,
+   4,
+   6
+  ],
+  "motion": "Cell 1: she lifts one knee to chamber a kick, one fist forward at the dot. Cell 2: the knee is high in front of her, both fists in guard in front of her chest. Cells 3-4: a LOW SIDE KICK, the leg stretched out to the lower right, her torso leaning back to the left, the rear arm stretched back to the LEFT with the fist at the far dot and the front fist at her chest. Cell 5: the kick returns. Cell 6: a horizontal side kick at waist height, the rear arm stretched back left. Cell 7: knee raised again, both fists at her chest. Cell 8: a HIGH kick up to the upper right, rear arm stretched back left. Her head stays upright and facing right in every cell, the same shape and size; never twisted.",
+  "clips": {
+   "clip_089_095": [
+    {
+     "slot": 89,
+     "cell": 0
+    },
+    {
+     "slot": 90,
+     "cell": 1
+    },
+    {
+     "slot": 91,
+     "cell": 2
+    },
+    {
+     "slot": 92,
+     "cell": 3
+    },
+    {
+     "slot": 93,
+     "cell": 4
+    },
+    {
+     "slot": 94,
+     "cell": 5
+    },
+    {
+     "slot": 95,
+     "cell": 6
+    }
+   ],
+   "clip_096_096": [
+    {
+     "slot": 96,
+     "cell": 7
+    }
+   ]
+  }
+ },
+ "suplex": {
+  "frames": [
+   97,
+   98,
+   99,
+   100,
+   101,
+   102
+  ],
+  "cols": 3,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1,
+   2
+  ],
+  "motion": "A grab and backward SUPLEX. Cells 1-3: she lunges forward to the right, bent at the waist, BOTH hands reaching forward together at the dot to grab. Cell 4: she arches far backwards, her face up, both arms stretched up overhead with the fists at the dot, knees bent. Cell 5: a full backward bridge: her body arches over, her head down near the ground at the LEFT and her arms reaching to the ground at the left dot, her feet planted at the right. Cell 6: she rolls over, her legs up at the upper left, her head down at the lower right, a fist at the dot near the ground. Keep each orientation exactly as the mannequin.",
+  "clips": {
+   "clip_097_102": [
+    {
+     "slot": 97,
+     "cell": 0
+    },
+    {
+     "slot": 98,
+     "cell": 1
+    },
+    {
+     "slot": 99,
+     "cell": 2
+    },
+    {
+     "slot": 100,
+     "cell": 3
+    },
+    {
+     "slot": 101,
+     "cell": 4
+    },
+    {
+     "slot": 102,
+     "cell": 5
+    }
+   ]
+  }
+ },
+ "mount": {
+  "frames": [
+   103,
+   104,
+   105,
+   106,
+   107,
+   108
+  ],
+  "cols": 3,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   2,
+   3,
+   5
+  ],
+  "motion": "She kneels on the ground over a pinned enemy, one knee down, the other knee up, and punches DOWN at the floor in front of her, left and right in turn. Her two fists always travel along the same straight line: from high behind her head, at the upper-left dot, diagonally down to the floor at the lower right. Cells 1 and 4: one fist raised high behind her head, the other in front of her face. Cells 2 and 5: one fist still high behind, the other has punched all the way down to the floor at the lower right. Cells 3 and 6: the fists change over at her chest and shoulder. Her head, body and legs stay in the same place in all six cells.",
+  "clips": {
+   "clip_103_103": [
+    {
+     "slot": 103,
+     "cell": 0
+    }
+   ],
+   "clip_104_108": [
+    {
+     "slot": 104,
+     "cell": 1
+    },
+    {
+     "slot": 105,
+     "cell": 2
+    },
+    {
+     "slot": 106,
+     "cell": 3
+    },
+    {
+     "slot": 107,
+     "cell": 4
+    },
+    {
+     "slot": 108,
+     "cell": 5
+    }
+   ]
+  }
+ },
+ "buff": {
+  "frames": [
+   109,
+   110,
+   111,
+   112
+  ],
+  "cols": 2,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "motion": "She stands perfectly still, upright and relaxed, both arms down at her sides with the fists at her hips at the dots, gathering her power. Her body, face, arms, fists and boots are IDENTICAL in all four cells. Only her loose hair ends, the coat tails and the sleeve hems lift and ripple a little in a rising aura, differently in each cell.",
+  "clips": {
+   "clip_109_111": [
+    {
+     "slot": 109,
+     "cell": 0
+    },
+    {
+     "slot": 110,
+     "cell": 1
+    },
+    {
+     "slot": 111,
+     "cell": 2
+    }
+   ],
+   "clip_112_112": [
+    {
+     "slot": 112,
+     "cell": 3
+    }
+   ]
+  },
+  "hold": true
+ },
+ "stomp": {
+  "frames": [
+   113,
+   114,
+   115,
+   116
+  ],
+  "cols": 2,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   1
+  ],
+  "motion": "An acrobatic AIR STOMP. Cell 1: she somersaults upside down in the air, head DOWN at the bottom, hips and boots up at the top, tucked into a ball exactly as the mannequin. Cell 2: airborne, one knee tucked up, one fist raised at the upper left and the other fist low at the right. Cells 3-4: she dives down to stomp on an enemy below: her legs stretch down to the lower right, and her head is bent forward with her FACE LOOKING DOWN AT HER OWN FEET, aiming the stomp. Her very long hair streams dramatically straight up and back to the upper left.",
+  "clips": {
+   "clip_113_116": [
+    {
+     "slot": 113,
+     "cell": 0
+    },
+    {
+     "slot": 114,
+     "cell": 1
+    },
+    {
+     "slot": 115,
+     "cell": 2
+    },
+    {
+     "slot": 116,
+     "cell": 3
+    }
+   ]
+  }
+ },
+ "air_combo": {
+  "frames": [
+   117,
+   118,
+   119,
+   120,
+   121,
+   122,
+   123,
+   124
+  ],
+  "cols": 4,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   0,
+   3
+  ],
+  "motion": "Cell 1: a wide stance, one fist up beside her head, the other low at her side. Cell 2: she lunges forward, twisting, a fist at her chin. Cell 3: a deep forward lunge, bent low at the waist, one arm reaching down to the ground at the lower right, the other fist raised back. Cell 4: like cell 1 but with one knee lifted. Cell 5: airborne lunge forward, low and leaning. Cell 6: she spins on one leg, her back partly toward the viewer, one arm thrust straight up above her head. Cell 7: facing the viewer, one arm thrust straight up above her head, the other fist at her hip, one knee raised. Cell 8: facing the viewer, one knee raised, one fist up at the left and the other at her chest. Same small adult head in every cell, never twisted or squashed.",
+  "clips": {
+   "clip_117_119": [
+    {
+     "slot": 117,
+     "cell": 0
+    },
+    {
+     "slot": 118,
+     "cell": 1
+    },
+    {
+     "slot": 119,
+     "cell": 2
+    }
+   ],
+   "clip_120_124": [
+    {
+     "slot": 120,
+     "cell": 3
+    },
+    {
+     "slot": 121,
+     "cell": 4
+    },
+    {
+     "slot": 122,
+     "cell": 5
+    },
+    {
+     "slot": 123,
+     "cell": 6
+    },
+    {
+     "slot": 124,
+     "cell": 7
+    }
+   ]
+  }
+ },
+ "dash": {
+  "frames": [
+   125,
+   126,
+   127,
+   128,
+   129
+  ],
+  "cols": 3,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   1,
+   2,
+   3,
+   4
+  ],
+  "motion": "Cell 1: crouched wind-up, one fist pulled up at shoulder height at the left, the other low by her hip. Cells 2-5: the same wide lunge in each cell: her rear leg stretched far out to the left, front knee bent, body leaning back over the rear leg; one arm bent up high above her head with the fist at the upper-left dot, the other fist at her hip. Her head is turned as the mannequin's: tilted, looking down toward the lower left. Head, face and body the same size in cells 2-5; hair and coat stream down to the left behind her.",
+  "clips": {
+   "clip_125_127": [
+    {
+     "slot": 125,
+     "cell": 0
+    },
+    {
+     "slot": 126,
+     "cell": 1
+    },
+    {
+     "slot": 127,
+     "cell": 2
+    }
+   ],
+   "clip_128_129": [
+    {
+     "slot": 128,
+     "cell": 3
+    },
+    {
+     "slot": 129,
+     "cell": 4
+    }
+   ]
+  }
+ },
+ "finisher": {
+  "frames": [
+   130,
+   131,
+   132,
+   133,
+   134,
+   135
+  ],
+  "cols": 3,
+  "size": "16:9",
+  "pad_x": 95,
+  "pad_y": 40,
+  "mark_grips": true,
+  "ref_cells": [
+   1,
+   2,
+   3
+  ],
+  "motion": "Cell 1: she turns away from the viewer, her back toward us, both fists to the left at the dots. Cells 2-4: her BACK is toward the viewer: we see her back, the back of her head and her hair down her back. Her RIGHT arm and RIGHT leg lead, and she drives an ELBOW STRIKE forward to the right at shoulder height. Cell 5: a flying knee in mid-air, still seen from behind, one knee up and the other leg stretched down to the lower right. Cell 6: she has turned to face the viewer again and lands in a guard stance, one knee raised, both fists up beside her shoulders at the dots.",
+  "clips": {
+   "clip_130_135": [
+    {
+     "slot": 130,
+     "cell": 0
+    },
+    {
+     "slot": 131,
+     "cell": 1
+    },
+    {
+     "slot": 132,
+     "cell": 2
+    },
+    {
+     "slot": 133,
+     "cell": 3
+    },
+    {
+     "slot": 134,
+     "cell": 4
+    },
+    {
+     "slot": 135,
+     "cell": 5
+    }
+   ]
+  }
+ }
+}

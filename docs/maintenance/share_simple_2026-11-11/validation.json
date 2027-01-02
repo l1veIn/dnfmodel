@@ -1,0 +1,150 @@
+{
+  "passed": true,
+  "game_modified": false,
+  "all_final_zip_payloads_match_installed_files": true,
+  "archives": [
+    {
+      "archive": "Claude_Gunner_v15.zip",
+      "bytes": 242689348,
+      "sha256": "5d7824629f56c23331d5e627bddf7e271ba697dff1f5e038af858789764f1579",
+      "members": [
+        {
+          "path": "ImagePacks2/A_Claude_FGunner_v15.NPK",
+          "bytes": 240592220,
+          "sha256": "b00abf2b805cf40f8638c66b9f89895fdd6408a3a1905ddaf722534988f51784"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/06_gunner_F_buf_launcher.bk2",
+          "bytes": 1266764,
+          "sha256": "f2b27883758fb3630d28f4f760cba6bc67f090ddfd20163619cc31ba8a0ecf29"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/06_gunner_F_buf_meca.bk2",
+          "bytes": 1266764,
+          "sha256": "f2b27883758fb3630d28f4f760cba6bc67f090ddfd20163619cc31ba8a0ecf29"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/06_gunner_F_buf_paramedic.bk2",
+          "bytes": 1266764,
+          "sha256": "f2b27883758fb3630d28f4f760cba6bc67f090ddfd20163619cc31ba8a0ecf29"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/06_gunner_F_buf_ranger.bk2",
+          "bytes": 1266764,
+          "sha256": "f2b27883758fb3630d28f4f760cba6bc67f090ddfd20163619cc31ba8a0ecf29"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/06_gunner_F_buf_spit.bk2",
+          "bytes": 1266764,
+          "sha256": "f2b27883758fb3630d28f4f760cba6bc67f090ddfd20163619cc31ba8a0ecf29"
+        },
+        {
+          "path": "使用说明.txt",
+          "bytes": 867,
+          "sha256": "b743b9764f52153c8eaa91534e1791664644307e209e1131520c9e09e47cef7c"
+        }
+      ]
+    },
+    {
+      "archive": "GPTDragon_FSlayer_v08.zip",
+      "bytes": 335341097,
+      "sha256": "8580f2819695b38e1c316da40386197c809bf0a3813eec7e66a1eed21924b26b",
+      "members": [
+        {
+          "path": "ImagePacks2/A_GPTDragon_FSlayer_v08.NPK",
+          "bytes": 331746858,
+          "sha256": "c9c763dbbb11b79a89334f52af97a5df27533126220170b6d8aef0cf812da45c"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/02_ghost_F_buf_blade.bk2",
+          "bytes": 1266488,
+          "sha256": "b75f6b9ee5a9b0e9348d4a27a3d91a350b9c81389493326a24c7ad6a093bbc3d"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/02_ghost_F_buf_darktemp.bk2",
+          "bytes": 1266488,
+          "sha256": "b75f6b9ee5a9b0e9348d4a27a3d91a350b9c81389493326a24c7ad6a093bbc3d"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/02_ghost_F_buf_demon.bk2",
+          "bytes": 1266488,
+          "sha256": "b75f6b9ee5a9b0e9348d4a27a3d91a350b9c81389493326a24c7ad6a093bbc3d"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/02_ghost_F_buf_sword.bk2",
+          "bytes": 1266488,
+          "sha256": "b75f6b9ee5a9b0e9348d4a27a3d91a350b9c81389493326a24c7ad6a093bbc3d"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/02_ghost_F_buf_vega.bk2",
+          "bytes": 1266488,
+          "sha256": "b75f6b9ee5a9b0e9348d4a27a3d91a350b9c81389493326a24c7ad6a093bbc3d"
+        },
+        {
+          "path": "使用说明.txt",
+          "bytes": 867,
+          "sha256": "3cbf78e546802ac86bee857e99f26641994aa7db244bcd4232c1d803ac38834f"
+        }
+      ]
+    },
+    {
+      "archive": "WhaleMaid_FMage_v07.zip",
+      "bytes": 329381178,
+      "sha256": "bba8ef105c1a39db8aa536547fc054559a855c461b68c3686327d07c0e6bbd00",
+      "members": [
+        {
+          "path": "ImagePacks2/A_FatfishWhaleMaid_FMage_v07.NPK",
+          "bytes": 326460477,
+          "sha256": "7c026190357ae73cd6479c6d57ca5160e5f8e8442fc56ee0ee3652bb1b47ab7e"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/08_mage_F_buf_battlemage.bk2",
+          "bytes": 1266992,
+          "sha256": "9b7cc8aed6b5e861ec5ee53a974070128d9726603bf85cf35470542ddef8fdf4"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/08_mage_F_buf_element.bk2",
+          "bytes": 1266992,
+          "sha256": "9b7cc8aed6b5e861ec5ee53a974070128d9726603bf85cf35470542ddef8fdf4"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/08_mage_F_buf_enchant.bk2",
+          "bytes": 1266992,
+          "sha256": "9b7cc8aed6b5e861ec5ee53a974070128d9726603bf85cf35470542ddef8fdf4"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/08_mage_F_buf_summoner.bk2",
+          "bytes": 1266992,
+          "sha256": "9b7cc8aed6b5e861ec5ee53a974070128d9726603bf85cf35470542ddef8fdf4"
+        },
+        {
+          "path": "Video/Character/Cutscene_buf/08_mage_F_buf_witch.bk2",
+          "bytes": 1266992,
+          "sha256": "9b7cc8aed6b5e861ec5ee53a974070128d9726603bf85cf35470542ddef8fdf4"
+        },
+        {
+          "path": "使用说明.txt",
+          "bytes": 883,
+          "sha256": "189c2b0b6a74ff07db975138b4baeecdcf097715b99e097adfa6d56cc9515a33"
+        }
+      ]
+    },
+    {
+      "archive": "Shared_Interface_v01.zip",
+      "bytes": 217563768,
+      "sha256": "f61b59152e11a69212bacdd491c0ff461714c7b0ce3edbeb75777e0f2f7ceb44",
+      "members": [
+        {
+          "path": "ImagePacks2/A_AI_InterfacePortraits_v01.NPK",
+          "bytes": 239513297,
+          "sha256": "fa1dd1725e8031e64e4d6e8c8a78bf4525e2dd14912d14706f65e56c64880b9f"
+        },
+        {
+          "path": "使用说明.txt",
+          "bytes": 598,
+          "sha256": "475ac57b3fae3e24c4c0977618af2d50c341c3d63e079e1d09b49b1cbdc3ecf5"
+        }
+      ]
+    }
+  ]
+}

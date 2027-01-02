@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "coordinate_space": "500x500 original IMG world",
+  "manual_annotation_uncertainty_px": 2,
+  "method": "Direct visual read of original skin and independent tonfa/boxglove at12x; not copied from generated points or weapon alpha centroid.",
+  "frames": [
+    {"frame":5,"hands":[{"id":"image_order_0","fist_or_palm_center":[243,299],"wrist_center":[239,302]},{"id":"image_order_1","fist_or_palm_center":[267,301],"wrist_center":[264,305]}],"manual_annotation_uncertainty_px":2,"provenance":"output/gemini_fighter_v03/refs/combat_source12x_0005.png"},
+    {"frame":6,"hands":[{"id":"image_order_0","fist_or_palm_center":[244,300],"wrist_center":[240,303]},{"id":"image_order_1","fist_or_palm_center":[267,301],"wrist_center":[264,305]}],"manual_annotation_uncertainty_px":2,"provenance":"output/gemini_fighter_v03/refs/combat_source12x_0006.png"},
+    {"frame":7,"hands":[{"id":"image_order_0","fist_or_palm_center":[244,301],"wrist_center":[240,304]},{"id":"image_order_1","fist_or_palm_center":[267,302],"wrist_center":[264,306]}],"manual_annotation_uncertainty_px":2,"provenance":"output/gemini_fighter_v03/refs/combat_source12x_0007.png"}
+  ]
+}

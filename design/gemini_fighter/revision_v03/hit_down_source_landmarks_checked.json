@@ -1,0 +1,307 @@
+{
+  "schema": 1,
+  "coordinate_space": "500x500 original IMG world",
+  "manual_annotation_uncertainty_px": 2,
+  "annotation_method": "Manual visual annotation on original skin at 12x, with 30x fist closeups for hit right-side hands and both down frames. Compared with exact source tonfa and boxglove layers. No weapon centroids or inferred joint points.",
+  "frames": [
+    {
+      "frame": 25,
+      "hands": [
+        {
+          "id": "visible_upper",
+          "fist_or_palm_center": [
+            266,
+            315
+          ],
+          "wrist_center": [
+            261,
+            316
+          ]
+        },
+        {
+          "id": "visible_lower",
+          "fist_or_palm_center": [
+            265,
+            330
+          ],
+          "wrist_center": [
+            265,
+            324
+          ]
+        }
+      ],
+      "notes": [
+        "Two exposed fists. Upper forearm runs right across the torso; lower fist hangs beneath the second thin forearm. Do not use either gold tonfa guard centroid as a palm point."
+      ],
+      "visually_checked_on": [
+        "output/gemini_fighter_v03/hit_down_refs/inspect_0025_12x.png",
+        "output/gemini_fighter_v03/hit_down_refs/inspect_0025_0026_right_fists_30x.png"
+      ]
+    },
+    {
+      "frame": 26,
+      "hands": [
+        {
+          "id": "image_left",
+          "fist_or_palm_center": [
+            243,
+            302
+          ],
+          "wrist_center": [
+            238,
+            305
+          ]
+        },
+        {
+          "id": "image_right",
+          "fist_or_palm_center": [
+            267,
+            319
+          ],
+          "wrist_center": [
+            265,
+            315
+          ]
+        }
+      ],
+      "notes": [
+        "Two exposed fists. Image-left forearm rises diagonally into the chest-level fist; image-right forearm extends down-right."
+      ],
+      "visually_checked_on": [
+        "output/gemini_fighter_v03/hit_down_refs/inspect_0026_12x.png",
+        "output/gemini_fighter_v03/hit_down_refs/inspect_0025_0026_right_fists_30x.png"
+      ]
+    },
+    {
+      "frame": 27,
+      "hands": [
+        {
+          "id": "image_left",
+          "fist_or_palm_center": [
+            224,
+            342
+          ],
+          "wrist_center": [
+            226,
+            347
+          ]
+        },
+        {
+          "id": "image_right",
+          "fist_or_palm_center": [
+            240,
+            343
+          ],
+          "wrist_center": [
+            235,
+            343
+          ]
+        }
+      ],
+      "notes": [
+        "Two exposed fists. Image-left fist sits above a near-vertical wrist/forearm; image-right fist connects to a short horizontal forearm. Existing Gemini fists are substantially higher/rightward."
+      ],
+      "visually_checked_on": [
+        "output/gemini_fighter_v03/hit_down_refs/inspect_0027_12x.png",
+        "output/gemini_fighter_v03/hit_down_refs/inspect_0027_fists_30x.png"
+      ]
+    },
+    {
+      "frame": 28,
+      "hands": [
+        {
+          "id": "visible_upper",
+          "fist_or_palm_center": [
+            235,
+            339
+          ],
+          "wrist_center": [
+            230,
+            341
+          ]
+        },
+        {
+          "id": "visible_lower",
+          "fist_or_palm_center": [
+            227,
+            379
+          ],
+          "wrist_center": [
+            223,
+            375
+          ]
+        }
+      ],
+      "notes": [
+        "Two exposed fists. Upper fist points up-right; lower fist finishes the down-right forearm at y379. The lower hand is below the gold guard, not at its center."
+      ],
+      "visually_checked_on": [
+        "output/gemini_fighter_v03/hit_down_refs/inspect_0028_12x.png",
+        "output/gemini_fighter_v03/hit_down_refs/inspect_0028_fists_30x.png"
+      ]
+    }
+  ],
+  "checked_original_skin_points": [
+    {
+      "frame": 25,
+      "hand": "visible_upper",
+      "field": "fist_or_palm_center",
+      "point": [
+        266,
+        315
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 25,
+      "hand": "visible_upper",
+      "field": "wrist_center",
+      "point": [
+        261,
+        316
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 25,
+      "hand": "visible_lower",
+      "field": "fist_or_palm_center",
+      "point": [
+        265,
+        330
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 25,
+      "hand": "visible_lower",
+      "field": "wrist_center",
+      "point": [
+        265,
+        324
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 26,
+      "hand": "image_left",
+      "field": "fist_or_palm_center",
+      "point": [
+        243,
+        302
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 26,
+      "hand": "image_left",
+      "field": "wrist_center",
+      "point": [
+        238,
+        305
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 26,
+      "hand": "image_right",
+      "field": "fist_or_palm_center",
+      "point": [
+        267,
+        319
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 26,
+      "hand": "image_right",
+      "field": "wrist_center",
+      "point": [
+        265,
+        315
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 27,
+      "hand": "image_left",
+      "field": "fist_or_palm_center",
+      "point": [
+        224,
+        342
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 27,
+      "hand": "image_left",
+      "field": "wrist_center",
+      "point": [
+        226,
+        347
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 27,
+      "hand": "image_right",
+      "field": "fist_or_palm_center",
+      "point": [
+        240,
+        343
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 27,
+      "hand": "image_right",
+      "field": "wrist_center",
+      "point": [
+        235,
+        343
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 28,
+      "hand": "visible_upper",
+      "field": "fist_or_palm_center",
+      "point": [
+        235,
+        339
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 28,
+      "hand": "visible_upper",
+      "field": "wrist_center",
+      "point": [
+        230,
+        341
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 28,
+      "hand": "visible_lower",
+      "field": "fist_or_palm_center",
+      "point": [
+        227,
+        379
+      ],
+      "original_skin_alpha": 255
+    },
+    {
+      "frame": 28,
+      "hand": "visible_lower",
+      "field": "wrist_center",
+      "point": [
+        223,
+        375
+      ],
+      "original_skin_alpha": 255
+    }
+  ],
+  "non_hand_landmarks": "Not localized; no shoulder, elbow, face or hip coordinates are fabricated."
+}

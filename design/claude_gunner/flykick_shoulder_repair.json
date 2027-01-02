@@ -1,0 +1,189 @@
+{
+  "version": "13_shoulder01",
+  "slot": 103,
+  "clip": "clip_103_107",
+  "work_dir": "output/validation/claude_flykick_shoulder_repair_2026-11-11",
+  "raw": "output/validation/claude_flykick_shoulder_repair_2026-11-11/raw/frame104_shoulder_v1.png",
+  "base_raw": "output/validation/claude_flykick_repair_2026-11-11/raw/frame104_v3.png",
+  "base_native": "output/Claude_Gunner_v02/native_frames/0103.png",
+  "palette": "output/validation/claude_idle_feet_fix/palette_original.png",
+  "prompt": "design/claude_gunner/flykick_shoulder_prompt_v1.txt",
+  "calibration": {
+    "uniform_scale": 0.07627701979391338,
+    "translation_world": [
+      131.4943556474094,
+      261.5608706009297
+    ]
+  },
+  "align_anchors": [
+    {
+      "raw": [
+        513.4290161132812,
+        744.6937255859375
+      ],
+      "base": [
+        556.1817626953125,
+        733.8648071289062
+      ]
+    },
+    {
+      "raw": [
+        676.8268432617188,
+        658.2720336914062
+      ],
+      "base": [
+        716.4786376953125,
+        649.1298828125
+      ]
+    },
+    {
+      "raw": [
+        680.8470458984375,
+        629.03759765625
+      ],
+      "base": [
+        720.6871337890625,
+        620.095947265625
+      ]
+    },
+    {
+      "raw": [
+        591.89404296875,
+        728.8089599609375
+      ],
+      "base": [
+        633.0020141601562,
+        717.9843139648438
+      ]
+    },
+    {
+      "raw": [
+        249.2423553466797,
+        820.56689453125
+      ],
+      "base": [
+        296.11724853515625,
+        808.2603759765625
+      ]
+    },
+    {
+      "raw": [
+        905.042236328125,
+        602.51318359375
+      ],
+      "base": [
+        940.896240234375,
+        593.7890014648438
+      ]
+    },
+    {
+      "raw": [
+        876.6209106445312,
+        599.6560668945312
+      ],
+      "base": [
+        913.1639404296875,
+        591.133544921875
+      ]
+    },
+    {
+      "raw": [
+        578.2293090820312,
+        619.6785278320312
+      ],
+      "base": [
+        619.4197998046875,
+        611.3104248046875
+      ]
+    }
+  ],
+  "max_alignment_error_raw_px": 8,
+  "region": [
+    [
+      910,
+      95
+    ],
+    [
+      1050,
+      100
+    ],
+    [
+      1145,
+      165
+    ],
+    [
+      1238,
+      278
+    ],
+    [
+      1270,
+      354
+    ],
+    [
+      1160,
+      400
+    ],
+    [
+      1030,
+      300
+    ],
+    [
+      958,
+      245
+    ],
+    [
+      900,
+      180
+    ]
+  ],
+  "protected_regions": [
+    {
+      "name": "back_wrist_and_hand",
+      "box": [
+        720,
+        0,
+        980,
+        160
+      ]
+    },
+    {
+      "name": "cape_flower_emblem",
+      "box": [
+        1035,
+        295,
+        1185,
+        415
+      ]
+    }
+  ],
+  "native_protected_regions": [
+    {
+      "name": "face_head",
+      "box": [
+        229,
+        265,
+        247,
+        294
+      ]
+    },
+    {
+      "name": "cape_flower",
+      "box": [
+        212,
+        285,
+        221,
+        294
+      ]
+    },
+    {
+      "name": "back_hand_wrist",
+      "box": [
+        185,
+        261,
+        208,
+        275
+      ]
+    }
+  ],
+  "notes": "Imagegen reattaches upper sleeve under rear capelet, lower than hair bow. Source body fit and every pixel outside shoulder sleeve mask remain fixed; wrist, face and cape flower retain exact v12 pixels. A few adjacent hair/bow-tail overlap pixels are permitted to change with the new sleeve so no cut-off ribbons are composited back. No whole-pose rescale or warp; no game writes."
+}

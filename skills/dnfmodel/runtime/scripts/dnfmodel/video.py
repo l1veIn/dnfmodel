@@ -829,11 +829,16 @@ def _img_owner(path, profession):
 
     Cut-ins: sprite/character/<class folder>/effect/cutin/, where the folder is shared by both genders and the
     'at'-equipment side's files start with "at" (the workbench's rule). Awakening stills: the class's skillcutscene
-    prefix from the workbench resource categories (ghostf_, atgunner_, fighter_ ...).
+    prefix from the workbench resource categories (ghostf_, atgunner_, fighter_ ...). The survey (extras.py) is asked
+    first, because some official files do not follow those names (priest_redeemer_neo.img belongs to the female priest).
     """
     import re
+    from . import extras
     if not profession:
         return None
+    owner = extras.picture_owner(path)
+    if owner:
+        return owner == profession
     cls = profession.removesuffix("_at")
     at_side = profession.endswith("_at")
     parts = path.split("/")
@@ -898,7 +903,13 @@ def _check_buff(design, buff_name, custom_path):
             name = found
     owner_prefix = name.split("_", 1)[0] if "_" in name else ""
     owners = [k for k, v in BUFF_PREFIX.items() if v == owner_prefix]
-    if not prefix:
+    from . import extras
+    surveyed = extras.buff_owner(name)
+    if surveyed and surveyed == profession:
+        pass
+    elif surveyed:
+        problems.append(f"{name} 不是本工程职业的 Buff 视频，它是 {surveyed} 的。本工程是 {_class_text(design, profession)}")
+    elif not prefix:
         problems.append(f"还没有 {_class_text(design, profession)} 的 Buff 视频前缀，无法核对 {name} 是否属于本职业")
     elif owner_prefix != prefix:
         whose = f"前缀 {owner_prefix} 是 {'、'.join(owners)} 的 Buff" if owners else "文件名不是本职业的前缀"
@@ -907,6 +918,49 @@ def _check_buff(design, buff_name, custom_path):
     if problems and not custom_path:
         raise UserError("；".join(problems) + "。" + CUSTOM_HINT)
     return name, not problems, problems
+
+
+def _kept_frames(official, img_path, image, slot):
+    """All frames of a still whose official file holds more than one picture: the new one at slot, the client's own elsewhere.
+
+    One gunblader file shows two subclasses, one per frame, and the game needs both frames.
+    """
+    from PIL import Image
+    from dnf_paths import require_game
+    from dnf_resources import ImgArchive, read_npk
+    npk = require_game() / official["npk"]
+    entry = next(e for e in read_npk(npk) if e["path"].lower() == img_path.lower())
+    with npk.open("rb") as stream:
+        stream.seek(entry["offset"])
+        archive = ImgArchive(stream.read(entry["length"]))
+    out = []
+    for k in range(archive.count):
+        if k == slot:
+            out.append(image)
+            continue
+        frame = archive.frames[k]
+        while "link" in frame:
+            frame = archive.frames[frame["link"]]
+        if (frame["canvas_width"], frame["canvas_height"]) != image.size:
+            raise UserError(f"原版第 {k} 帧画布 {frame['canvas_width']}×{frame['canvas_height']}，新素材 {image.width}×{image.height}，合不到一个文件里。"
+                            f"用 dnfmodel video process … --size {frame['canvas_width']}x{frame['canvas_height']} 重新处理。")
+        canvas = Image.new("RGBA", image.size, (0, 0, 0, 0))
+        canvas.paste(archive.image(k).convert("RGBA"), (frame["x"], frame["y"]))
+        out.append(canvas)
+    return out
+
+
+def _still_slot(img_path, count, slot):
+    """Which frame of a several-picture still the new picture replaces: --slot-frame, else what the survey says."""
+    from . import extras
+    if slot is None:
+        slot = extras.picture_slot(img_path)
+    if slot is None:
+        raise UserError(f"原版 {img_path} 有 {count} 帧，每帧是一张独立的插画，新素材只有 1 帧。"
+                        f"加 --slot-frame <0–{count - 1}> 指明替换第几帧，其余帧会自动放本机客户端里的原图。")
+    if not 0 <= slot < count:
+        raise UserError(f"--slot-frame {slot} 超出范围：原版 {img_path} 只有 {count} 帧，从 0 数。")
+    return slot
 
 
 def _item_dir(design, item_id):
@@ -955,7 +1009,7 @@ def _unarchive(item_dir, archive):
     src.rmdir()
 
 
-def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=False, custom_path=False):
+def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=False, custom_path=False, slot_frame=None):
     """Pack a processed item for the game. The target is checked first (see _check_img / _check_buff).
 
     One target has one current replacement: building item B for a target item A already replaces archives A's build
@@ -978,7 +1032,15 @@ def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=Fals
         if not img_path:
             raise UserError("需要指定要替换的 IMG 路径，例如 sprite/character/gunner/effect/cutin/atgunner_mechanic_neo.img。可在工作台“游戏资源”里查。")
         img_path, official, verified, problems = _check_img(design, img_path, custom_path)
-        if official and official["frame_count"] and official["frame_count"] != len(files) and not allow_count_mismatch:
+        count = (official or {}).get("frame_count") or 0
+        slot = _still_slot(img_path, count, slot_frame) if kind == "still" and len(files) == 1 < count and not allow_count_mismatch else None
+        if slot_frame is not None and slot is None:
+            raise UserError("--slot-frame 只用于原版一个文件里有几张插画、而新素材只有 1 帧的一觉插图。"
+                            + (f"{img_path} 原版 {count} 帧，新素材 {len(files)} 帧。" if count else "这个目标在客户端里读不到。"))
+        if slot is not None:  # before anything is archived: a client problem must leave the current build alone
+            from PIL import Image
+            images = _kept_frames(official, img_path, Image.open(files[0]).convert("RGBA"), slot)
+        elif official and official["frame_count"] and official["frame_count"] != len(files) and not allow_count_mismatch:
             raise UserError(f"原版 {img_path} 有 {official['frame_count']} 帧，新素材 {len(files)} 帧。"
                             f"用 dnfmodel video process {pid} {item_id} --frames {official['frame_count']} 重新抽帧。")
         key = img_path.lower()
@@ -1002,7 +1064,8 @@ def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=Fals
         out.mkdir(parents=True, exist_ok=True)
         from PIL import Image
         from dnf_resources import read_npk, write_npk, write_v2, ImgArchive
-        images = [Image.open(f).convert("RGBA") for f in files]
+        if slot is None:
+            images = [Image.open(f).convert("RGBA") for f in files]
         w, h = images[0].size
         metadata = [dict(x=0, y=0, canvas_width=w, canvas_height=h) for _ in images]
         img = write_v2(images, metadata, preserve_links=False)
@@ -1017,6 +1080,9 @@ def build(pid, item_id, img_path=None, buff_name=None, allow_count_mismatch=Fals
         report = dict(kind=kind, package=env.rel(package), sha256=sha256(package), img_path=img_path.lower(), frames=len(images),
                       official=official, readback_frames=archive.count, readback_pixels_identical=same, ingame_verified=False,
                       install_hint="放入游戏 ImagePacks2。只替换图片，演出时机由游戏原有技能决定。", built=now())
+        if slot is not None:
+            report["replaced_frame"] = slot
+            report["kept_official_frames"] = [k for k in range(len(images)) if k != slot]
     else:
         out.mkdir(parents=True, exist_ok=True)
         stage = out / "bink"
@@ -1223,6 +1289,10 @@ def _target_verified(design, item, profession):
         return bool(built["target_verified"])
     if item.get("kind") == "buff":
         name = built.get("target") or Path(built.get("file") or "").name
+        from . import extras
+        surveyed = extras.buff_owner(name)
+        if surveyed:
+            return surveyed == profession
         prefix = BUFF_PREFIX.get(profession or "")
         return bool(prefix and name.startswith(prefix + "_"))
     return _img_owner((built.get("img_path") or "").lower(), profession) is True

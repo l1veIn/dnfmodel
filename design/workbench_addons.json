@@ -5,6 +5,11 @@
       "id": "ai_interface_portraits_v01",
       "manifest": "output/interface_portraits_v01/package_v01/manifest.json",
       "enabled": true
+    },
+    {
+      "id": "ai_interface_portraits_v02",
+      "manifest": "output/gemini_fighter_v01/release_shared/manifest.json",
+      "enabled": true
     }
   ]
 }

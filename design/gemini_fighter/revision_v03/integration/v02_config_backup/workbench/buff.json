@@ -1,0 +1,12 @@
+{
+  "assets": [
+    {
+      "id": "portrait",
+      "name": "Gemini buff · 四色星光中央展开",
+      "version": "v01",
+      "purpose": "固定脸与根部、真实眨眼与衣发微动、Gemini四角星及Google四色光轨；待审核，未安装",
+      "manifest": "output/gemini_buff_v01/preview/manifest.json",
+      "encoding_report": "output/gemini_buff_v01/preview/encoding_report.json"
+    }
+  ]
+}

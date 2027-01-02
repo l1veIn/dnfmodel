@@ -1,0 +1,16 @@
+{
+  "ids": [
+    136,
+    137,
+    138,
+    139
+  ],
+  "c": 2,
+  "r": 2,
+  "refs": [
+    "refs/gesture_out_old.png",
+    "refs/gesture_out.png",
+    "refs/character.png"
+  ],
+  "prompt": "Precise edit to image 1 of a 2 x 2 animation sheet. Four full body cels of same adult woman. KEEP ALL FOUR figures registered, no changes in scale or costume. Reference image 2 shows target hand placements only. Reference 3 is haircut. Critical fixes:\n1. In all four figures she has the identical SHORT CHIN-LENGTH blonde layered bob haircut, exactly like the lower right sprite or image 3. Remove ALL of the long golden strands trailing to the left behind the other heads. No ponytail. ONLY THE SHORT ROSE PINK SCARF should trail to screen left, behind her. In top left it flies strongly sideways, top right it settles, bottom left hangs almost down. Keep the hair short and inline with her face, tousled at tips only.\n2. For the FIRST THREE figures keep their open hand at screen right, extend the arm diagonally down slightly more: fingers splayed, settle hand at belt height or slightly below. Keep the other clenched hand at the left hip on the pink dot like image 2, slightly higher than original. Both knees straight as in image 1. Same expression turning slightly to screen left with a focused gaze.\n3. Bottom right SECOND ARM NEEDS TO BE RAISED: screen LEFT fist must rise to mid chest level, left of the ribcage, arm bent at the elbow, fist outside the silhouette of the body just like bottom right magenta dot in reference 2. Other fist tucked just under breast against ribs, ABOVE belt, elbow out to right, chin tipped down and to right. Both hands are well above the white belt, EMPTY clenched fists. Wide slightly bent legs. \nKeep all other details unchanged. No visible pink dots. Two arms two legs two hands each. Full visible sandals, hem and heads. Transparent alpha behind every figure, especially between the fingers, arms, and waist, no backdrop, no halo, no ground shadows, no painted effects, no text, no weapons or props."
+}

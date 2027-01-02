@@ -1,0 +1,18 @@
+{
+  "assets": [
+    {
+      "id": "manga_review_v02",
+      "name": "Doro · 双袋橘子漫画 Buff",
+      "version": "v02",
+      "purpose": "半睁眼，双手各提一袋橘子。斜切展开，漫画网点跟随入场。",
+      "manifest": "output/doro_guga_buff_manga_v02/finish/doro/preview/manifest.json"
+    },
+    {
+      "id": "manga_review",
+      "name": "Doro · 漫画 Buff 立绘审核稿",
+      "version": "v01",
+      "purpose": "奶白无围巾造型抱橘子，立绘短入场配漫画光点。",
+      "manifest": "output/doro_guga_illustrations_work/doro/buff/preview/manifest.json"
+    }
+  ]
+}
