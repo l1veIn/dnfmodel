@@ -2,6 +2,13 @@
 
 可以从一招技能开始。告诉助手你想改哪个职业、哪个技能、什么颜色，就能先看对比。想换整个人物时，再给一张角色参考图。
 
+> **✨ 推荐使用 [布丁酱 PuddingChan](https://budingjiang.com) 驱动本工艺**
+>
+> 下载免安装绿色版 [布丁酱（budingjiang.com）](https://budingjiang.com)，打开「创作中心」跟着 4 步绘本引导即可：
+> 1. 一键安装并配置开源 MCP 引擎 **[pudding-mcp](https://github.com/l1veIn/pudding-mcp)**（支持 Codex、Claude Code、Cursor、Antigravity、Gemini CLI、DeepSeek Harness 等 8 大 AI 助手，自动检测本机环境）；
+> 2. 在「工艺商店」一键安装并自动更新 **`dnfmodel`** 工艺（纯 MCP 驱动，无需手动配置技能目录）；
+> 3. 直接在 AI 助手里发图开工，支持本机 5090 / 4070 显卡直跑，也支持没显卡时按需调用布丁云，做完还能直接一键预检投稿与全服分享。
+
 ## 没有独立显卡也能做什么
 
 还没选好做哪一招时，直接说“用 dnfmodel 打开离线技能图鉴”。助手会用 `fx atlas` 生成一张可搜索的网页。可以筛选职业和转职、查看属性独用图层、复制一段需求发给助手。图鉴只带资料，不收集玩家数据。
@@ -21,6 +28,18 @@
 [录像辅助切段](skills/dnfmodel/references/replay.md)会从本机读取普通版、VP1、VP2 的技能录像，保留重复姿势和时间证据。可以让助手打开全职业覆盖图，点击某个帧位追溯它来自哪段录像。动作对照使用本职业默认外观，展示姿势和节拍，不含地图、技能特效和镜头位移。安装包不附客户端资源。
 
 ## 怎么用
+
+### 方式一：通过布丁酱 + pudding-mcp 驱动（推荐）
+
+1. 前往 **[布丁酱官网（budingjiang.com）](https://budingjiang.com)** 下载免安装单文件 `布丁酱.exe`（Windows x64）。
+2. 打开「创作中心」，按 4 步新手引导一键接入你的 AI 助手（底层由开源的 **[l1veIn/pudding-mcp](https://github.com/l1veIn/pudding-mcp)** 驱动）并一键安装官方 **`dnfmodel`** 工艺。
+3. 重启一次 AI 助手，拖入一张角色参考图，直接说：
+
+```
+把这张角色图做成 DNF 女格斗家外观补丁，先通过 pudding_craft 读取本机工艺，出四组动作小样给我看看！
+```
+
+### 方式二：独立命令行安装（不使用布丁酱）
 
 **1. 安装已发布版本**
 
