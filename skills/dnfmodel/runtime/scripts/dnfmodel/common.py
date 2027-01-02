@@ -33,7 +33,7 @@ def stamp():
 
 def read_json(path, default=None):
     try:
-        return json.loads(Path(path).read_text("utf-8-sig"))
+        return json.loads(env.read_text(path))
     except FileNotFoundError:
         if default is not None:
             return default

@@ -1,0 +1,19 @@
+{
+  "note": "仅审核这两段。编号为 IMG 槽，从 0 开始。",
+  "clips": [
+    {
+      "name": "叉腰待机",
+      "action": "叉腰待机",
+      "start": 9,
+      "end": 12,
+      "sheet": "stay"
+    },
+    {
+      "name": "跑步",
+      "action": "跑步",
+      "start": 151,
+      "end": 158,
+      "sheet": "dash"
+    }
+  ]
+}

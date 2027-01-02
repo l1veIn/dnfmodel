@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dnfmodel launcher. Installs the skill for Codex / Claude Code, prepares Python outside the skill folder, and forwards
+// dnfmodel launcher. Installs the skill for Codex / Claude Code / dsh, prepares Python outside the skill folder, and forwards
 // every other command to the Python tool in ../runtime. Standard library only.
 "use strict";
 
@@ -14,6 +14,7 @@ const zlib = require("zlib");
 const SKILL_DIR = path.resolve(__dirname, "..");
 const RUNTIME = path.join(SKILL_DIR, "runtime");
 const WIN = process.platform === "win32";
+const OFFLINE = process.env.DNFMODEL_OFFLINE === "1";
 const VERSION = readText(path.join(RUNTIME, "VERSION")).trim() || "dev";
 const STATE = process.env.DNFMODEL_STATE || (WIN
   ? path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "dnfmodel")
@@ -39,9 +40,14 @@ function sha256File(file) { return crypto.createHash("sha256").update(fs.readFil
 
 function agentDirs() {
   const home = os.homedir();
+  // Match dsh-home-paths, including a blank override, "~" and relative paths.
+  const setting = process.env.DSH_HOME;
+  const dsh = setting && setting.trim() ? setting : "~/.dsh";
+  const dshHome = dsh === "~" ? home : /^~[\\/]/.test(dsh) ? path.join(home, dsh.slice(2)) : path.resolve(dsh);
   return {
     codex: path.join(home, ".agents", "skills", "dnfmodel"),
     claude: path.join(process.env.CLAUDE_CONFIG_DIR || path.join(home, ".claude"), "skills", "dnfmodel"),
+    dsh: path.join(dshHome, "skills", "dnfmodel"),
   };
 }
 
@@ -174,7 +180,6 @@ function installSkill(agents, force) {
   const done = [];
   for (const agent of agents) {
     const dir = dirs[agent];
-    if (!dir) throw new Error(`未知的 Agent：${agent}（可选 codex、claude）`);
     if (sameDir(dir, SKILL_DIR)) { done.push({ agent, dir, status: "already-here" }); continue; }
     let backup = null;
     if (fs.existsSync(dir)) {
@@ -223,7 +228,7 @@ function uninstall(agents, purge) {
 
 function rollback(agent) {
   const dir = agentDirs()[agent];
-  if (!dir) throw new Error(`未知的 Agent：${agent}（可选 codex、claude）`);
+  if (!dir) throw new Error(`未知的 Agent：${agent}（可选 codex、claude、dsh）`);
   const current = fs.existsSync(dir) ? readText(path.join(dir, "runtime", "VERSION")).trim() : "";
   const content = fs.existsSync(dir) ? treeHash(dir) : "";
   // The newest backup of a different build: the installed build's own snapshot is not a step back. Prefer another version;
@@ -253,10 +258,10 @@ function run(cmd, args, opts = {}) {
   return cp.spawnSync(cmd, args, { encoding: "utf8", windowsHide: true, ...opts });
 }
 
-function pythonOk(exe, args = []) {
+function pythonOk(exe, args = [], withDeps = false) {
   if (!exe) return false;
   if (WIN && /\\WindowsApps\\/i.test(exe)) return false;
-  const r = run(exe, [...args, "-I", "-c", PROBE], { timeout: 30000 });
+  const r = run(exe, [...args, "-I", "-c", withDeps ? PROBE + "\n" + DEPS_PROBE : PROBE], { timeout: 30000 });
   return r.status === 0;
 }
 
@@ -266,12 +271,13 @@ function requirementsHash() {
 
 function venvPython(dir) { return WIN ? path.join(dir, "Scripts", "python.exe") : path.join(dir, "bin", "python"); }
 
-function findBasePython() {
-  if (process.env.DNFMODEL_BASE_PYTHON && pythonOk(process.env.DNFMODEL_BASE_PYTHON)) return { exe: process.env.DNFMODEL_BASE_PYTHON, args: [] };
+function findBasePython(withDeps = false) {
+  if (process.env.DNFMODEL_BASE_PYTHON && pythonOk(process.env.DNFMODEL_BASE_PYTHON, [], withDeps)) return { exe: process.env.DNFMODEL_BASE_PYTHON, args: [] };
   const candidates = [];
   // DNFMODEL_MANAGED_PYTHON=1 ignores Pythons already on the machine and uses one installed by uv into STATE.
   const systemOk = process.env.DNFMODEL_MANAGED_PYTHON !== "1";
-  if (WIN && systemOk) {
+  // A Windows py launcher can auto-install a requested version. Probe actual interpreters offline.
+  if (WIN && systemOk && !OFFLINE) {
     const py = which("py");
     if (py) for (const v of ["-3.12", "-3.13", "-3.11", "-3"]) candidates.push({ exe: py, args: [v] });
   }
@@ -287,7 +293,7 @@ function findBasePython() {
     }
   }
   for (const c of candidates) {
-    if (pythonOk(c.exe, c.args)) {
+    if (pythonOk(c.exe, c.args, withDeps)) {
       // -X utf8: the path is printed as UTF-8 even when the user folder has Chinese characters.
       const r = run(c.exe, [...c.args, "-I", "-X", "utf8", "-c", "import sys; print(sys.executable)"]);
       return { exe: r.stdout.trim() || c.exe, args: [] };
@@ -343,7 +349,6 @@ async function ensureUv() {
     if (sha256File(exe) !== UV.exeSha256) throw new Error(`${exe} 校验失败，请删除后重试。`);
     return exe;
   }
-  if (process.env.DNFMODEL_OFFLINE === "1") throw new Error("离线模式下无法自动准备 Python。");
   fs.mkdirSync(dir, { recursive: true });
   say(`没有找到可用的 Python。正在从 PyPI 下载 uv ${UV.version}（约 20 MB），校验后在 ${STATE} 中准备 Python。`);
   const wheel = path.join(dir, `uv-${process.pid}.whl`);
@@ -362,13 +367,23 @@ async function ensureUv() {
 // (`dnfmodel projects --json` must parse as JSON even on the very first run).
 const SETUP_STDIO = ["ignore", 2, 2];
 
-async function ensurePython() {
-  if (process.env.DNFMODEL_PYTHON) return process.env.DNFMODEL_PYTHON;
+async function ensurePython(catalogOnly = false) {
+  const explicit = process.env.DNFMODEL_PYTHON;
+  if (explicit && !OFFLINE) return explicit;
   const env = path.join(STATE, `venv-${requirementsHash()}`);
   const py = venvPython(env);
   const marker = path.join(env, ".dnfmodel-env.json");
+  // No installer may run below this branch in offline mode, even with uv or a bare Python on PATH.
+  if (OFFLINE) {
+    const candidate = explicit || py;
+    if ((explicit || fs.existsSync(py)) && pythonOk(candidate, [], !catalogOnly)) return candidate;
+    const existing = !explicit && findBasePython(!catalogOnly);
+    if (existing) return existing.exe;
+    const needs = catalogOnly ? "" : "，并且已装好 Pillow、NumPy、SciPy 和 PyAV";
+    throw new Error("离线模式只使用已有环境。请将 DNFMODEL_PYTHON 指向可用的 64 位 Python 3.11 或更高版本" + needs + "。未下载或安装依赖。");
+  }
   if (fs.existsSync(py) && fs.existsSync(marker)) return py;
-  say("首次准备 dnfmodel 运行环境（Python 依赖约 90 MB，之后可离线使用）…");
+  if (!catalogOnly) say("首次准备 dnfmodel 运行环境（Python 依赖约 90 MB，之后可离线使用）…");
   let base = findBasePython();
   if (!base) {
     const uv = await ensureUv();
@@ -378,6 +393,7 @@ async function ensurePython() {
     base = findBasePython();
     if (!base) throw new Error("Python 安装后仍不可用。");
   }
+  if (catalogOnly) return base.exe;
   fs.mkdirSync(STATE, { recursive: true });
   if (!fs.existsSync(py)) {
     const r = run(base.exe, [...base.args, "-I", "-m", "venv", env], { stdio: SETUP_STDIO });
@@ -405,20 +421,41 @@ function forward(py, args, extra = {}) {
 // ---------------------------------------------------------------- commands
 
 function flag(args, name) { const i = args.indexOf(name); if (i < 0) return null; const v = args[i + 1]; args.splice(i, v && !v.startsWith("--") ? 2 : 1); return v && !v.startsWith("--") ? v : true; }
-function agentsFrom(value) {
-  if (!value || value === true) return detectAgents();
+function agentsFrom(args, fallback) {
+  const index = args.findIndex(a => a === "--agent" || a.startsWith("--agent="));
+  const value = index < 0 ? fallback : args[index] === "--agent" ? flag(args, "--agent") : args.splice(index, 1)[0].slice(8);
+  if (value === undefined) return detectAgents();
+  if (value === true || !value.trim()) throw new Error("--agent 后需要指定 codex、claude 或 dsh。");
+  // dsh already discovers the shared .agents copy by default. Its private root is always opt-in.
   if (value === "all") return ["codex", "claude"];
   if (value === "none") return [];
-  return String(value).split(",").map(s => s.trim()).filter(Boolean).map(s => s === "claude-code" ? "claude" : s);
+  const selected = String(value).split(",").map(s => s.trim()).filter(Boolean).map(s => s === "claude-code" ? "claude" : s);
+  for (const agent of selected) {
+    if (!Object.hasOwn(agentDirs(), agent)) throw new Error("未知的 Agent：" + agent + "（可选 codex、claude、dsh）");
+  }
+  return selected;
+}
+
+// Mirror dnfmodel_cli._take_home. argparse accepts unambiguous abbreviations such as --ch for --check.
+function catalogOnly(args) {
+  const start = args[0] === "--home" ? 2 : args[0]?.startsWith("--home=") ? 1 : 0;
+  const [cmd, ...rest] = args.slice(start);
+  if (cmd === "fx") return ["plan", "atlas", "--help", "-h"].includes(rest[0]);
+  const flag = (cmd === "control" || cmd === "replay") ? "--render" : cmd === "extras" ? "--check" : null;
+  return flag !== null && !rest.some(arg => arg.startsWith("--") && flag.startsWith(arg));
 }
 
 const HELP = `dnfmodel ${VERSION}
   npx -y dnfmodel                 安装 Skill、准备运行环境并检查（同 setup）
-  dnfmodel setup [--agent codex|claude|all|none] [--no-python] [--force]
+  dnfmodel setup [--agent codex|claude|dsh|all|none] [--no-python] [--force]
+                                  all 保持原范围（Codex 和 Claude Code）。dsh 默认能读共享的 .agents。
+                                  --agent dsh 单独装到 DSH_HOME/skills，默认 ~/.dsh/skills。
                                   退出码：0 Skill 已装好且找到游戏；2 Skill 已装好，还要问玩家游戏目录
                                   （或从多个客户端里选一个）；3 运行环境有问题
   dnfmodel uninstall [--agent ...] [--purge-runtime]   移除 Skill，不删除补丁工程
-  dnfmodel rollback [--agent codex|claude]             回到上一个安装的版本
+  dnfmodel rollback [--agent codex|claude|dsh]         回到上一个安装的版本
+  dnfmodel fx plan 女鬼剑 驭剑士 雷鸣千军破 --json      只查技能，无需显卡或游戏
+  dnfmodel replay plan 女鬼剑 雷鸣千军破 --json         读取本机录像并按姿势切段
   dnfmodel where                                       显示各目录
   dnfmodel <命令> ...                                   其余命令交给制作工具，见 dnfmodel help`;
 
@@ -430,7 +467,7 @@ async function main() {
   snapshotInstalled();
   if (command === "setup") {
     args.shift();
-    const agents = agentsFrom(flag(args, "--agent"));
+    const agents = agentsFrom(args);
     const force = !!flag(args, "--force");
     const noPython = !!flag(args, "--no-python");
     const installed = installSkill(agents, force);
@@ -448,12 +485,12 @@ async function main() {
   }
   if (command === "install-skill") {
     args.shift();
-    for (const row of installSkill(agentsFrom(flag(args, "--agent")), !!flag(args, "--force"))) say(`[${row.agent}] ${row.dir}：${row.status}`);
+    for (const row of installSkill(agentsFrom(args), !!flag(args, "--force"))) say(`[${row.agent}] ${row.dir}：${row.status}`);
     return 0;
   }
   if (command === "uninstall") {
     args.shift();
-    const agents = agentsFrom(flag(args, "--agent") || "all");
+    const agents = agentsFrom(args, "all");
     const words = { "removed": "已卸载（本机留有备份，可用 rollback 装回）", "not-installed": "没有安装", "not-dnfmodel, kept": "不是 dnfmodel，保留未动" };
     for (const row of uninstall(agents, !!flag(args, "--purge-runtime"))) say(`[${row.agent}] ${row.dir}：${words[row.status] || row.status}`);
     say("补丁工程和导出文件都保留在工作区里，没有删除。用 dnfmodel workspace 可以查看位置。");
@@ -461,7 +498,7 @@ async function main() {
   }
   if (command === "rollback") {
     args.shift();
-    const agent = agentsFrom(flag(args, "--agent") || "codex")[0];
+    const agent = agentsFrom(args, "codex")[0];
     const r = rollback(agent);
     say(`[${r.agent}] 已回到 ${r.version}（${r.dir}）`);
     return 0;
@@ -471,7 +508,7 @@ async function main() {
     return 0;
   }
   if (command === "help") { console.log(HELP); args[0] = "--help"; }
-  const py = await ensurePython();
+  const py = await ensurePython(catalogOnly(args));
   return forward(py, args);
 }
 

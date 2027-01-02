@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "default_weapon": "katana",
+  "weapons": [
+    {
+      "kind": "katana",
+      "label": "太刀",
+      "layers": [
+        "sg_katana0000b",
+        "sg_katana0000a"
+      ]
+    },
+    {
+      "kind": "sswd",
+      "label": "短剑",
+      "layers": [
+        "sg_sswd0000b",
+        "sg_sswd0000a"
+      ]
+    },
+    {
+      "kind": "lswd",
+      "label": "巨剑",
+      "layers": [
+        "sg_lswd0000b",
+        "sg_lswd0000a"
+      ]
+    },
+    {
+      "kind": "club",
+      "label": "钝器",
+      "layers": [
+        "sg_club0000b",
+        "sg_club0000a"
+      ]
+    }
+  ],
+  "native_weapon_b_after_layer": "coat/sg_coat0000d",
+  "foreground_trial": {
+    "label": "宽袴分层预览",
+    "default_enabled": true,
+    "rects": {
+      "9": [229, 315, 274, 384],
+      "10": [229, 315, 274, 384],
+      "11": [229, 315, 274, 384],
+      "12": [229, 315, 274, 384]
+    }
+  },
+  "note": "v03 待机的披巾随呼吸轻摆，默认预览宽袴遮挡。跑步沿用 v02 的 8 帧。"
+}

@@ -1,0 +1,69 @@
+{
+  "note": "身体与尾巴的小样，仅列出实际出图的 IMG 槽位。",
+  "clips": [
+    {
+      "name": "默认走路 (005–005)",
+      "action": "默认走路",
+      "start": 5,
+      "end": 5,
+      "sheet": "walk",
+      "anchor": "head"
+    },
+    {
+      "name": "待机站立 (012–012)",
+      "action": "待机站立",
+      "start": 12,
+      "end": 12,
+      "sheet": "idle_stand"
+    },
+    {
+      "name": "战斗待机 (015–015)",
+      "action": "战斗待机",
+      "start": 15,
+      "end": 15,
+      "sheet": "idle"
+    },
+    {
+      "name": "战斗跑 (018–018)",
+      "action": "战斗跑",
+      "start": 18,
+      "end": 18,
+      "sheet": "run"
+    },
+    {
+      "name": "前冲摔倒 (029–029)",
+      "action": "前冲摔倒",
+      "start": 29,
+      "end": 29,
+      "sheet": "fall"
+    },
+    {
+      "name": "前冲摔倒 (034–034)",
+      "action": "前冲摔倒",
+      "start": 34,
+      "end": 34,
+      "sheet": "fall"
+    },
+    {
+      "name": "召唤 (043–043)",
+      "action": "召唤",
+      "start": 43,
+      "end": 43,
+      "sheet": "summon_a"
+    },
+    {
+      "name": "落花掌 (066–066)",
+      "action": "落花掌",
+      "start": 66,
+      "end": 66,
+      "sheet": "kick"
+    },
+    {
+      "name": "落花掌 (072–072)",
+      "action": "落花掌",
+      "start": 72,
+      "end": 72,
+      "sheet": "kick"
+    }
+  ]
+}

@@ -19,7 +19,7 @@ import progress
 import render
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
+from dnfmodel_env import WORK as ROOT, TOOL, replace_file  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 KB = ROOT / "kb" / "kb.sqlite"
 NAMES = ROOT / "kb" / "curated" / "skill_names.json"
 ROOT_FOLDER = "(根目录)"
@@ -55,7 +55,7 @@ def save_name(payload):
         NAMES.parent.mkdir(parents=True, exist_ok=True)
         tmp = NAMES.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
-        tmp.replace(NAMES)
+        replace_file(tmp, NAMES)
     return entry
 
 

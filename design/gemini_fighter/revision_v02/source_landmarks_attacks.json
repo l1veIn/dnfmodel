@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "frames": [
+    {
+      "frame": 52,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        250,
+        289
+      ],
+      "main_sole_point": [
+        221,
+        385
+      ],
+      "manual_annotation_uncertainty_px": 2,
+      "status": "reviewed_native12x_for_attacks",
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            241,
+            297
+          ],
+          "wrist_center": [
+            237,
+            301
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            252,
+            296
+          ],
+          "wrist_center": [
+            256,
+            301
+          ]
+        }
+      ],
+      "face_source": "Actual skin eye/nose/cheek region, manually read on12x ruler; not bald head bbox or faceb",
+      "main_sole_source": "Representative bottom edge of visible left shoe, manually read on6x full body; not alpha-body height",
+      "visually_checked_on": "output/gemini_fighter_v02/prehold_measurement_refs/source_detail_0052.png"
+    },
+    {
+      "frame": 53,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        254,
+        292
+      ],
+      "main_sole_point": [
+        221,
+        385
+      ],
+      "manual_annotation_uncertainty_px": 2,
+      "status": "reviewed_native12x_for_attacks",
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            243,
+            298
+          ],
+          "wrist_center": [
+            240,
+            302
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            294,
+            314
+          ],
+          "wrist_center": [
+            289,
+            310
+          ]
+        }
+      ],
+      "face_source": "Actual skin eye/nose/cheek region, manually read on12x ruler; not bald head bbox or faceb",
+      "main_sole_source": "Representative bottom edge of visible left shoe, manually read on6x full body; not alpha-body height",
+      "visually_checked_on": "output/gemini_fighter_v02/prehold_measurement_refs/source_detail_0053.png"
+    },
+    {
+      "frame": 54,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        261,
+        303
+      ],
+      "main_sole_point": [
+        222,
+        385
+      ],
+      "manual_annotation_uncertainty_px": 2,
+      "status": "reviewed_native12x_for_attacks",
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            242,
+            311
+          ],
+          "wrist_center": [
+            247,
+            308
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            264,
+            327
+          ],
+          "wrist_center": [
+            269,
+            326
+          ]
+        }
+      ],
+      "face_source": "Actual skin eye/nose/cheek region, manually read on12x ruler; not bald head bbox or faceb",
+      "main_sole_source": "Representative bottom edge of visible left shoe, manually read on6x full body; not alpha-body height",
+      "visually_checked_on": "output/gemini_fighter_v02/prehold_measurement_refs/source_detail_0054.png"
+    },
+    {
+      "frame": 55,
+      "coordinate_space": "500x500 original IMG world",
+      "face_center": [
+        263,
+        309
+      ],
+      "main_sole_point": [
+        222,
+        385
+      ],
+      "manual_annotation_uncertainty_px": 2,
+      "status": "reviewed_native12x_for_attacks",
+      "hands": [
+        {
+          "id": "image_order_0",
+          "fist_or_palm_center": [
+            244,
+            312
+          ],
+          "wrist_center": [
+            249,
+            309
+          ]
+        },
+        {
+          "id": "image_order_1",
+          "fist_or_palm_center": [
+            265,
+            328
+          ],
+          "wrist_center": [
+            271,
+            326
+          ]
+        }
+      ],
+      "face_source": "Actual skin eye/nose/cheek region, manually read on12x ruler; not bald head bbox or faceb",
+      "main_sole_source": "Representative bottom edge of visible left shoe, manually read on6x full body; not alpha-body height",
+      "visually_checked_on": "output/gemini_fighter_v02/prehold_measurement_refs/source_detail_0055.png"
+    }
+  ],
+  "scope": "Only52..55 source, separately checked12x; more attacks not fabricated"
+}

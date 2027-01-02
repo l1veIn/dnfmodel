@@ -1,0 +1,232 @@
+{
+  "units": [
+    {
+      "path": "sprite/interface/skillcutscene/mage_elma.img",
+      "category": "buffart",
+      "label": "元素师一觉插画",
+      "group": "元素师",
+      "folder": "output/doro_guga_illustrations_work/guga/awakenings/mage_elma",
+      "frames": 1,
+      "canvas": [
+        415,
+        339
+      ]
+    },
+    {
+      "path": "sprite/interface/skillcutscene/mage_elma_event.img",
+      "category": "buffart",
+      "label": "元素师一觉活动位",
+      "group": "元素师",
+      "folder": "output/doro_guga_illustrations_work/guga/awakenings/mage_elma_event",
+      "frames": 1,
+      "canvas": [
+        415,
+        339
+      ]
+    },
+    {
+      "path": "sprite/character/mage/effect/cutin/mage_overmind.img",
+      "category": "cutin",
+      "label": "元素师二觉切入",
+      "group": "元素师",
+      "folder": "output/doro_guga_illustrations_work/guga/cutins_ink_lettering/mage_overmind",
+      "frames": 30,
+      "canvas": [
+        1067,
+        600
+      ]
+    },
+    {
+      "path": "sprite/character/mage/effect/cutin/mage_elementalmaster_neo.img",
+      "category": "cutin",
+      "label": "元素师三觉切入",
+      "group": "元素师",
+      "folder": "output/doro_guga_illustrations_work/guga/cutins_ink_lettering/mage_elementalmaster_neo",
+      "frames": 28,
+      "canvas": [
+        1067,
+        600
+      ]
+    },
+    {
+      "path": "sprite/interface/skillcutscene/mage_summon.img",
+      "category": "buffart",
+      "label": "召唤师一觉插画",
+      "group": "召唤师",
+      "folder": "output/doro_guga_illustrations_work/guga/awakenings/mage_summon",
+      "frames": 1,
+      "canvas": [
+        415,
+        339
+      ]
+    },
+    {
+      "path": "sprite/interface/skillcutscene/mage_summon_event.img",
+      "category": "buffart",
+      "label": "召唤师一觉活动位",
+      "group": "召唤师",
+      "folder": "output/doro_guga_illustrations_work/guga/awakenings/mage_summon_event",
+      "frames": 1,
+      "canvas": [
+        415,
+        339
+      ]
+    },
+    {
+      "path": "sprite/character/mage/effect/cutin/mage_eclipse.img",
+      "category": "cutin",
+      "label": "召唤师二觉切入",
+      "group": "召唤师",
+      "folder": "output/doro_guga_illustrations_work/guga/cutins_ink_lettering/mage_eclipse",
+      "frames": 41,
+      "canvas": [
+        1067,
+        600
+      ]
+    },
+    {
+      "path": "sprite/character/mage/effect/cutin/mage_summoner_neo.img",
+      "category": "cutin",
+      "label": "召唤师三觉切入",
+      "group": "召唤师",
+      "folder": "output/doro_guga_illustrations_work/guga/cutins_ink_lettering/mage_summoner_neo",
+      "frames": 17,
+      "canvas": [
+        1067,
+        600
+      ]
+    },
+    {
+      "path": "sprite/interface/skillcutscene/mage_battle.img",
+      "category": "buffart",
+      "label": "战斗法师一觉插画",
+      "group": "战斗法师",
+      "folder": "output/doro_guga_illustrations_work/guga/awakenings/mage_battle",
+      "frames": 1,
+      "canvas": [
+        415,
+        339
+      ]
+    },
+    {
+      "path": "sprite/interface/skillcutscene/mage_battle_event.img",
+      "category": "buffart",
+      "label": "战斗法师一觉活动位",
+      "group": "战斗法师",
+      "folder": "output/doro_guga_illustrations_work/guga/awakenings/mage_battle_event",
+      "frames": 1,
+      "canvas": [
+        415,
+        339
+      ]
+    },
+    {
+      "path": "sprite/character/mage/effect/cutin/mage_ashtarte.img",
+      "category": "cutin",
+      "label": "战斗法师二觉切入",
+      "group": "战斗法师",
+      "folder": "output/doro_guga_illustrations_work/guga/cutins_ink_lettering/mage_ashtarte",
+      "frames": 35,
+      "canvas": [
+        1067,
+        600
+      ]
+    },
+    {
+      "path": "sprite/character/mage/effect/cutin/mage_battlemage_neo.img",
+      "category": "cutin",
+      "label": "战斗法师三觉切入",
+      "group": "战斗法师",
+      "folder": "output/doro_guga_illustrations_work/guga/cutins_ink_lettering/mage_battlemage_neo",
+      "frames": 23,
+      "canvas": [
+        1067,
+        600
+      ]
+    },
+    {
+      "path": "sprite/interface/skillcutscene/mage_mado.img",
+      "category": "buffart",
+      "label": "魔道学者一觉插画",
+      "group": "魔道学者",
+      "folder": "output/doro_guga_illustrations_work/guga/awakenings/mage_mado",
+      "frames": 1,
+      "canvas": [
+        415,
+        339
+      ]
+    },
+    {
+      "path": "sprite/interface/skillcutscene/mage_mado_event.img",
+      "category": "buffart",
+      "label": "魔道学者一觉活动位",
+      "group": "魔道学者",
+      "folder": "output/doro_guga_illustrations_work/guga/awakenings/mage_mado_event",
+      "frames": 1,
+      "canvas": [
+        415,
+        339
+      ]
+    },
+    {
+      "path": "sprite/character/mage/effect/cutin/mage_geniewi.img",
+      "category": "cutin",
+      "label": "魔道学者二觉切入",
+      "group": "魔道学者",
+      "folder": "output/doro_guga_illustrations_work/guga/cutins_ink_lettering/mage_geniewi",
+      "frames": 30,
+      "canvas": [
+        1067,
+        600
+      ]
+    },
+    {
+      "path": "sprite/character/mage/effect/cutin/mage_witch_neo.img",
+      "category": "cutin",
+      "label": "魔道学者三觉切入",
+      "group": "魔道学者",
+      "folder": "output/doro_guga_illustrations_work/guga/cutins_ink_lettering/mage_witch_neo",
+      "frames": 26,
+      "canvas": [
+        1067,
+        600
+      ]
+    },
+    {
+      "path": "sprite/interface/skillcutscene/mage_enchantress.img",
+      "category": "buffart",
+      "label": "小魔女一觉插画",
+      "group": "小魔女",
+      "folder": "output/doro_guga_illustrations_work/guga/awakenings/mage_enchantress",
+      "frames": 1,
+      "canvas": [
+        415,
+        339
+      ]
+    },
+    {
+      "path": "sprite/interface/skillcutscene/mage_hecate.img",
+      "category": "cutin",
+      "label": "小魔女二觉切入",
+      "group": "小魔女",
+      "folder": "output/doro_guga_illustrations_work/guga/cutins_ink_lettering/mage_hecate",
+      "frames": 47,
+      "canvas": [
+        1067,
+        600
+      ]
+    },
+    {
+      "path": "sprite/character/mage/effect/cutin/mage_enchantress_neo.img",
+      "category": "cutin",
+      "label": "小魔女三觉切入",
+      "group": "小魔女",
+      "folder": "output/doro_guga_illustrations_work/guga/cutins_ink_lettering/mage_enchantress_neo",
+      "frames": 24,
+      "canvas": [
+        1067,
+        600
+      ]
+    }
+  ]
+}

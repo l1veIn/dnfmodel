@@ -1,0 +1,643 @@
+{
+  "title": "Gemini · buff v01 · 四色星光中央展开",
+  "profession": "fighter",
+  "output": "output/gemini_buff_v01/preview",
+  "source": "output/gemini_buff_v01/source.png",
+  "reference": "design/gemini_fighter/references/gemini_turnaround.png",
+  "frames": 19,
+  "width": 470,
+  "height": 668,
+  "fps": 15,
+  "framing": {
+    "fit": "contain",
+    "zoom": 1.0,
+    "focus": [
+      0.5,
+      0.5
+    ],
+    "target": [
+      0.5,
+      0.5
+    ]
+  },
+  "max_displacement_px": 2.4,
+  "protected_falloff_px": 10,
+  "canvas_pin_px": 8,
+  "protected": [
+    {
+      "name": "head_face_ears_roots",
+      "polygon": [
+        [
+          275,
+          0
+        ],
+        [
+          775,
+          0
+        ],
+        [
+          775,
+          250
+        ],
+        [
+          686,
+          445
+        ],
+        [
+          608,
+          465
+        ],
+        [
+          440,
+          460
+        ],
+        [
+          328,
+          409
+        ],
+        [
+          274,
+          294
+        ]
+      ]
+    },
+    {
+      "name": "raised_hand",
+      "polygon": [
+        [
+          275,
+          388
+        ],
+        [
+          424,
+          374
+        ],
+        [
+          483,
+          424
+        ],
+        [
+          437,
+          502
+        ],
+        [
+          364,
+          544
+        ],
+        [
+          280,
+          574
+        ],
+        [
+          251,
+          540
+        ]
+      ]
+    },
+    {
+      "name": "bodice_torso_and_stars",
+      "polygon": [
+        [
+          356,
+          431
+        ],
+        [
+          620,
+          426
+        ],
+        [
+          699,
+          589
+        ],
+        [
+          657,
+          719
+        ],
+        [
+          634,
+          842
+        ],
+        [
+          363,
+          883
+        ],
+        [
+          318,
+          654
+        ]
+      ]
+    },
+    {
+      "name": "waist_skirt_root",
+      "polygon": [
+        [
+          322,
+          818
+        ],
+        [
+          665,
+          829
+        ],
+        [
+          724,
+          1047
+        ],
+        [
+          512,
+          1160
+        ],
+        [
+          300,
+          1122
+        ],
+        [
+          237,
+          1003
+        ]
+      ]
+    },
+    {
+      "name": "open_hand",
+      "polygon": [
+        [
+          742,
+          1015
+        ],
+        [
+          844,
+          1026
+        ],
+        [
+          937,
+          1188
+        ],
+        [
+          908,
+          1260
+        ],
+        [
+          798,
+          1224
+        ],
+        [
+          735,
+          1110
+        ]
+      ]
+    }
+  ],
+  "local_motion": [
+    {
+      "name": "hair_left_free",
+      "polygon": [
+        [
+          36,
+          464
+        ],
+        [
+          275,
+          435
+        ],
+        [
+          335,
+          521
+        ],
+        [
+          282,
+          710
+        ],
+        [
+          222,
+          1007
+        ],
+        [
+          20,
+          1114
+        ],
+        [
+          0,
+          728
+        ]
+      ],
+      "feather_source": 25,
+      "root_ramp": {
+        "axis": "y",
+        "start": 431,
+        "end": 690
+      },
+      "amplitude_px": [
+        1.8,
+        0.32
+      ],
+      "phase": 0.1,
+      "length_lag": 0.65
+    },
+    {
+      "name": "hair_right_free",
+      "polygon": [
+        [
+          722,
+          342
+        ],
+        [
+          832,
+          407
+        ],
+        [
+          1009,
+          605
+        ],
+        [
+          1024,
+          1054
+        ],
+        [
+          910,
+          1110
+        ],
+        [
+          855,
+          870
+        ],
+        [
+          779,
+          649
+        ],
+        [
+          690,
+          478
+        ]
+      ],
+      "feather_source": 27,
+      "root_ramp": {
+        "axis": "y",
+        "start": 340,
+        "end": 650
+      },
+      "amplitude_px": [
+        -2.0,
+        0.38
+      ],
+      "phase": 1.0,
+      "length_lag": 0.8
+    },
+    {
+      "name": "left_sleeve_frill",
+      "polygon": [
+        [
+          169,
+          617
+        ],
+        [
+          292,
+          602
+        ],
+        [
+          311,
+          763
+        ],
+        [
+          264,
+          964
+        ],
+        [
+          186,
+          976
+        ],
+        [
+          156,
+          836
+        ]
+      ],
+      "feather_source": 20,
+      "root_ramp": {
+        "axis": "y",
+        "start": 610,
+        "end": 850
+      },
+      "amplitude_px": [
+        -0.55,
+        0.65
+      ],
+      "phase": 1.8,
+      "length_lag": 0.3
+    },
+    {
+      "name": "right_cuff_edge",
+      "polygon": [
+        [
+          692,
+          882
+        ],
+        [
+          812,
+          895
+        ],
+        [
+          881,
+          1008
+        ],
+        [
+          801,
+          1120
+        ],
+        [
+          702,
+          1106
+        ],
+        [
+          646,
+          1004
+        ]
+      ],
+      "feather_source": 18,
+      "root_ramp": {
+        "axis": "y",
+        "start": 877,
+        "end": 1040
+      },
+      "amplitude_px": [
+        0.6,
+        0.55
+      ],
+      "phase": 2.0,
+      "length_lag": 0.35
+    },
+    {
+      "name": "tail_tip",
+      "polygon": [
+        [
+          507,
+          1195
+        ],
+        [
+          645,
+          1189
+        ],
+        [
+          677,
+          1434
+        ],
+        [
+          558,
+          1536
+        ],
+        [
+          438,
+          1536
+        ],
+        [
+          417,
+          1441
+        ]
+      ],
+      "feather_source": 30,
+      "root_ramp": {
+        "axis": "y",
+        "start": 1170,
+        "end": 1380
+      },
+      "amplitude_px": [
+        1.6,
+        0.3
+      ],
+      "phase": 1.3,
+      "length_lag": 0.6
+    },
+    {
+      "name": "coat_left_tip",
+      "polygon": [
+        [
+          98,
+          1008
+        ],
+        [
+          252,
+          1007
+        ],
+        [
+          224,
+          1222
+        ],
+        [
+          189,
+          1448
+        ],
+        [
+          132,
+          1488
+        ],
+        [
+          65,
+          1279
+        ]
+      ],
+      "feather_source": 22,
+      "root_ramp": {
+        "axis": "y",
+        "start": 1000,
+        "end": 1320
+      },
+      "amplitude_px": [
+        -0.7,
+        0.45
+      ],
+      "phase": 2.2,
+      "length_lag": 0.4
+    },
+    {
+      "name": "coat_right_tip",
+      "polygon": [
+        [
+          740,
+          1222
+        ],
+        [
+          804,
+          1241
+        ],
+        [
+          891,
+          1452
+        ],
+        [
+          833,
+          1507
+        ],
+        [
+          740,
+          1432
+        ],
+        [
+          689,
+          1302
+        ]
+      ],
+      "feather_source": 21,
+      "root_ramp": {
+        "axis": "y",
+        "start": 1220,
+        "end": 1420
+      },
+      "amplitude_px": [
+        0.7,
+        0.4
+      ],
+      "phase": 0.4,
+      "length_lag": 0.5
+    }
+  ],
+  "blink": {
+    "sequence": [
+      "open",
+      "open",
+      "open",
+      "open",
+      "open",
+      "open",
+      "open",
+      "open",
+      "half",
+      "closed",
+      "half",
+      "open",
+      "open",
+      "open",
+      "open",
+      "open",
+      "open",
+      "open",
+      "open"
+    ],
+    "eyes": [
+      {
+        "name": "viewer_left",
+        "polygon": [
+          [
+            423,
+            334
+          ],
+          [
+            450,
+            325
+          ],
+          [
+            486,
+            328
+          ],
+          [
+            516,
+            347
+          ],
+          [
+            511,
+            375
+          ],
+          [
+            471,
+            381
+          ],
+          [
+            437,
+            368
+          ]
+        ],
+        "feather_source": 2.0
+      },
+      {
+        "name": "viewer_right",
+        "polygon": [
+          [
+            543,
+            307
+          ],
+          [
+            566,
+            294
+          ],
+          [
+            603,
+            290
+          ],
+          [
+            634,
+            300
+          ],
+          [
+            640,
+            324
+          ],
+          [
+            620,
+            349
+          ],
+          [
+            577,
+            352
+          ],
+          [
+            549,
+            336
+          ]
+        ],
+        "feather_source": 2.0
+      }
+    ],
+    "states": {
+      "half": {
+        "path": "output/gemini_buff_v01/blink_half_generated.png",
+        "alignment": {
+          "offset": [
+            0,
+            0
+          ]
+        }
+      },
+      "closed": {
+        "path": "output/gemini_buff_v01/blink_closed_generated.png",
+        "alignment": {
+          "offset": [
+            0,
+            0
+          ]
+        }
+      }
+    }
+  },
+  "reveal_half_widths": [
+    2,
+    26,
+    62,
+    105,
+    145,
+    165,
+    165,
+    165,
+    165,
+    165,
+    165,
+    165,
+    165,
+    165,
+    165,
+    165,
+    165,
+    165,
+    165
+  ],
+  "targets": [
+    "Cutscene_buf/04_fighter_F_buf_grap.bk2",
+    "Cutscene_buf/04_fighter_F_buf_nen.bk2",
+    "Cutscene_buf/04_fighter_F_buf_street.bk2",
+    "Cutscene_buf/04_fighter_F_buf_strik.bk2"
+  ],
+  "license_note": "用户提供 Gemini 民间二创参考，作者及授权未核实。Google/Gemini 图形元素仅供个人自用，不发布、不商用。",
+  "generation": {
+    "tool": "built-in image_gen",
+    "image_calls": 4,
+    "external_image_api_usd": 0,
+    "blink": "Real generated open/half/closed artwork; only two eye RGB ROIs are used, original alpha retained.",
+    "character": "Fixed camera and face, local root-pinned hair/sleeve/tail deformation.",
+    "effects": "Code-native four-point stars, Google four-color particles and symmetric rails. No generated frame interpolation."
+  }
+}

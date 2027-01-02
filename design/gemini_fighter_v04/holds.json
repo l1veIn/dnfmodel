@@ -1,0 +1,10 @@
+{
+  "combat_idle": {"frames": [4, 5, 6, 7, 8], "base": 4, "mode": "feet", "ankle": 12,
+    "why": "用户 #4/#29：脚底生根，脚踝以下不动，从脚踝往上整个身体微微摆动"},
+  "buff": {"frames": [109, 110, 111, 112], "base": 109, "mode": "loose", "body_grow": 3,
+    "why": "用户 #18：全身都不动，头发、衣服微动，体现蓄气"},
+  "throw_windup": {"frames": [74, 75, 76, 77], "base": 74, "mode": "source", "grow": 6,
+    "why": "用户 #12：前四帧几乎静止，只有右手在动（单手蓄力）"},
+  "throw_launch": {"frames": [79, 80, 81, 82], "base": 79, "mode": "loose", "body_grow": 3,
+    "why": "用户 #13：四帧姿势几乎不变，只有头发、衣服大幅扬起、落下"}
+}

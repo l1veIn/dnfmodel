@@ -543,6 +543,9 @@ class Handler(BaseHTTPRequestHandler):
                 if parts[3] == "product":
                     import product
                     return self._json(product.detail(progress.project(pid)))
+                if len(parts) == 4 and parts[3] == "voices":
+                    import voices
+                    return self._json(voices.board(progress.project(pid)))
                 if parts[3] == "media":
                     import product
                     path, kind = product.media(progress.project(pid), q["path"])
@@ -667,13 +670,25 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length") or 0)
         except ValueError:
             return self._json(dict(error="bad content length"), 400)
-        if length < 0 or length > LIMIT:
-            return self._json(dict(error="too large"), 413)
+        limit, upload = LIMIT, len(parts) == 4 and parts[:2] == ["api", "projects"] and parts[3] == "voice-import"
+        if upload:
+            import voices
+            limit = voices.UPLOAD_LIMIT
+        if length < 0 or length > limit:
+            self.close_connection = True  # the body stays unread; it must not be taken for the next request
+            return self._json(dict(error=f"文件超过 {limit >> 20} MB" if upload else "too large"), 413)
         # A page on another site cannot post here: browsers send Origin on cross-site POSTs.
         origin = self.headers.get("Origin")
         if origin and urlparse(origin).hostname not in ("127.0.0.1", "localhost"):
+            self.rfile.read(length)  # within the limit; left unread it would be taken for the next request
             return self._json(dict(error="cross-site request refused"), 403)
         try:
+            if upload:
+                q = parse_qs(url.query)
+                data = self.rfile.read(length)
+                if len(data) != length:
+                    raise ValueError("文件没有传完，没有改动。")
+                return self._json(voices.upload(progress.project(parts[2]), q.get("slot"), (q.get("name") or [""])[0], data))
             payload = json.loads(_body_text(self.rfile.read(length)))
             if not isinstance(payload, dict):
                 raise ValueError("expected an object")
@@ -728,6 +743,9 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(dict(event=add_gate(parts[2], payload), project=progress.detail(progress.project(parts[2]))))
                 if parts[3] == "reveal":
                     return self._json(reveal(parts[2], payload))
+                import voices
+                if parts[3] in voices.ACTIONS:
+                    return self._json(voices.act(progress.project(parts[2]), parts[3], payload))
         except (ValueError, TypeError, KeyError) as error:
             return self._json(dict(error=str(error)), 400)
         except (RuntimeError, urllib.error.URLError) as error:  # the design's frame worker could not answer

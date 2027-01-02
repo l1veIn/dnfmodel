@@ -105,6 +105,9 @@ def judge(role=None, name=None, prefer=None):
         out["warnings"].append(problem)
 
     def done(route, reason, **more):
+        out["cpu"] = {"offline": ["extras", "fx atlas", "fx plan", "control"],
+                      "with_client": ["fx preview", "fx build", "control --render"],
+                      "generates_character_art": False, "needs_external_toolkit": False}
         out.update(route=route, reason=reason, **more)
         return out
 
@@ -133,7 +136,7 @@ def judge(role=None, name=None, prefer=None):
         return done(NEW, f"“{name}”就是用新工艺做的，接着做。", project=mine["name"], tell_player=False)
     blocked = []
     if gpu["verdict"] == "insufficient":
-        blocked.append("这台电脑的配置跑不动新工艺")
+        blocked.append("这台电脑跑不动本地视频模型")
     if job and job["status"] != "ready":
         blocked.append(f"没认出职业“{role}”" if job["status"] == "unknown" else f"{job['name']}的新工艺资料还没整理完")
     if blocked and prefer != NEW:
@@ -161,6 +164,7 @@ def cmd_craft(a):
         config_path().unlink(missing_ok=True)
     out = judge(a.role, a.name, a.prefer)
     lines = [("新工艺：" if out["route"] == NEW else "旧工艺：") + out["reason"], *("注意：" + w for w in out["warnings"])]
+    lines.append("无独显也能查动作和技能。有客户端可用 control --render 制作动作参考、用 fx 预览并打包换色。生成新角色画面另需素材或生成能力。")
     if out["toolkit"]["path"]:
         lines.append("工具包：" + out["toolkit"]["path"] + ("" if out["toolkit"]["source"] == "registered" else "（还没登记，可用 craft --set 登记）"))
     elif out["toolkit"].get("note"):

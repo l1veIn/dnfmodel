@@ -1,0 +1,18 @@
+{
+  "thrust_fix": {
+    "prompt": "Precise animation sprite sheet edit. Image 1 is the edit target. Image 2 is user-provided identity and short hair reference only. Image 1 shows six figures, 3 columns x 2 rows. Only fix her hair in cells 2, 3, 4 and 6. Remove all the long flowing golden hair from the top middle figure, top right, bottom left and bottom right. Recreate the same short wavy layered golden bob as top left, cut right at the nape. No ponytail, no long locks or flying gold tresses. Keep the two pink scarf tails flying just as in Image 1. Keep the body poses and every hand and foot position unchanged. Keep all full-body sprites, strong clean anime game art, same proportions and colors, spacing and layout as Image 1. Hands stay empty. No objects, no weapons, no effects, no labels or extra shapes, keep clear margins around each figure and all feet. Preserve fully transparent alpha background, opaque white clothes, and fine dark outlines.",
+    "referenced_image_paths": [
+      "D:/dnfmodel/output/rangiku_fslayer_v04/parts/thrust.png",
+      "D:/dnfmodel/design/rangiku_fslayer_pilot/front.png"
+    ],
+    "transparent_background": true
+  },
+  "rising_fix": {
+    "prompt": "Precise animation sprite sheet edit. Image 1 is the edit target. Image 2 is user-provided identity and short hair reference only. Image 1 shows eight figures, 4 columns x 2 rows. Fix only the two middle figures in the bottom row. In these two figures, cut her hair short at the nape exactly like the top row second figure. Only a small wavy honey-gold bob. Remove all large flying gold hair and keep the pink scarf. Cell 6 (bottom row second from left): a rear three-quarter view facing SCREEN LEFT, show her BACK to us and her head turning to look left. Her arm on the viewer’s RIGHT is raised, elbow high, with a small clenched bare fist above and slightly to the RIGHT of her own head. Make the entire bent arm clearly visible against empty space above her short hair. In the same cell she is standing on one leg with her other lower leg kicked back to the left as in Image 1, torso leaning to the left. Her other arm hangs down with open hand to the left of her hip. Cell 7 (bottom row third from left) the pose stays EXACTLY the same leaning way over, only shorten her hair to the same small bob as all the others. All six remaining cells are unchanged. Keep all full-body sprites, strong clean anime game art, same proportions and colors, spacing and layout as Image 1. Hands stay empty. No objects, no weapons, no effects, no labels or extra shapes, keep clear margins around each figure and all feet. Preserve fully transparent alpha background, opaque white clothes, and fine dark outlines.",
+    "referenced_image_paths": [
+      "D:/dnfmodel/output/rangiku_fslayer_v04/parts/rising.png",
+      "D:/dnfmodel/design/rangiku_fslayer_pilot/front.png"
+    ],
+    "transparent_background": true
+  }
+}

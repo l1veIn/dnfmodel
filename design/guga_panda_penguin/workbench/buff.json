@@ -1,0 +1,18 @@
+{
+  "assets": [
+    {
+      "id": "manga_review_v02",
+      "name": "小咕嘎 · 举鳍喊话漫画 Buff",
+      "version": "v02",
+      "purpose": "企鹅头套、红围巾和举鳍喊话。斜切快速展开，亮相后保留角色定格。",
+      "manifest": "output/doro_guga_buff_manga_v02/finish/guga/preview/manifest.json"
+    },
+    {
+      "id": "manga_review",
+      "name": "小咕嘎 · 漫画 Buff 立绘审核稿",
+      "version": "v01",
+      "purpose": "红围巾和黑灰企鹅造型，立绘短入场配漫画光点。",
+      "manifest": "output/doro_guga_illustrations_work/guga/buff/preview/manifest.json"
+    }
+  ]
+}

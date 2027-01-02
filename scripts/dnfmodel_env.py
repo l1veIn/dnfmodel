@@ -20,6 +20,8 @@ import json
 import os
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -114,13 +116,59 @@ LOCAL = WORK / ".local"
 REGISTRY = DESIGN / "projects.json"
 
 
+# Windows refuses to rename over a file that anybody has open, even only for reading, and refuses to open one at the moment
+# it is swapped. The writers' lock (plan.locked) does not cover readers, so a page refresh could make an import fail.
+# Inside this process a read and a swap of the same file take turns; against other processes (a command line, an editor, a
+# virus scanner) both try again for a moment.
+BUSY_SECONDS = 2.0
+_FILE_LOCKS = {}
+_FILE_GUARD = threading.Lock()
+
+
+def _file_lock(path):
+    key = os.path.normcase(os.path.abspath(path))
+    with _FILE_GUARD:
+        return _FILE_LOCKS.setdefault(key, threading.Lock())
+
+
+def _while_busy(path, action):
+    """action() on `path` in turn with this process's other threads, tried again while another program has the file open."""
+    deadline, pause = None, .005
+    while True:
+        try:
+            with _file_lock(path):
+                return action()
+        except PermissionError as exc:
+            if os.path.isdir(path) or (os.path.exists(path) and not os.access(path, os.W_OK)):
+                raise  # a folder or a read-only file: waiting does not help
+            deadline = deadline or time.monotonic() + BUSY_SECONDS
+            if time.monotonic() >= deadline:
+                raise PermissionError(exc.errno, f"文件被别的程序占用，等了 {BUSY_SECONDS:g} 秒还没放开。原来的内容没有改动，关掉正在用它的程序再试",
+                                      str(path)) from exc
+        time.sleep(pause)
+        pause = min(pause * 2, .1)
+
+
+def replace_file(temp, path):
+    """Rename the finished file `temp` over `path`. When that fails, `path` is as it was and `temp` is gone."""
+    try:
+        _while_busy(path, lambda: os.replace(temp, path))
+    except OSError:
+        Path(temp).unlink(missing_ok=True)
+        raise
+
+
+def read_text(path, encoding="utf-8-sig"):
+    return _while_busy(path, lambda: Path(path).read_text(encoding))
+
+
 def atomic_write_json(path, data):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(data, ensure_ascii=False, indent=2) + "\n"
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False, suffix=".tmp") as tmp:
-        json.dump(data, tmp, ensure_ascii=False, indent=2)
-        tmp.write("\n")
-    Path(tmp.name).replace(path)
+        tmp.write(text)
+    replace_file(tmp.name, path)
 
 
 def ensure_workspace(path=None):

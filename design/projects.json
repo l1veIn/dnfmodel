@@ -2,6 +2,24 @@
   "note": "Patch projects as the workbench lists them. A project is one character replacing one class; its versions may span several design folders. Versions, stages and install state are read from the files, not stored here.",
   "projects": [
     {
+      "id": "rangiku",
+      "name": "女鬼剑改松本乱菊",
+      "class": "女鬼剑",
+      "character": "松本乱菊",
+      "profession": "swordman_at",
+      "designs": [
+        "rangiku_fslayer_pilot",
+        "rangiku_fslayer_pilot_v02",
+        "rangiku_fslayer_pilot_v03",
+        "rangiku_fslayer_v04"
+      ],
+      "current": "rangiku_fslayer_v04",
+      "npk": [
+        "A_Rangiku_FSlayer"
+      ],
+      "summary": "v04 收录女鬼剑 246 个主骨架帧槽，使用 v02 站姿重做待机微动，保留 v02 跑步。支持默认装对照、四种武器及叉腰待机宽袴分层预览。"
+    },
+    {
       "id": "dragon",
       "name": "女鬼剑改 GPT 龙娘",
       "class": "女鬼剑",
@@ -16,7 +34,7 @@
       "npk": [
         "A_GPTDragon_FSlayer"
       ],
-      "summary": "用户已审核通过并安装人物v07：五职业二觉改为5套独立构图演出，三觉原视频、246人物帧和一觉保持；共享界面v01及buff v05保持。旧人物v06已备份移出，待用户实机测试。",
+      "summary": "GPT 龙娘已安装一觉立绘漫画升级v01（内部人物v08）；稳定版1.0源包保留供回退，当前buff与共享界面未变。",
       "costs": [
         {
           "label": "立绘补全 · Grok 龙娘挥剑样片（回执实付）",
@@ -26,7 +44,26 @@
           "label": "立绘补全 · Grok 剩余4段视频（充值后续做，回执实付）",
           "usd": 7.8
         }
-      ]
+      ],
+      "stable_release": {
+        "version": "1.0",
+        "status": "stable",
+        "development_version": 7,
+        "package": "output/gpt_dragon_slayer_v07/A_GPTDragon_FSlayer_v07.NPK",
+        "sha256": "2deed06dd68ee5d53cc6c62db39ad98d7c8ade7dba25dfc21ddbd6089cc615ae",
+        "user_accepted_at": "2026-11-11T15:43:04.663641+08:00",
+        "manifest": "output/stable_1_0/manifest.json"
+      },
+      "current_release": {
+        "status": "installed",
+        "label": "一觉立绘漫画升级v01",
+        "dev_version": 8,
+        "development_version": 8,
+        "package": "output/gpt_dragon_slayer_v08/A_GPTDragon_FSlayer_v08.NPK",
+        "sha256": "c9c763dbbb11b79a89334f52af97a5df27533126220170b6d8aef0cf812da45c",
+        "receipt": "output/awakening_manga_upgrade_v01/install/installation.json",
+        "ingame_verified": false
+      }
     },
     {
       "id": "claude",
@@ -41,7 +78,7 @@
       "npk": [
         "A_Claude_FGunner"
       ],
-      "summary": "已安装人物v09、共享界面v01和已定版buff v07；包含机械技能补全、一觉9路径及界面10/10，头像4关键帧复用循环。待用户测试新版实机；挡刀暂缓。",
+      "summary": "Claude 大小姐已安装一觉立绘漫画升级v01（内部人物v15）；稳定版1.0源包保留供回退，当前buff与共享界面未变。",
       "costs": [
         {
           "label": "武器和机器人（v03）",
@@ -51,7 +88,26 @@
           "label": "三觉切入图视频（v06）",
           "usd": 11.96
         }
-      ]
+      ],
+      "stable_release": {
+        "version": "1.0",
+        "status": "stable",
+        "development_version": 14,
+        "package": "output/claude_gunner_v14/A_Claude_FGunner_v14.NPK",
+        "sha256": "1e1a0058e069ed01a3d8ac2b0150169a8eb4257de19594ab52d4470b2fe4f6a0",
+        "user_accepted_at": "2026-11-11T15:43:04.663641+08:00",
+        "manifest": "output/stable_1_0/manifest.json"
+      },
+      "current_release": {
+        "status": "installed",
+        "label": "一觉立绘漫画升级v01",
+        "dev_version": 15,
+        "development_version": 15,
+        "package": "output/claude_gunner_v15/A_Claude_FGunner_v15.NPK",
+        "sha256": "b00abf2b805cf40f8638c66b9f89895fdd6408a3a1905ddaf722534988f51784",
+        "receipt": "output/awakening_manga_upgrade_v01/install/installation.json",
+        "ingame_verified": false
+      }
     },
     {
       "id": "whale",
@@ -66,7 +122,7 @@
       "npk": [
         "A_FatfishWhaleMaid_FMage"
       ],
-      "summary": "用户已审核通过并安装人物v06：已补默认走路第4/7帧后摆胳膊，原创四帧待机及其余172帧保持；共享界面v01及buff v02保持。旧人物v05已备份移出，待用户实机测试。",
+      "summary": "大肥鱼鲸鱼娘女仆已安装一觉立绘漫画升级v01（内部人物v07）；稳定版1.0源包保留供回退，当前buff与共享界面未变。",
       "costs": [
         {
           "label": "立绘补全 · Grok 鲸鱼战斗样片（回执实付）",
@@ -76,7 +132,48 @@
           "label": "立绘补全 · Grok 剩余4段视频（充值后续做，回执实付）",
           "usd": 7.28
         }
-      ]
+      ],
+      "stable_release": {
+        "version": "1.0",
+        "status": "stable",
+        "development_version": 6,
+        "package": "output/fatfish_whale_maid_v06/A_FatfishWhaleMaid_FMage_v06.NPK",
+        "sha256": "fb1b0d18208d5c058207f81c1c0355b2b7bd0ea3c372d8a9ae36fefdf07a8823",
+        "user_accepted_at": "2026-11-11T15:43:04.663641+08:00",
+        "manifest": "output/stable_1_0/manifest.json"
+      },
+      "current_release": {
+        "status": "installed",
+        "label": "一觉立绘漫画升级v01",
+        "dev_version": 7,
+        "development_version": 7,
+        "package": "output/fatfish_whale_maid_v07/A_FatfishWhaleMaid_FMage_v07.NPK",
+        "sha256": "7c026190357ae73cd6479c6d57ca5160e5f8e8442fc56ee0ee3652bb1b47ab7e",
+        "receipt": "output/awakening_manga_upgrade_v01/install/installation.json",
+        "ingame_verified": false
+      }
+    },
+    {
+      "id": "doro_snowman",
+      "name": "女法雪人改 Doro",
+      "class": "女法师",
+      "character": "Doro",
+      "profession": "mage",
+      "designs": ["doro_snowman", "doro_snowman_white_body", "doro_snowman_head_fit", "doro_snowman_scarf_fit", "doro_snowman_full_alignment", "doro_snowman_native_pink", "doro_snowman_native_blue", "doro_snowman_ink_trial", "doro_snowman_three_tone", "doro_panda_ivory"],
+      "current": "doro_snowman_three_tone",
+      "npk": ["A_Doro_FMage_Snowman"],
+      "summary": "经典像素头配白色雪人衣的 25 组动作候选。按原帧位复核姿势、轮廓和短杖。"
+    },
+    {
+      "id": "guga_snowman",
+      "name": "女法雪人改小咕嘎",
+      "class": "女法师",
+      "character": "小咕嘎",
+      "profession": "mage",
+      "designs": ["guga_snowman", "guga_snowman_penguin_body", "guga_snowman_head_fit", "guga_snowman_scarf_fit", "guga_snowman_cool_black_fit", "guga_snowman_eye_alignment", "guga_snowman_gaze_trial", "guga_snowman_full_alignment", "guga_panda_penguin"],
+      "current": "guga_snowman",
+      "npk": ["A_Guga_FMage_Snowman"],
+      "summary": "经典像素头配白色雪人衣的 25 组动作候选。按原帧位复核姿势、轮廓和短杖。"
     },
     {
       "id": "fatfish",
@@ -92,6 +189,39 @@
       "archived": true,
       "summary": "2026-10 到 11-06 的路线探索：分层纸娃娃、本地视频、Grok 视频、九宫格，最后收敛成整体绘制。已被鲸鱼娘女仆取代。",
       "costs": []
+    },
+    {
+      "id": "gemini",
+      "name": "女格斗家改 Gemini",
+      "class": "女格斗家",
+      "character": "Gemini",
+      "profession": "fighter",
+      "designs": [
+        "gemini_fighter",
+        "gemini_fighter_v04",
+        "gemini_fighter_v05"
+      ],
+      "current": "gemini_fighter_v05",
+      "npk": [
+        "A_Gemini_FFighter"
+      ],
+      "summary": "Gemini v05：按原版格斗家比例重做（母版v5a），136帧全部重画，用户在工作台26组全部通过，2026-11-13已安装；未实机验证。",
+      "costs": [
+        {
+          "label": "四转职三觉切入连续视频（回执实付）",
+          "usd": 6.24
+        }
+      ],
+      "current_release": {
+        "status": "installed",
+        "label": "v05 原版比例重做",
+        "development_version": 5,
+        "package": "output/gemini_fighter_v05/A_Gemini_FFighter_v05.NPK",
+        "sha256": "785d67b4170bdbdb2624f1517fac434a0759c1425c88525ea8123c162681c946",
+        "user_accepted_at": "2026-11-13T23:53:00+08:00",
+        "manifest": "output/gemini_fighter_v05/validation.json",
+        "ingame_verified": false
+      }
     }
   ]
 }

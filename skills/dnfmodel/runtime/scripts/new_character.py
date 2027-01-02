@@ -13,7 +13,7 @@ from dnf_paths import require_game
 from character_catalog import resolve_character, LABELS
 from dnf_resources import read_npk
 
-from dnfmodel_env import WORK as ROOT, KIT, TOOL, ensure_workspace
+from dnfmodel_env import WORK as ROOT, KIT, TOOL, ensure_workspace, replace_file
 DESIGN = ROOT / "design"
 
 
@@ -26,7 +26,7 @@ def write(path, data):
     with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as tmp:
         json.dump(data, tmp, ensure_ascii=False, indent=2)
         tmp.write("\n")
-    Path(tmp.name).replace(path)
+    replace_file(tmp.name, path)
 
 
 def compatible_weapons(game, preset):

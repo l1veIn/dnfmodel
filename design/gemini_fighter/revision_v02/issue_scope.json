@@ -1,0 +1,1450 @@
+{
+  "schema": 1,
+  "design": "gemini_fighter",
+  "baseline_patch_version": 1,
+  "numbering": "All frame arrays are zero-based tool IDs; user notes and user_frame_range are one-based.",
+  "issue_log_sha256": "a6c0c36af7eef58e24a71bfb28dffd436c75905b6f0f82ab4480bcbff82fe519",
+  "issue_events_count": 36,
+  "withdrawn_global_issues": [
+    1,
+    2,
+    3
+  ],
+  "approved_units": [
+    {
+      "unit": "休闲待机",
+      "asset": "character",
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reviewed_frames_version": 1794499014
+    },
+    {
+      "unit": "走路",
+      "asset": "character",
+      "frames": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "reviewed_frames_version": 1794499014
+    },
+    {
+      "unit": "受击",
+      "asset": "character",
+      "frames": [
+        25,
+        26
+      ],
+      "reviewed_frames_version": 1794498925
+    },
+    {
+      "unit": "倒地",
+      "asset": "character",
+      "frames": [
+        27,
+        28,
+        29,
+        30,
+        31
+      ],
+      "reviewed_frames_version": 1794499190
+    },
+    {
+      "unit": "蹲下与拾取",
+      "asset": "character",
+      "frames": [
+        32,
+        33
+      ],
+      "reviewed_frames_version": 1794498925
+    },
+    {
+      "unit": "空中攻击",
+      "asset": "character",
+      "frames": [
+        49,
+        50,
+        51
+      ],
+      "reviewed_frames_version": 1794499190
+    },
+    {
+      "unit": "前冲拳",
+      "asset": "character",
+      "frames": [
+        71,
+        72,
+        73
+      ],
+      "reviewed_frames_version": 1794498927
+    }
+  ],
+  "open_issues": [
+    {
+      "issue": 4,
+      "asset": "character",
+      "unit": "战斗待机",
+      "full_unit_frames": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "explicit_repair_frames": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        5,
+        9
+      ],
+      "user_note": "只有脚尖不动，应该是脚踝以下不动，并且衔接处要自然一点。上半身衣服和头发应该有微动",
+      "additional_user_notes": [],
+      "requirements": [
+        "Keep both boots fully stationary below the ankles, not just the toes",
+        "Natural ankle transition",
+        "Subtle upper garment and hair motion"
+      ],
+      "source_sheets": [
+        "idle"
+      ]
+    },
+    {
+      "issue": 5,
+      "asset": "character",
+      "unit": "奔跑",
+      "full_unit_frames": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "explicit_repair_frames": [
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "context_only_frames": [
+        17,
+        18
+      ],
+      "user_frame_range": [
+        18,
+        25
+      ],
+      "user_note": "前两帧是对的，后面的似乎都不对，这8帧是连续的跑动动作，第18帧是左手右腿在前，右手左腿在后。慢慢过渡到21帧成了右手左腿在前，左手右腿在后，到25帧又回来了。",
+      "additional_user_notes": [],
+      "requirements": [
+        "Eight consecutive alternating gait phases, not two copies of a four-phase same-sided stride",
+        "User18/tool17 left arm+right leg forward; user21/tool20 opposite; user25/tool24 returns",
+        "Preserve accepted first two frames17/18 while using as gait anchors"
+      ],
+      "source_sheets": [
+        "run"
+      ]
+    },
+    {
+      "issue": 6,
+      "asset": "character",
+      "unit": "肩撞与冲击",
+      "full_unit_frames": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+      ],
+      "explicit_repair_frames": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        35,
+        42
+      ],
+      "user_note": "姿势理解错了，这个姿势是蹲下蓄力，右手自然抬起，左肩向前顶，这8帧四肢相对位置是没怎么变的，主要是体现冲击力和力量感。而且我发现从37帧开始，新版角色人物头部都是残缺的",
+      "additional_user_notes": [],
+      "requirements": [
+        "Low crouched charge, natural raised right arm, left shoulder leads",
+        "Limbs mostly retain relative positions across34..41",
+        "Repair incomplete heads from user37/tool36 onward"
+      ],
+      "source_sheets": [
+        "motion_032_039",
+        "motion_040_047"
+      ]
+    },
+    {
+      "issue": 7,
+      "asset": "character",
+      "unit": "跳跃",
+      "full_unit_frames": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48
+      ],
+      "explicit_repair_frames": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        43,
+        49
+      ],
+      "user_note": "生图模型应该是被原版的长辫子干扰了，这几帧得重做。",
+      "additional_user_notes": [],
+      "requirements": [
+        "Regenerate jump with braid-free complete body pose reference",
+        "Preserve original joint endpoints and head orientation"
+      ],
+      "source_sheets": [
+        "motion_040_047",
+        "motion_048_055"
+      ]
+    },
+    {
+      "issue": 8,
+      "asset": "character",
+      "unit": "普通攻击一",
+      "full_unit_frames": [
+        52,
+        53
+      ],
+      "explicit_repair_frames": [
+        52,
+        53
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        53,
+        54
+      ],
+      "user_note": "身高不对，这样武器肯定会错位",
+      "additional_user_notes": [],
+      "requirements": [
+        "Restore anatomical scale to official",
+        "Validate both hands against native weapons"
+      ],
+      "source_sheets": [
+        "motion_048_055"
+      ]
+    },
+    {
+      "issue": 9,
+      "asset": "character",
+      "unit": "普通攻击二起手",
+      "full_unit_frames": [
+        54,
+        55
+      ],
+      "explicit_repair_frames": [
+        54,
+        55
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        55,
+        56
+      ],
+      "user_note": "手位置不对，武器会错位",
+      "additional_user_notes": [],
+      "requirements": [
+        "Restore both hand endpoints and wrist direction against official weapons"
+      ],
+      "source_sheets": [
+        "motion_048_055"
+      ]
+    },
+    {
+      "issue": 10,
+      "asset": "character",
+      "unit": "上勾拳与崩拳",
+      "full_unit_frames": [
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63
+      ],
+      "explicit_repair_frames": [
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        57,
+        64
+      ],
+      "user_note": "也是身高和手的问题，武器应该会错位",
+      "additional_user_notes": [],
+      "requirements": [
+        "Restore body scale and both hands against official weapons"
+      ],
+      "source_sheets": [
+        "motion_056_063"
+      ]
+    },
+    {
+      "issue": 11,
+      "asset": "character",
+      "unit": "高踢与踢击",
+      "full_unit_frames": [
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70
+      ],
+      "explicit_repair_frames": [
+        66,
+        67,
+        68,
+        69
+      ],
+      "context_only_frames": [
+        64,
+        65,
+        70
+      ],
+      "user_frame_range": [
+        65,
+        71
+      ],
+      "user_note": "67到70帧不对，手位置的问题。原版的鞭子应该是干扰。67到69帧双手都在后背，70帧不知道为啥人物头部扭曲了所以得重画",
+      "additional_user_notes": [],
+      "requirements": [
+        "User67..69/tool66..68 both hands behind the back",
+        "User70/tool69 needs undistorted head",
+        "Keep64/65/70 as context unless a linked error requires change"
+      ],
+      "source_sheets": [
+        "motion_064_071"
+      ]
+    },
+    {
+      "issue": 12,
+      "asset": "character",
+      "unit": "抛投准备",
+      "full_unit_frames": [
+        74,
+        75,
+        76,
+        77,
+        78
+      ],
+      "explicit_repair_frames": [
+        74,
+        75,
+        76,
+        77,
+        78
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        75,
+        79
+      ],
+      "user_note": "动作理解错了，前四帧原版人物几乎是静止的，只有右手在动，这是单手蓄力。第79帧人物整体一个下压，蓄势结束。",
+      "additional_user_notes": [
+        "这个动作应该跟下个动作连起来，蓄势结束后直接发射"
+      ],
+      "requirements": [
+        "Tool74..77 mostly static body, only right arm charges",
+        "Tool78 whole body compresses down at charge completion",
+        "Continue directly into79..82 release"
+      ],
+      "source_sheets": [
+        "motion_072_079"
+      ]
+    },
+    {
+      "issue": 13,
+      "asset": "character",
+      "unit": "投掷与发射",
+      "full_unit_frames": [
+        79,
+        80,
+        81,
+        82
+      ],
+      "explicit_repair_frames": [
+        79,
+        80,
+        81,
+        82
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        80,
+        83
+      ],
+      "user_note": "动作理解错了，可能是被辫子干扰了，这个动作原版人物也是四帧姿势几乎没变化，只有头发、衣服有较大幅度的扬起、落下，展现的是角色投掷发射的力量感。",
+      "additional_user_notes": [],
+      "requirements": [
+        "Tool79..82 body pose essentially held",
+        "Larger hair and garment rise/fall supplies release force; do not invent a running lunge"
+      ],
+      "source_sheets": [
+        "motion_072_079",
+        "motion_080_087"
+      ]
+    },
+    {
+      "issue": 14,
+      "asset": "character",
+      "unit": "翻身投掷",
+      "full_unit_frames": [
+        83,
+        84,
+        85,
+        86,
+        87,
+        88
+      ],
+      "explicit_repair_frames": [
+        84,
+        85
+      ],
+      "context_only_frames": [
+        83,
+        86,
+        87,
+        88
+      ],
+      "user_frame_range": [
+        84,
+        89
+      ],
+      "user_note": "85、85两帧理解错动作了，原版是右手在前，新版是左手在前了。这两帧跟84帧是连续的，84帧右手在后蓄力，86帧直接发射，所以右手直接在最前方了，人物成了背部向镜头",
+      "additional_user_notes": [],
+      "requirements": [
+        "User duplicated85 is interpreted from complete note as85/86, tools84/85",
+        "Maintain83 backswing ->84/85 right-arm forward release and rear-facing turn",
+        "Review whole83..88 continuity, preserve other context unless linked repair required"
+      ],
+      "source_sheets": [
+        "motion_080_087",
+        "motion_088_095"
+      ]
+    },
+    {
+      "issue": 15,
+      "asset": "character",
+      "unit": "下段踢与高踢",
+      "full_unit_frames": [
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96
+      ],
+      "explicit_repair_frames": [
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        90,
+        97
+      ],
+      "user_note": "感觉还是武器会歪，手的位置不对，可能是被辫子影响了，最后一帧的头部也是有点扭曲。",
+      "additional_user_notes": [],
+      "requirements": [
+        "Validate hand positions and native weapon alignment through89..96",
+        "Last frame is tool96/user97; repair head distortion, not just95"
+      ],
+      "source_sheets": [
+        "motion_088_095",
+        "motion_096_103"
+      ]
+    },
+    {
+      "issue": 16,
+      "asset": "character",
+      "unit": "背摔与空绞",
+      "full_unit_frames": [
+        97,
+        98,
+        99,
+        100,
+        101,
+        102
+      ],
+      "explicit_repair_frames": [
+        98
+      ],
+      "context_only_frames": [
+        97,
+        99,
+        100,
+        101,
+        102
+      ],
+      "user_frame_range": [
+        98,
+        103
+      ],
+      "user_note": "第99帧头部扁扁的。",
+      "additional_user_notes": [],
+      "requirements": [
+        "Only user99/tool98 head reported flattened",
+        "Prehold98 head is complete; restore prehold frame to preserve all unrelated body/hand pixels"
+      ],
+      "source_sheets": [
+        "motion_096_103"
+      ]
+    },
+    {
+      "issue": 17,
+      "asset": "character",
+      "unit": "骑乘击打",
+      "full_unit_frames": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108
+      ],
+      "explicit_repair_frames": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        104,
+        109
+      ],
+      "user_note": "人物比例不太对，动作对了，手部可能会有武器错位的问题。这个姿势怎么理解呢，这是格斗家把对面压制到地面，然后不断挥拳打向地板上的敌人，左右开工，双拳一直在一条直线上运动。",
+      "additional_user_notes": [],
+      "requirements": [
+        "Mounted ground-and-pound, alternating fists strike the enemy on ground along one line",
+        "Restore proportions and verify both weapon grips"
+      ],
+      "source_sheets": [
+        "motion_096_103",
+        "motion_104_111"
+      ]
+    },
+    {
+      "issue": 18,
+      "asset": "character",
+      "unit": "加buff施法",
+      "full_unit_frames": [
+        109,
+        110,
+        111,
+        112
+      ],
+      "explicit_repair_frames": [
+        109,
+        110,
+        111,
+        112
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        110,
+        113
+      ],
+      "user_note": "不太对，这个动作应该是全身都不动，但是角色在蓄气，所以头发、衣服都会有一个微动，体现角色强大的气",
+      "additional_user_notes": [],
+      "requirements": [
+        "Body anatomy fixed through109..112",
+        "Subtle hair and garment motion conveys charging aura; no whole-body reshaping"
+      ],
+      "source_sheets": [
+        "motion_104_111",
+        "motion_112_119"
+      ]
+    },
+    {
+      "issue": 19,
+      "asset": "character",
+      "unit": "踩踏与跃起",
+      "full_unit_frames": [
+        113,
+        114,
+        115,
+        116
+      ],
+      "explicit_repair_frames": [
+        113,
+        114,
+        115,
+        116
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        114,
+        117
+      ],
+      "user_note": "角色的脸部朝向不对，这个动作是高难度的空中踩踏，所以角色的脸都是面向自己脚下的，这样才能踩中人。头发夸张的处理是对的",
+      "additional_user_notes": [],
+      "requirements": [
+        "Face/gaze directed toward own feet through all inversions, not screen-down by default",
+        "Keep expressive large hair motion"
+      ],
+      "source_sheets": [
+        "motion_112_119"
+      ]
+    },
+    {
+      "issue": 20,
+      "asset": "character",
+      "unit": "腾空连段",
+      "full_unit_frames": [
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124
+      ],
+      "explicit_repair_frames": [
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        118,
+        125
+      ],
+      "user_note": "身高问题，没有对应上，会出现武器错位",
+      "additional_user_notes": [],
+      "requirements": [
+        "Restore anatomical scale and fixed-world grip endpoints across117..124"
+      ],
+      "source_sheets": [
+        "motion_112_119",
+        "motion_120_127"
+      ]
+    },
+    {
+      "issue": 21,
+      "asset": "character",
+      "unit": "冲刺攻击",
+      "full_unit_frames": [
+        125,
+        126,
+        127,
+        128,
+        129
+      ],
+      "explicit_repair_frames": [
+        125,
+        126,
+        127,
+        128,
+        129
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        126,
+        130
+      ],
+      "user_note": "后几帧出现了人物头部扭曲，而且这几帧的身高也有问题，感觉也会出现武器错位。",
+      "additional_user_notes": [],
+      "requirements": [
+        "Repair late head distortion and body scale across125..129",
+        "Do not trust prehold129 as a simple head-only substitute; whole-body hold also modified it"
+      ],
+      "source_sheets": [
+        "motion_120_127",
+        "motion_128_135"
+      ]
+    },
+    {
+      "issue": 22,
+      "asset": "character",
+      "unit": "连段与收招",
+      "full_unit_frames": [
+        130,
+        131,
+        132,
+        133,
+        134,
+        135
+      ],
+      "explicit_repair_frames": [
+        130,
+        131,
+        132,
+        133,
+        134,
+        135
+      ],
+      "context_only_frames": [],
+      "user_frame_range": [
+        131,
+        136
+      ],
+      "user_note": "身高问题+动作理解错误。131到134帧角色都是背对镜头的，右手右腿在前，肘击前方",
+      "additional_user_notes": [],
+      "requirements": [
+        "Restore scale through130..135",
+        "User131..134/tool130..133 rear-facing, right arm+right leg forward, elbow strike",
+        "Keep the back costume consistent with turnaround"
+      ],
+      "source_sheets": [
+        "motion_128_135"
+      ]
+    }
+  ],
+  "counts": {
+    "open_issues": 19,
+    "approved_units": 7,
+    "approved_frames": 27,
+    "open_unit_frames": 109,
+    "explicit_minimum_repair_frames": 95,
+    "context_only_in_open_units": 14
+  },
+  "approved_frames": [
+    0,
+    1,
+    2,
+    3,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    49,
+    50,
+    51,
+    71,
+    72,
+    73
+  ],
+  "open_unit_frames": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135
+  ],
+  "explicit_minimum_repair_frames": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    66,
+    67,
+    68,
+    69,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    84,
+    85,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    98,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135
+  ],
+  "context_only_frames": [
+    17,
+    18,
+    64,
+    65,
+    70,
+    83,
+    86,
+    87,
+    88,
+    97,
+    99,
+    100,
+    101,
+    102
+  ],
+  "approved_frame_baseline_sha256": {
+    "0": "0785482fdddc3dee6c8dfb275ccb8c1f49e10e3071b43557a77e11b39bf28892",
+    "1": "00bb839b43aeb0c47b05b7a1eb60d76340bcea0bce90db81e9bed85ff4b90a12",
+    "2": "a24f5bebebf769f0520d98a1ff1d4bafa2e77c53f7807f7795f9faefc8ea5927",
+    "3": "924f4f2b823a93b4d2255096b187b9dba69520261e53a277d41f10535c007399",
+    "9": "128139952b0164a8b21a74b55faa02c804b78c7a7e2cfc822cbde5aa90cae050",
+    "10": "68015b16ab30cd41838fb8de3e9289915d03a47cb999000375a2775d595f091b",
+    "11": "886536f47aa7a8cc4b81171ef1f9238ba98bb1ca79ba79cafecc20e2a2af8fa4",
+    "12": "18ed2e989c4df68c6d0f733ed5c6206cc9862a32b56ec3af21fdf39d7c8f0d21",
+    "13": "2ac24197e20c87e54d2c4865dde476d5e8535511d0fc25a568ee06a4ffe312b6",
+    "14": "cbd441bcf63285c04805719f36202d954d9b51db70efd6de452020db9bb4daf7",
+    "15": "1f072fb27d722fa1dc57fbe94394cd1fa1ecdaaefd75b82d213fddcbd7e9bf1d",
+    "16": "201a976916adb12a3edc72269731e4a5ed22788d5f5dc35de00e307d60435738",
+    "25": "850dcb4e6d89afb39cd338832a475eecf5846963ef4de3c3604870426b1e3def",
+    "26": "c83275ce43c97704c994b55b2c5ff2a9f9deb72acf5021d586f38d188d6d00b1",
+    "27": "0b32772246fcea3203b7d1cf4ef210f28531f0642ef4408e2c77b0e902643f7a",
+    "28": "d10d67fa238baeddc5b6e140b532b5ff8830cc183127d75e5a25c987401b8e00",
+    "29": "9aad53ad24c95558e2317b8c0b7ebe535291772623f103c2d0a677952edbeda7",
+    "30": "df5ca077fba3315a1c9acb014a32a6799c22afe3176c14faf8cfd65c6ad8a6f3",
+    "31": "68574abbe0ce2b089d6462dae8cb9fc4345d1824d35cfcb5abbb2d487c52c050",
+    "32": "de3e37fc42c5360cbce063bf954ee19b2a860dd96fc64e57d91cb90eec054ad5",
+    "33": "78dde162ad5531a3029b03f7a1f5e63615c78f1905060901c29b0a454c533c61",
+    "49": "fc98809c32818dda146ac706eab4c24e98cd61e57d3bb0bbfcc7e7f78eb21ce2",
+    "50": "fbfc3502138de956bc18f4ee91311b075ffff9fd816b2b0b574058d6975df220",
+    "51": "41f54b91aadacdd46e77ce24527e004e70d1f53a493f28bbbb760dbab7b4e17c",
+    "71": "ab1745971e834b9dc9db819b2702f5b003f3ea1b9d3c86faf1c19117ef8d7a8f",
+    "72": "60a11a7d76a86bc8f0c4bf10a31a8e6ddb187c8c4d85c43fcb69caccad1197f9",
+    "73": "91e0e5f974ea34b5ee10eb693550eb6d37ca609fc0f91fe5afc7209ba7342d85"
+  },
+  "context_frame_baseline_sha256": {
+    "17": "6068743946af5f9120f6724280e436427fc4dd7d5b8c18bd2adaacd46a2ea529",
+    "18": "e2cd3737948d4d94d416b50a54d859bcca91a10eb2a76c0b6ea3f736faa315e6",
+    "64": "4080d528d5c02f6b0de3a675b6a617954fc89433d4d83de3430d5397b21b691a",
+    "65": "5287210a5eb3477d4e066258d3e0e0f0cde60fb04a7995ee0f6981145648389c",
+    "70": "428e44279d1177cba1fe0bfb7adcade9a1670f391c51a948427025ba4bdc461d",
+    "83": "03376d2a19e197ac7c75303f358a10e874c20921a7464894055acc695830c538",
+    "86": "cbf11ce32c3dc1367e5f66dde1fb328a0a14fb961d62bd45c6c2e3a99bf7fecd",
+    "87": "4359affbab4ec493a80ee827ff00af62307e8ab9498b058ca7ac23f975cf1ff8",
+    "88": "a21178fdd12996d6ed45b84d204950bc3eee6fc8afc003e7af1baed7941b927c",
+    "97": "d11231322a8154d589820911afb545be921f0647b487788eea9ed1d89f7d1d76",
+    "99": "9acd863c18af2f37f4d68ad00d589aedf826b40fea5acc12f03fa82169b97c2d",
+    "100": "463d2a12814d2bdd0faac98bc2882e017cf6ac71ea0341d08ac2aade9470b7f9",
+    "101": "e39719388de7c4f8fa2bddd33e9216ae8d57a61e4d44d8a94d20917cb5bb73b3",
+    "102": "91baa13463f04749e49621172c98cda2df79e6280ad623ff0aafb02d140eedad"
+  },
+  "batches": [
+    {
+      "id": "stationary_secondary_motion",
+      "issues": [
+        4,
+        6,
+        12,
+        13,
+        18
+      ],
+      "full_unit_frames": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        109,
+        110,
+        111,
+        112
+      ],
+      "strategy": "Canonical stable anatomy, only source-supported local loose motion; preserve ankle-down boots; no head warp"
+    },
+    {
+      "id": "continuous_run",
+      "issues": [
+        5
+      ],
+      "full_unit_frames": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "strategy": "Eight-phase consecutive source gait; keep17/18 accepted appearance, do not repeat four-phase pose text"
+    },
+    {
+      "id": "jump",
+      "issues": [
+        7
+      ],
+      "full_unit_frames": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48
+      ],
+      "strategy": "Complete neutral skin+shoes reference; preserve inverted/airborne orientations"
+    },
+    {
+      "id": "standard_strikes_and_high_kick",
+      "issues": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "full_unit_frames": [
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70
+      ],
+      "strategy": "Anatomical scale and two exact fists/wrists with native weapon checks; high kick hands behind back"
+    },
+    {
+      "id": "throw_low_kick_and_ground",
+      "issues": [
+        14,
+        15,
+        16,
+        17
+      ],
+      "full_unit_frames": [
+        83,
+        84,
+        85,
+        86,
+        87,
+        88,
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108
+      ],
+      "strategy": "Repair handedness and rear-facing turn, native grip points, restore98 without repainting unrelated body"
+    },
+    {
+      "id": "airborne_dash_and_combo",
+      "issues": [
+        19,
+        20,
+        21,
+        22
+      ],
+      "full_unit_frames": [
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135
+      ],
+      "strategy": "Gaze toward own feet, body scale, left/down-left dash gaze, rear-facing right elbow combo"
+    }
+  ],
+  "continuity_chains": [
+    {
+      "id": "run_loop",
+      "frames": [
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        17
+      ]
+    },
+    {
+      "id": "shoulder_across_sheet_edge",
+      "frames": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+      ]
+    },
+    {
+      "id": "jump_across_sheet_edge",
+      "frames": [
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48
+      ]
+    },
+    {
+      "id": "normal_strikes",
+      "frames": [
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63
+      ]
+    },
+    {
+      "id": "high_kick_to_accepted_forward_punch",
+      "frames": [
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73
+      ],
+      "preserve_accepted_context": [
+        71,
+        72,
+        73
+      ]
+    },
+    {
+      "id": "charge_to_release",
+      "frames": [
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82
+      ],
+      "required_by_user": true
+    },
+    {
+      "id": "turning_throw",
+      "frames": [
+        83,
+        84,
+        85,
+        86,
+        87,
+        88
+      ]
+    },
+    {
+      "id": "low_high_kick",
+      "frames": [
+        89,
+        90,
+        91,
+        92,
+        93,
+        94,
+        95,
+        96
+      ]
+    },
+    {
+      "id": "mounted_ground_strikes",
+      "frames": [
+        103,
+        104,
+        105,
+        106,
+        107,
+        108
+      ]
+    },
+    {
+      "id": "buff_across_sheet_edge",
+      "frames": [
+        109,
+        110,
+        111,
+        112
+      ]
+    },
+    {
+      "id": "stomp_to_air_combo",
+      "frames": [
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124
+      ]
+    },
+    {
+      "id": "dash_to_backfacing_combo",
+      "frames": [
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135
+      ]
+    }
+  ],
+  "configured_reuse": {},
+  "exact_original_composite_duplicate_groups": [],
+  "pilot_reuse_limitations": [
+    "C/D neutral walk remains unapproved and must not overwrite user-approved v01 walk9..16",
+    "C basic66 still has wrong second hand; C hard126/128 still has wrong face direction",
+    "Use pilot as reference engineering only, not accepted replacement art"
+  ],
+  "head_recovery_probe": "output/gemini_review_triage/head_recovery_probe.json",
+  "source_prompt_errors": {
+    "run": "Existing prompt incorrectly repeats first4 phases in second4 cells",
+    "shoulder": "Existing prompt invents accelerating drive and alternating shoulders instead of held crouched charge",
+    "release": "Existing prompt invents dash/lunge over79..82 instead of held-body release"
+  },
+  "issue14_resolution": {
+    "interpreted_user_frames": [
+      85,
+      86
+    ],
+    "tool_frames": [
+      84,
+      85
+    ],
+    "confidence": "High from full written context and direct visual comparison of original+skin83/84/85; duplicated85 is a textual typo",
+    "do_not_shift_to_tool_frames": [
+      85,
+      86
+    ]
+  },
+  "assets_modified": false
+}

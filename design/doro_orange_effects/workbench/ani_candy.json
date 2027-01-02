@@ -1,0 +1,487 @@
+{
+  "skill": "skill_116314abd313c709f459f0e2",
+  "presentations": [
+    {
+      "id": "doro-candy",
+      "name": "地面版 · 拍击爆汁",
+      "kind": "timeline",
+      "durationMs": 2110,
+      "primaryAnimationId": "ani_0f85845379bc926cc347983a",
+      "tracks": [
+        {
+          "id": "actor",
+          "name": "女法师动作与原版 19 个 ALS 挂接",
+          "role": "actor",
+          "animationId": "ani_0f85845379bc926cc347983a",
+          "startMs": 0,
+          "endMs": 1270,
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "layer": 0,
+          "loop": false,
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "sourceEvidence": [
+            {
+              "path": "sqr/character/mage/lollipopcrush/lollipopcrush.nut",
+              "line": 49,
+              "relation": "state-0-CHR-motion",
+              "animationIndex": 128
+            },
+            {
+              "path": "character/mage/animation/lollipopcrush.ani.als",
+              "relation": "same-name-ALS"
+            }
+          ]
+        },
+        {
+          "id": "floor",
+          "name": "地面光影消退",
+          "role": "effect",
+          "animationId": "ani_0fca0452a92fe70fd7ef8b2a",
+          "startMs": 1030,
+          "endMs": 2110,
+          "x": 200,
+          "y": 0,
+          "z": 0,
+          "layer": -100,
+          "loop": false,
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "sourceEvidence": [
+            {
+              "path": "sqr/character/mage/lollipopcrush/lollipopcrush.nut",
+              "line": 172,
+              "relation": "ground-frame-18-flag-2-draw-only-object"
+            }
+          ]
+        },
+        {
+          "id": "particle-1",
+          "name": "飞散碎屑 1",
+          "role": "effect",
+          "animationId": "ani_64afd0b191e078e7b82376dd",
+          "startMs": 1030,
+          "endMs": 1730,
+          "x": 118,
+          "y": -3,
+          "z": 0,
+          "layer": 10100,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "atMs": 125,
+              "x": 6,
+              "y": -44
+            },
+            {
+              "atMs": 280,
+              "x": 13,
+              "y": -61
+            },
+            {
+              "atMs": 485,
+              "x": 22,
+              "y": -32
+            },
+            {
+              "atMs": 625,
+              "x": 28,
+              "y": 15
+            },
+            {
+              "atMs": 700,
+              "x": 28,
+              "y": 15
+            }
+          ],
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "sourceEvidence": [
+            {
+              "path": "passiveobject/script_sqr_nut_qq506807329/mage/particle/lollipopcrushcandy.ptl",
+              "relation": "particle-ANI-with-representative-local-motion",
+              "object": 0
+            }
+          ]
+        },
+        {
+          "id": "particle-2",
+          "name": "飞散碎屑 2",
+          "role": "effect",
+          "animationId": "ani_4038d73f6e3b4137c5b99115",
+          "startMs": 1030,
+          "endMs": 1730,
+          "x": 148,
+          "y": 6,
+          "z": 0,
+          "layer": 10101,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "atMs": 125,
+              "x": 8,
+              "y": -35
+            },
+            {
+              "atMs": 280,
+              "x": 17,
+              "y": -48
+            },
+            {
+              "atMs": 485,
+              "x": 30,
+              "y": -25
+            },
+            {
+              "atMs": 625,
+              "x": 38,
+              "y": 19
+            },
+            {
+              "atMs": 700,
+              "x": 38,
+              "y": 19
+            }
+          ],
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "sourceEvidence": [
+            {
+              "path": "passiveobject/script_sqr_nut_qq506807329/mage/particle/lollipopcrushcandy.ptl",
+              "relation": "particle-ANI-with-representative-local-motion",
+              "object": 1
+            }
+          ]
+        },
+        {
+          "id": "particle-3",
+          "name": "飞散碎屑 3",
+          "role": "effect",
+          "animationId": "ani_d239d9ac4b3c4537954d1001",
+          "startMs": 1030,
+          "endMs": 1730,
+          "x": 177,
+          "y": -10,
+          "z": 0,
+          "layer": 10102,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "atMs": 125,
+              "x": 9,
+              "y": -51
+            },
+            {
+              "atMs": 280,
+              "x": 21,
+              "y": -71
+            },
+            {
+              "atMs": 485,
+              "x": 37,
+              "y": -37
+            },
+            {
+              "atMs": 625,
+              "x": 47,
+              "y": 23
+            },
+            {
+              "atMs": 700,
+              "x": 47,
+              "y": 23
+            }
+          ],
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "sourceEvidence": [
+            {
+              "path": "passiveobject/script_sqr_nut_qq506807329/mage/particle/lollipopcrushcandy.ptl",
+              "relation": "particle-ANI-with-representative-local-motion",
+              "object": 2
+            }
+          ]
+        },
+        {
+          "id": "particle-4",
+          "name": "飞散碎屑 4",
+          "role": "effect",
+          "animationId": "ani_d379b0b74bbe2574eedd07ae",
+          "startMs": 1030,
+          "endMs": 1730,
+          "x": 204,
+          "y": 4,
+          "z": 0,
+          "layer": 10103,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "atMs": 125,
+              "x": 11,
+              "y": -42
+            },
+            {
+              "atMs": 280,
+              "x": 25,
+              "y": -59
+            },
+            {
+              "atMs": 485,
+              "x": 44,
+              "y": -31
+            },
+            {
+              "atMs": 625,
+              "x": 56,
+              "y": 27
+            },
+            {
+              "atMs": 700,
+              "x": 56,
+              "y": 27
+            }
+          ],
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "sourceEvidence": [
+            {
+              "path": "passiveobject/script_sqr_nut_qq506807329/mage/particle/lollipopcrushcandy.ptl",
+              "relation": "particle-ANI-with-representative-local-motion",
+              "object": 3
+            }
+          ]
+        },
+        {
+          "id": "particle-5",
+          "name": "飞散碎屑 5",
+          "role": "effect",
+          "animationId": "ani_6cbfc9308b23b6fa3a8fb59b",
+          "startMs": 1030,
+          "endMs": 1730,
+          "x": 236,
+          "y": -1,
+          "z": 0,
+          "layer": 10104,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "atMs": 125,
+              "x": 13,
+              "y": -36
+            },
+            {
+              "atMs": 280,
+              "x": 30,
+              "y": -50
+            },
+            {
+              "atMs": 485,
+              "x": 52,
+              "y": -26
+            },
+            {
+              "atMs": 625,
+              "x": 67,
+              "y": 16
+            },
+            {
+              "atMs": 700,
+              "x": 67,
+              "y": 16
+            }
+          ],
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "sourceEvidence": [
+            {
+              "path": "passiveobject/script_sqr_nut_qq506807329/mage/particle/lollipopcrushcandy.ptl",
+              "relation": "particle-ANI-with-representative-local-motion",
+              "object": 4
+            }
+          ]
+        },
+        {
+          "id": "particle-6",
+          "name": "飞散碎屑 6",
+          "role": "effect",
+          "animationId": "ani_c2d37c360df9bd29d8493b17",
+          "startMs": 1030,
+          "endMs": 1730,
+          "x": 135,
+          "y": -13,
+          "z": 0,
+          "layer": 10105,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "atMs": 125,
+              "x": 9,
+              "y": -50
+            },
+            {
+              "atMs": 280,
+              "x": 21,
+              "y": -70
+            },
+            {
+              "atMs": 485,
+              "x": 36,
+              "y": -36
+            },
+            {
+              "atMs": 625,
+              "x": 46,
+              "y": 10
+            },
+            {
+              "atMs": 700,
+              "x": 46,
+              "y": 10
+            }
+          ],
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "sourceEvidence": [
+            {
+              "path": "passiveobject/script_sqr_nut_qq506807329/mage/particle/lollipopcrushcandy.ptl",
+              "relation": "particle-ANI-with-representative-local-motion",
+              "object": 5
+            }
+          ]
+        },
+        {
+          "id": "particle-7",
+          "name": "飞散碎屑 7",
+          "role": "effect",
+          "animationId": "ani_5bbda69a6b356ffa555ec9d3",
+          "startMs": 1030,
+          "endMs": 1730,
+          "x": 226,
+          "y": 13,
+          "z": 0,
+          "layer": 10106,
+          "loop": false,
+          "motion": [
+            {
+              "atMs": 0,
+              "x": 0,
+              "y": 0
+            },
+            {
+              "atMs": 125,
+              "x": 13,
+              "y": -45
+            },
+            {
+              "atMs": 280,
+              "x": 29,
+              "y": -63
+            },
+            {
+              "atMs": 485,
+              "x": 50,
+              "y": -33
+            },
+            {
+              "atMs": 625,
+              "x": 64,
+              "y": 25
+            },
+            {
+              "atMs": 700,
+              "x": 64,
+              "y": 25
+            }
+          ],
+          "sourceId": "beenee_86_fantasy_b0fa6c23",
+          "sourceEvidence": [
+            {
+              "path": "passiveobject/script_sqr_nut_qq506807329/mage/particle/lollipopcrushcandy.ptl",
+              "relation": "particle-ANI-with-representative-local-motion",
+              "object": 6
+            }
+          ]
+        }
+      ],
+      "markers": [
+        {
+          "label": "蓄势",
+          "timeMs": 0
+        },
+        {
+          "label": "糖拍显形",
+          "timeMs": 550
+        },
+        {
+          "label": "挥落",
+          "timeMs": 750
+        },
+        {
+          "label": "拍地爆汁",
+          "timeMs": 810
+        },
+        {
+          "label": "拍面碎开",
+          "timeMs": 930
+        },
+        {
+          "label": "碎屑飞散",
+          "timeMs": 1030
+        }
+      ],
+      "issues": [
+        "地面版按历史 ANI 和 19 个原版 ALS 挂接回放。810 ms 是该资料的拍地与两侧冲击、冲击圈起点。",
+        "1030 ms 的飞散碎屑采用原 PTL 定义的一组 ANI 和确定性示例轨迹；游戏里每次散射位置、方向和透明度会变化。",
+        "施法速度修正、屏闪、震屏及依赖命中与敌人类型的糖果人召唤未模拟。历史配时尚未与现行国服实机核对。"
+      ],
+      "sourceEvidence": [
+        {
+          "path": "character/mage/animation/lollipopcrush.ani",
+          "relation": "ground-actor-ANI"
+        },
+        {
+          "path": "character/mage/animation/lollipopcrush.ani.als",
+          "relation": "same-name-ALS",
+          "hitFrame": 16,
+          "hitTimeMs": 810
+        },
+        {
+          "path": "sqr/character/mage/lollipopcrush/lollipopcrush.nut",
+          "line": 166,
+          "relation": "ground-flag-2-calls-particle-and-floor",
+          "frame": 18,
+          "timeMs": 1030
+        },
+        {
+          "path": "passiveobject/script_sqr_nut_qq506807329/mage/particle/lollipopcrushcandy.ptl",
+          "relation": "one-of-two-random-emitter-assets"
+        }
+      ]
+    }
+  ],
+  "animations": []
+}

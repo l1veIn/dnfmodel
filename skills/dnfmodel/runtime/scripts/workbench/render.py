@@ -19,7 +19,7 @@ from PIL import Image
 from dnf_paths import GAME
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
+from dnfmodel_env import WORK as ROOT, TOOL, replace_file  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 KB = ROOT / "kb" / "kb.sqlite"
 CACHE = ROOT / "kb" / "cache"
 PAD = 6
@@ -232,7 +232,7 @@ def cached(key, build):
         stream.write(data)
         tmp = Path(stream.name)
     try:
-        tmp.replace(path)
+        replace_file(tmp, path)
     finally:
         tmp.unlink(missing_ok=True)
     return data

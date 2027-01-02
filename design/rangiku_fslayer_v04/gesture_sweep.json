@@ -1,0 +1,14 @@
+{
+  "ids": [
+    136,
+    137,
+    138
+  ],
+  "c": 3,
+  "r": 1,
+  "refs": [
+    "refs/open_pose.png",
+    "refs/open_hand.png"
+  ],
+  "prompt": "High precision, tiny pose edits for three hand-drawn game cels. Use image 1. Preserve EXACTLY this transparent 3 column by 1 row sheet of the SAME short-haired blonde adult character. Three separate whole sprites. Change ONLY THE ELEVATION OF THE ARM WITH THE OPEN FINGERS so this arm sweeps down to screen right from her chest. All three open hands are lifted slightly HIGHER than in image 1, levels similar to image 2. The straightening arm goes diagonally out AND down from the right shoulder, five fingers splaying, her empty palm presents to the viewer. \nLEFT CEL: beginning to swing down, the center of the outstretched hand is at the TOP edge of the white belt, arm down 26 degrees beneath horizontal. \nMIDDLE CEL: the hand has swung further down, fingertips at the height of the gold badge, arm down 42 degrees.\nRIGHT CEL: slight rebound a bit UPWARD and out again, with wrist at white belt level, hand slightly relaxed but still open, arm down 36 degrees. \nKeep the opposite clenched fist LOW beside the screen-left hip where it is, keep the exact same fixed feet, face, belt, short hair and the pink scarf animation of image 1. No other changes. Preserve color palette, small highlights, crisp fine inks and opaque fabric. No magenta dots, no weapons, no text no panels no shadows, clean true transparent background between and around the figures, fingers, sleeves and body. All parts in frame, no clipping."
+}

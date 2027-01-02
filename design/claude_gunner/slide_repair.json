@@ -1,0 +1,42 @@
+{
+  "version": "10_slide01",
+  "work_dir": "output/validation/claude_slide_repair_2026-11-10",
+  "raw": "output/validation/claude_slide_repair_2026-11-10/generated/slide_sheet_v1.png",
+  "raw_size": [1774, 887],
+  "alpha_floor": 8,
+  "cell_boxes": [[0, 0, 887, 887], [887, 0, 1774, 887]],
+  "native_size": [164, 154],
+  "origin": [155, 225],
+  "anchors": [
+    {"name": "head_top", "source_slot": 82, "cell_point": [368, 306], "source_point": [223, 278], "max_error_px": 2},
+    {"name": "leading_boot_tip", "source_slot": 82, "cell_point": [844, 589], "source_point": [312, 327], "max_error_px": 2}
+  ],
+  "allowed_regions": [
+    {"name": "hair_ends", "polygon": [[156, 283], [193, 283], [206, 290], [206, 306], [194, 312], [156, 312]]},
+    {"name": "hair_ends", "box": [166, 309, 175, 317]},
+    {"name": "hem", "box": [193, 330, 283, 338]}
+  ],
+  "protected_regions": [
+    {"name": "face", "box": [215, 278, 234, 300]},
+    {"name": "hair_roots", "box": [207, 278, 224, 310]},
+    {"name": "torso", "box": [209, 302, 253, 329]},
+    {"name": "hands", "box": [169, 320, 191, 334]},
+    {"name": "hands", "box": [231, 289, 249, 308]},
+    {"name": "boots", "box": [283, 314, 314, 329]}
+  ],
+  "boundary_guard_px": 1,
+  "feather_px": 2,
+  "preview_crop": [100, 180, 400, 350],
+  "preview_zoom": 3,
+  "gif_duration_ms": 120,
+  "coordinate_notes": {
+    "cell_boxes": "Two equal square [x0,y0,x1,y1) crops in raw-image pixels; transparent padding outside the raw canvas is allowed. No resizing or automatic matting.",
+    "native_size": "Common rendered [width,height] in native pixels; both cells use this exact rectangular scale. An integer means a square.",
+    "origin": "Common native-world [left,top] for the rendered cell, before masks. World canvas is 500x500.",
+    "anchors": "At least two items: name, source_slot (82 or 83), cell_point [x,y] in the square crop, source_point [x,y] measured on the original native pose, max_error_px.",
+    "allowed_regions": "Native-world hard-mask regions: {name: hair_ends|sleeve_cloth|hem, box:[x0,y0,x1,y1)} or polygon:[[x,y],...]. Frame 83 takes pixels from cell 1 only here. All other pixels come from calibrated cell 0.",
+    "protected_regions": "Native-world box/polygon regions named face, hair_roots, torso, hands and boots; repeats are allowed for both hands/boots. They must not overlap any allowed region.",
+    "boundaries": "Choose visible joins inside solid cloth/hair. Feathering is limited to the allowed mask interior, then requantized to the frozen palette with hard alpha. Seam differences are reported for visual review; the fixed body must have exactly zero difference.",
+    "publication": "Default stages only. --apply checks every input and staged artifact hash and may update exactly native 82/83, HD 82/83 and their selection. Native composite remains authoritative; do not run global final."
+  }
+}

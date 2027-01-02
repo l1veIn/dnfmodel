@@ -1,0 +1,157 @@
+{
+  "title": "女鬼剑 · 松本乱菊 v03（自然垂带）",
+  "version": 3,
+  "class": "swordman",
+  "equipment": "atequipment",
+  "frames": 246,
+  "canvas": 500,
+  "materials": "rangiku_fslayer_source",
+  "out": "rangiku_fslayer_pilot_v03",
+  "keep_frames": {
+    "from": "output/rangiku_approved/run_v02",
+    "frames": [151, 152, 153, 154, 155, 156, 157, 158]
+  },
+  "npk_stem": "A_Rangiku_FSlayer",
+  "body": "skin/sg_body0000",
+  "composite_order": [
+    "skin/sg_body0000",
+    "face/sg_face0000b",
+    "hair/sg_hair0000d",
+    "coat/sg_coat0000d",
+    "hair/sg_hair0000b",
+    "coat/sg_coat0000b",
+    "pants/sg_pants0000d",
+    "shoes/sg_shoes0000b",
+    "shoes/sg_shoes0000a",
+    "pants/sg_pants0000a",
+    "coat/sg_coat0000a",
+    "face/sg_face0000c",
+    "hair/sg_hair0000a",
+    "coat/sg_coat0000c"
+  ],
+  "figure_layers": [
+    "skin/sg_body0000",
+    "pants/sg_pants0000a",
+    "shoes/sg_shoes0000a",
+    "shoes/sg_shoes0000b",
+    "coat/sg_coat0000a",
+    "coat/sg_coat0000b",
+    "coat/sg_coat0000c"
+  ],
+  "cover_layers": [
+    "coat/sg_coat0000a",
+    "coat/sg_coat0000b",
+    "coat/sg_coat0000c",
+    "pants/sg_pants0000a",
+    "hair/sg_hair0000a"
+  ],
+  "standing_frames": [
+    9,
+    12
+  ],
+  "height_ratio": 1,
+  "graft_hands": false,
+  "grip_fallback": true,
+  "grip_gap": true,
+  "hand_detect": "arm_end",
+  "weapon": {
+    "kind": "katana",
+    "label": "太刀",
+    "layers": [
+      "sg_katana0000b",
+      "sg_katana0000a"
+    ]
+  },
+  "character": {
+    "name": "松本乱菊",
+    "reference_image": "design/rangiku_fslayer_pilot/front.png",
+    "identity": "短金发、粉披巾、白腰结、黑色宽袴与木屐。"
+  },
+  "license_note": "用户提供《死神》松本乱菊正面图，仅供本机动作小样。",
+  "review_frames": {
+    "9": {
+      "grip": [
+        222,
+        324
+      ],
+      "delay_ms": 800
+    },
+    "10": {
+      "grip": [
+        222,
+        323
+      ],
+      "delay_ms": 200
+    },
+    "11": {
+      "grip": [
+        222,
+        322
+      ],
+      "delay_ms": 300
+    },
+    "12": {
+      "grip": [
+        222,
+        323
+      ],
+      "delay_ms": 200
+    },
+    "151": {
+      "grip": [
+        237,
+        310
+      ],
+      "delay_ms": 100
+    },
+    "152": {
+      "grip": [
+        236,
+        309
+      ],
+      "delay_ms": 100
+    },
+    "153": {
+      "grip": [
+        237,
+        309
+      ],
+      "delay_ms": 100
+    },
+    "154": {
+      "grip": [
+        238,
+        310
+      ],
+      "delay_ms": 100
+    },
+    "155": {
+      "grip": [
+        237,
+        310
+      ],
+      "delay_ms": 100
+    },
+    "156": {
+      "grip": [
+        236,
+        309
+      ],
+      "delay_ms": 100
+    },
+    "157": {
+      "grip": [
+        237,
+        308
+      ],
+      "delay_ms": 100
+    },
+    "158": {
+      "grip": [
+        238,
+        310
+      ],
+      "delay_ms": 100
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "default_weapon": "rod",
+  "weapons": [
+    {
+      "kind": "rod",
+      "label": "原版短杖",
+      "layers": [
+        "mg_rod0000d",
+        "mg_rod0000c"
+      ]
+    }
+  ],
+  "native_weapon_b_after_layer": null,
+  "note": "右侧按原帽可见的近侧瞳孔逐帧放置头套，沿用酷黑白腹黄脚衣身。"
+}

@@ -1,0 +1,20 @@
+{
+  "ids": [
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139
+  ],
+  "c": 4,
+  "r": 2,
+  "refs": [
+    "refs/gesture_fix.png",
+    "refs/character.png",
+    "cels/0185.png"
+  ],
+  "prompt": "Use case: pose-locked clean anime cel animation. Image 1 is the mandatory eight-pose sheet, use it to place every hand, shoulder, elbow, knee and foot. Replace every figure with the same adult woman from image 2 in the exact costume and cel shading of image 3. Output a TRANSPARENT cutout sheet with EIGHT separate full figures, FOUR COLUMNS by TWO ROWS, generous separation. Each figure is seen from the front turned a little toward screen LEFT, feet apart, small head, tall and long legged. Every bright magenta dot in the reference is the center of her LOW, empty clenched right fist just OUTSIDE the screen-left hip. This arm stays DOWN at her side and continuously attached to her screen-left shoulder. Remove the dots.\nThe ACTING ARM is ALWAYS her anatomical LEFT coming from the shoulder on the RIGHT OF THE IMAGE. TOP ROW: in all four frames this black sleeve MUST TRAVEL FROM THE RIGHT SHOULDER DIAGONALLY ACROSS AND IN FRONT OF HER CHEST toward screen left, with bare forearm bent UP on the screen LEFT and hand in a tight small fist. Draw the sleeve fully covering her upper chest! A SOLID diagonal sleeve from right to left in FRONT OF HER BODY. Do NOT leave an empty sleeve hanging from her screen-right shoulder. Top left: forearm across bust, fist just LEFT OF her cheek. Top second: elbow rises and fist is beside her left eye on screen left. Top third: upper arm crosses her collarbones, fist just above left temple. Top fourth: raised elbow puts black sleeve across lower face, fist above her head on screen left. In each case the other arm is still DOWN on screen LEFT. Never put the raised hand on her chin.\nBOTTOM ROW: Her SAME anatomical left arm uncoils and sweeps out and DOWN from her chest. Cells 5,6,7: extend from the screen-right shoulder diagonally DOWN to screen RIGHT, elbow nearly straight, open hand has five splayed fingers, slightly below waist level, exactly like the guide. Cell 5 scarf and hair flick left sharply, cell 6 they settle, cell 7 hand comes back slightly, fingers still spread. Keep feet, waist and head in exactly same positions in cells 1-7. Cell 8: sink lower on bent knees with feet wider, chin tucked slightly down to the RIGHT, draw that elbow out and tuck that fist back against the ribs ABOVE her waist, other fist on the left dot.\nEach figure EXACTLY two arms, two connected hands, two legs. Same short honey gold layered bob, black kimono with white collar and cuffs, pink scarf over shoulders, tied white sash with bow, small gold plaque and white tie at hip, full length wide black pleated hakama trousers down to ankles, white socks and straw sandals. Detailed classic anime arcade game cels with dark thin plum outlines, bold clean shadows, slate highlights on black pleats. No effects, letters, symbols, dots, swords, scabbards or other objects. Crisp TRUE transparent alpha background throughout, especially around hair tips, between arms and torso, between fingers and legs, no white fringe, no gray, no ground shadow. All figures entirely visible from toes to fingertips, not touching."
+}

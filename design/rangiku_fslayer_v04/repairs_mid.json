@@ -1,0 +1,17 @@
+{
+  "back_thrust_fix": {
+    "referenced_image_paths": [
+      "D:/dnfmodel/output/rangiku_fslayer_v04/parts/back_thrust.png",
+      "D:/dnfmodel/design/rangiku_fslayer_pilot/front.png"
+    ],
+    "transparent_background": true,
+    "prompt": "Use case: identity-preserve. Extremely localized HAIRCUT correction of Image 1, a finished 3-column by 3-row square sprite sheet, exactly 9 full figures in their existing positions. Image 2 shows the adult woman's actual short haircut only. In the TOP and BOTTOM rows, correct the six rear-view hairstyles: cut the gold hair very short at the nape into the same chin-length wavy layered bob as the middle row. Show the nape of the neck and the black kimono back below the nape, between the rose-pink scarf sides. No long strands reaching the shoulder blades, no ponytail. The top of the head, silhouette at the crown, and direction of looking must stay fixed. Completely preserve all three middle row drawings. Keep every arm, fist, finger and foot exactly in the original place, preserving the wide stance, perspective, face, black full-length wide trousers, white sash, rose-pink scarf, empty hands, cel shading, outlines, scale, frame order and spacing. Do not invent any new poses. Exactly nine separate clean cutouts with a genuine transparent alpha background, full heads and sandals visible and surrounded by a narrow clear margin. No text, borders, weapons, objects or effects."
+  },
+  "low_cut_fix": {
+    "referenced_image_paths": [
+      "D:/dnfmodel/output/rangiku_fslayer_v04/parts/low_cut.png"
+    ],
+    "transparent_background": true,
+    "prompt": "Use case: identity-preserve. Precisely edit just the lower row of this finished landscape 4-column by 2-row sprite sheet. EXACTLY eight full figures, four per row, in the same order and same scale. First priority: in the bottom RIGHT corner (cell 8), turn ONLY her head to a clear screen-RIGHT profile, her nose and eyes looking RIGHT toward the outer right edge of the sheet, in the SAME direction as every face in the top row. Her short wavy blonde bob streams toward the left. Keep her lifted foot on the right, torso and both clenched bare fists in their current positions, one near the left side of her face and one at chest height. Do NOT mirror her whole figure. Secondary correction only for the other three BOTTOM row cels (5, 6, 7): preserve the very low stretched pose but bring the low clenched fist about one fist-width inward (toward screen left, closer to her body). Have the bare forearm hang vertically straight down right against the bent forward knee with the fist level with the floor. Forearm remains connected at the cuff and appears in front of her wide black trousers. Keep the high open hand, face and both feet exactly where they are. Keep all four TOP row figures unchanged. No new actions. Preserve costume, white sash, pink scarf, full-length black hakama trousers with two legs, sandals, empty hands, clean ink, cel shading, all existing gaps and margins. Transparent PNG cutouts with real alpha. No background, shadows, weapon, object, text or border. Every head, fist, toe and scarf tip entirely inside the sheet."
+  }
+}

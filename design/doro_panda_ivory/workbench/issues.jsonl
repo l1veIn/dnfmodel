@@ -1,0 +1,29 @@
+{"t": "2026-11-25 00:10:45", "op": "open", "by": "user", "note": "80帧不对，直接复制79就行", "asset": "character", "unit": "跳跃", "frames_version": 1795517769, "frames": [], "marks": [], "issue": 1}
+{"t": "2026-11-25 00:16:47", "op": "fixed", "by": "claude", "note": "将第 79 帧的人物图层复制到第 80 帧，两帧一并按本轮头套接颈方案下移 3 像素。", "issue": 1, "frames_version": 1795536948}
+{"t": "2026-11-25 00:19:38", "op": "open", "by": "user", "note": "56 57 58，身上有很粗的奇怪线条，去掉", "asset": "character", "unit": "杰克爆弹", "frames_version": 1795536948, "frames": [], "marks": [], "issue": 2}
+{"t": "2026-11-25 00:21:18", "op": "pass", "by": "user", "asset": "character", "unit": "魔法星弹", "frames_version": "1795536948967354700:3a5379148e1c5e6a11ecdb24"}
+{"t": "2026-11-25 00:21:37", "op": "verify", "by": "user", "issue": 1}
+{"t": "2026-11-25 00:21:40", "op": "pass", "by": "user", "asset": "character", "unit": "默认走路", "frames_version": "1795517767518476300:1ca7b15445f9abe1cb4f6a7a"}
+{"t": "2026-11-25 00:21:40", "op": "pass", "by": "user", "asset": "character", "unit": "待机站立", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:41", "op": "pass", "by": "user", "asset": "character", "unit": "战斗待机", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:41", "op": "pass", "by": "user", "asset": "character", "unit": "战斗跑", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:41", "op": "pass", "by": "user", "asset": "character", "unit": "前冲", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:41", "op": "pass", "by": "user", "asset": "character", "unit": "前冲摔倒", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:41", "op": "pass", "by": "user", "asset": "character", "unit": "碎霸", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:41", "op": "pass", "by": "user", "asset": "character", "unit": "召唤", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:42", "op": "pass", "by": "user", "asset": "character", "unit": "蹲伏", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:43", "op": "pass", "by": "user", "asset": "character", "unit": "落花掌", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:43", "op": "pass", "by": "user", "asset": "character", "unit": "跳跃", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:43", "op": "pass", "by": "user", "asset": "character", "unit": "跳跃平A", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:43", "op": "pass", "by": "user", "asset": "character", "unit": "啦啦啦", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:43", "op": "pass", "by": "user", "asset": "character", "unit": "三段平A", "frames_version": 1795536948}
+{"t": "2026-11-25 00:21:44", "op": "pass", "by": "user", "asset": "character", "unit": "受击", "frames_version": "1795536948864676700:d68a265165e6f1e138fb49e4"}
+{"t": "2026-11-25 00:21:44", "op": "pass", "by": "user", "asset": "character", "unit": "受击倒地", "frames_version": "1795536948897325500:2bb0303099ac762ef46dc6ed"}
+{"t": "2026-11-25 00:21:44", "op": "pass", "by": "user", "asset": "character", "unit": "加buff", "frames_version": 1795536949}
+{"t": "2026-11-25 00:21:44", "op": "pass", "by": "user", "asset": "character", "unit": "鞭挞", "frames_version": 1795536949}
+{"t": "2026-11-25 00:21:44", "op": "pass", "by": "user", "asset": "character", "unit": "魔道学者修东西", "frames_version": 1795536949}
+{"t": "2026-11-25 00:21:44", "op": "pass", "by": "user", "asset": "character", "unit": "魔道学者丢东西", "frames_version": 1795536949}
+{"t": "2026-11-25 00:21:45", "op": "pass", "by": "user", "asset": "character", "unit": "魔道学者修东西2", "frames_version": 1795536949}
+{"t": "2026-11-25 00:21:45", "op": "pass", "by": "user", "asset": "character", "unit": "召唤骑士", "frames_version": 1795536949}
+{"t": "2026-11-25 00:21:45", "op": "pass", "by": "user", "asset": "character", "unit": "驱散", "frames_version": 1795536949}
+{"t": "2026-11-25 00:29:04", "op": "fixed", "by": "claude", "note": "修复第56–58帧前衣层和主衣层交界的重复粗线。补回奶白和阴影色，保留袖口外轮廓、头套和武器位置。", "issue": 2, "frames_version": 1795537630}

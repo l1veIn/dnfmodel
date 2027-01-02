@@ -1,0 +1,75 @@
+{
+ "fix_a": {
+  "frames": [
+   29,
+   35,
+   37,
+   49,
+   55,
+   59,
+   61,
+   62
+  ]
+ },
+ "fix_b": {
+  "frames": [
+   63,
+   66,
+   68,
+   69,
+   70,
+   78,
+   102,
+   115
+  ]
+ },
+ "fix_c": {
+  "frames": [
+   116,
+   120,
+   121,
+   122,
+   123,
+   130,
+   133,
+   134
+  ]
+ },
+ "fix_d": {
+  "frames": [
+   135,
+   23,
+   53,
+   58,
+   34,
+   36,
+   50,
+   74
+  ]
+ },
+ "fix_e": {
+  "frames": [
+   61,
+   62,
+   63,
+   115,
+   116,
+   121,
+   122,
+   123
+  ],
+  "note": "In these cells the fists are still too short of their dots: each arm that reaches toward a dot far from the body must be drawn FULLY STRAIGHT and long enough that the fist is centered on the dot, even when that dot is high above her head. Do not leave any fist below or short of its dot."
+ },
+ "fix_f": {
+  "frames": [
+   122,
+   130,
+   133,
+   59,
+   34,
+   124,
+   134,
+   135
+  ]
+ }
+}

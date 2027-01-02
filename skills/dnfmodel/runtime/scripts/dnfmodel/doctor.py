@@ -38,8 +38,13 @@ def _writable(folder):
 
 def skill_installs():
     home = Path.home()
+    # dsh's own user install. The shared ~/.agents copy is listed once, with Codex.
+    setting = os.environ.get("DSH_HOME", "")
+    dsh = setting if setting.strip() else "~/.dsh"
+    dsh_home = home if dsh == "~" else home / dsh[2:] if dsh.startswith(("~/", "~\\")) else Path(dsh).absolute()
     places = {"codex": [home / ".agents" / "skills" / "dnfmodel", Path(os.environ.get("CODEX_HOME") or home / ".codex") / "skills" / "dnfmodel"],
-              "claude": [Path(os.environ.get("CLAUDE_CONFIG_DIR") or home / ".claude") / "skills" / "dnfmodel"]}
+              "claude": [Path(os.environ.get("CLAUDE_CONFIG_DIR") or home / ".claude") / "skills" / "dnfmodel"],
+              "dsh": [dsh_home / "skills" / "dnfmodel"]}
     found = []
     for agent, paths in places.items():
         for path in paths:

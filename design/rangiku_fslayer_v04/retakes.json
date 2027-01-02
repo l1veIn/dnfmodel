@@ -1,0 +1,18 @@
+{
+  "retakes": {
+    "ids": [
+      42,
+      44,
+      65,
+      69,
+      139,
+      178,
+      179,
+      181,
+      190
+    ],
+    "c": 3,
+    "r": 3,
+    "prompt": "Use case: identity-preserve. Hand-drawn animation sheet for 2D game. EXACTLY 9 whole separate sprites, 3 columns across x 3 rows down, 3 characters per row, square canvas. Image 1 is the pose guide, trace the pose and silhouette of each cell precisely. Replace every white haired figure with the SAME adult blonde woman from user Image 2. Image 3 is color, costume and art style ONLY. Every pink dot in 1 is a mandatory position for one small clenched EMPTY bare fist. No dots remain. Keep her hands clear of clothing and scarf, anatomically connected shoulders, elbows and wrists. Hands are always empty. Absolutely NO objects, rods, swords, scabbards or extra accessories. Copy the facing, body rotation, arm angles, height, knee bend and foot positions cell by cell.\nGrid order. Top left: airborne, leaping right, knee high in front, other foot pointed down, raised bent forearm and fist behind the top of her head to screen LEFT, other hand under chin. Top middle: standing on the forward straight leg with the rear foot kicked up behind, arm stretched high in a diagonal, fist high at upper right. Top right: leaning right, legs spread, one fist down reaching BACK towards bottom left, other arm bent at shoulder. Middle left: very long stride to right, low, rear knee straight, one fist beside her cheek, second hand open. Center: wide stance bent forward, rear arm aimed to LEFT with clearly visible closed fist, front fist at waist. Middle right: see her BACK in a long horizontal leap to right, back leg kicks up, right arm stretched out horizontally above shoulder in front of her face, right fist high to right. Bottom left: see her BACK, legs bent, right elbow above shoulder with fist ABOVE HER HEAD to right, other hand open. Bottom middle: long lunge right, left fist reaching far back at chest height. Bottom right: see her back as she twists and stretches her arm straight out to the LEFT at shoulder height with clenched fist, her other leg bent behind and kicked up to right. Ignore small streaks. Exactly TWO arms, TWO hands and TWO legs per figure.\nSame adult woman in every pose, tall athletic curvy build, long legs, small head, short wavy honey-gold layered bob to her nape, sharp blue eyes. Black wrap kimono with white collar and cuffs, bare forearms, two short rose pink scarf ends draped over shoulders trailing BEHIND arms, white tied obi with bow at front, little gold plaque and white sash end at hip, FULL LENGTH loose, very wide black pleated hakama trousers with TWO distinct flowing trouser legs fully covering the legs to ankles, white tabi and straw sandals. Never any slits, bare legs, boots or long hair. Classic detailed anime arcade fighting game cels, crisp dark plum inks, clean bold shading, slate blue highlights on black pleats, even lighting. Keep the figures consistent in scale, ample transparent gaps all around each full figure, all heads and feet in frame. TRUE transparent alpha cutouts. No backdrop, no text, no border, no shadows on ground, no effects or trails. Preserve white clothing as fully opaque."
+  }
+}

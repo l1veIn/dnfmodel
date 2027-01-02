@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>dnfmodel · 技能图鉴</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#202d38;font:15px/1.65 system-ui,"Microsoft Yahei",sans-serif}
+main{max-width:1140px;margin:auto;padding:32px 24px}h1,h2,p{margin:0}h1{font-size:30px;font-weight:850}small{font-size:12px;letter-spacing:1px;color:#507075}
+header{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:20px;border-bottom:1px solid #c5cecf}
+#stats{color:#336461;font-weight:650}.filters{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}button,input,select,textarea{font:inherit;color:inherit;border-radius:9px;padding:9px 12px;border:1px solid #cdd4d3;background:white;min-width:0}
+button,select{cursor:pointer}button:hover{background:#e1f1ef}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #21ac96}
+#q{flex:1 0 min(100%,270px)}.quick{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 20px}.quick button{font-size:13px;padding:5px 10px;border:0;background:#e2eae6;color:#215b53}
+#count{font-size:13px;font-weight:650;padding:2px 0 7px}.grid{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:18px;align-items:start}
+#list{max-height:65vh;overflow:auto;scrollbar-color:#a3bdb4 transparent;padding-right:5px}
+#list button{width:100%;text-align:left;margin-bottom:6px;display:block;overflow-wrap:anywhere;padding:11px 15px}
+#list button[aria-pressed=true]{background:#143c3e;color:#fff;border-color:#143c3e}#list span{font-size:12px;display:block;opacity:.78}
+#detail{background:white;border-radius:14px;border:1px solid #d7dbd7;padding:clamp(16px,3vw,30px);overflow-wrap:anywhere}
+h2{font-size:27px;line-height:1.4;margin:2px 0 10px}#facts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#facts span{background:#eff3f6;color:#1f4851;border-radius:5px;padding:5px 9px}
+#notes{color:#8d4118;background:#fff5e8;padding:12px;border-radius:8px;margin:14px 0}#notes:empty,#history:empty{display:none}
+#history{font-size:14px;border-left:3px solid #15967b;padding:5px 12px;margin-top:14px}h3{margin:18px 0 7px;font-size:15px}
+label{margin-right:8px;display:inline-flex;gap:5px;align-items:center;margin-bottom:8px}#says{width:100%;resize:vertical;min-height:116px;background:#f5f8f8}
+#copy{background:#11695e;color:white;border:0;font-size:14px}footer{color:#596971;font-size:13px;margin-top:20px;line-height:1.9}
+@media(max-width:740px){main{padding:18px 12px}.grid{grid-template-columns:1fr}#list{max-height:26vh}h2{font-size:22px}.filters select{flex:1}header{gap:6px}}
+</style>
+<main>
+<header><div><small>DNFMODEL　 /　离线资料</small><h1>技能特效图鉴</h1></div><p id="stats"></p></header>
+<div class="filters"><input placeholder="搜技能、职业、转职或目录" id="q" type="search" aria-label="关键词"><select id="role" aria-label="职业"></select><select id="job" aria-label="转职"></select><select id="kind" aria-label="筛选"><option>全部特效</option><option>新手试做</option><option>可按属性选</option><option>共用或待核实</option><option>历史改造</option></select></div>
+<div class="quick"><button data-k="雷鸣千军破">雷鸣千军破 · 分属性</button><button data-k="湮灭黑洞">Doro · 黑洞</button><button data-k="女枪手 RX-78">Claude · 机器人</button><button data-k="">清除筛选</button></div>
+<div id="count" aria-live="polite"></div><div class="grid">
+<div id="list" aria-label="技能列表"></div>
+<section id="detail"><small id="category"></small><h2 id="name"></h2><div id="facts"></div>
+<p id="notes"></p><p id="history"></p>
+<h3>告诉助手你要改哪里</h3>
+<label id="branch">属性 <select id="element"></select></label>
+<label>想要的颜色 <select id="color"></select></label>
+<textarea id="says" readonly aria-label="发给助手的需求"></textarea>
+<button id="copy">复制这段需求</button></section></div>
+<footer id="source"></footer></main>
+<script type="application/json" id="data">__ATLAS_DATA__</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), db=JSON.parse(el('data').textContent);
+const {items}=db, q=el('q'), role=el('role'), job=el('job'), kind=el('kind'), list=el('list'), color=el('color'), branch=el('element');
+function options(target,values){target.replaceChildren(...Array.from(new Set(values),v=>new Option(v,v)));}
+function normalize(t){return t.normalize('NFKC').toLowerCase().replace(/[\s._/()·-]/g,'');}
+const terms=items.map(r=>normalize([r.role,r.job,r.skill,r.folder,...r.aliases].join(' ')));
+const historic=r=>r.legacy||r.history.length>0||r.folder==='sparrowfactory';
+const match=[()=>true,r=>!r.notes.length&&!r.legacy&&r.files<=12&&r.colors.length>0&&r.frames<=140,
+ r=>Object.keys(r.elements).length>0,r=>r.notes.length>0,historic];
+el('stats').textContent=db.classes+' 个职业　/　'+db.jobs+' 个转职　/　'+db.entries.toLocaleString('zh-CN')+' 条技能归属';
+el('source').textContent='资源盘点于 '+db.dates.join('、')+'。另列 '+db.supplements+' 条历史召唤物线索。同一技能可能对应多个目录或转职。名称与归属来自社区索引和历史工程，主色为整组统计。文件一致仍需核对实际触发。新手试做筛选的是图层少、帧位少、已有主色记录且没有已知共用警告的组。';
+options(role,['全部职业',...items.map(r=>r.role)]);
+options(color,['金','紫','青','天蓝','红','橙','蓝','玫红','绿']);
+let current;
+function syncJobs(){options(job,['全部转职',...items.filter(r=>!role.selectedIndex||r.role===role.value).map(r=>r.job)]);}
+function request(){
+ const r=current, element=branch.value;
+ let s='请用 dnfmodel 查一下'+r.role+'的'+r.job+'「'+r.skill+'」（目录 '+r.folder+'）。';
+ if(r.notes.length)s+='先告诉我资源的归属、共用范围和需要核实的地方，暂时别改文件。';
+ else s+=(element?'只把'+element+'属性独用的图层':'把有色光效')+'改成'+color.value+'色，保留'+(element?'其他属性、共用收尾、':'')+'人物和武器，先给我看离线对比，别安装。';
+ el('says').value=s;el('copy').textContent='复制这段需求';
+}
+function choose(r,b){
+ current=r;for(const other of list.children)other.setAttribute('aria-pressed',String(other===b));
+ el('category').textContent=r.role+'　/　'+r.job+'　/　'+r.folder;
+ el('name').textContent=r.skill;
+ const facts=[r.files+' 层',r.frames+' 帧位',...r.colors];
+ el('facts').replaceChildren(...facts.map(t=>{const x=document.createElement('span');x.textContent=t;return x;}));
+ el('notes').textContent=r.notes.join('。');
+ el('history').textContent=r.history.length?'Doro 旧包实际替换了 '+r.history.length+' 层，包括 '+r.history.slice(0,3).join('、')+'。改形状还需要画稿。':
+ historic(r)?'Claude 女枪的机械师工程将实体、碎片与光效分开制作。只换颜色无法改变机器人轮廓。':'';
+ const keys=Object.keys(r.elements).filter(k=>r.elements[k]>0);
+ options(branch,keys);for(const o of branch.options)o.textContent=o.value+' · 独用 '+r.elements[o.value]+' 层';
+ if(keys.includes('光'))branch.value='光';
+ el('branch').hidden=!keys.length||!!r.notes.length;el('branch').style.display=el('branch').hidden?'none':'inline-flex';
+ color.parentElement.style.display=r.notes.length?'none':'inline-flex'; request();
+}
+function render(){
+ const tokens=q.value.trim().split(/\s+/).map(normalize).filter(Boolean);
+ const hits=items.filter((r,i)=>(!role.selectedIndex||r.role===role.value)&&(!job.selectedIndex||r.job===job.value)&&match[kind.selectedIndex](r)&&tokens.every(t=>terms[i].includes(t)));
+ const visible=hits.slice(0,100);
+ el('count').textContent=hits.length?('匹配 '+hits.length+' 组'+(hits.length>100?'　·　显示前 100 组，继续输入可缩小范围':'')):'没找到对应记录。可以换个简称，或清除筛选。';
+ list.replaceChildren();el('detail').hidden=!hits.length;
+ for(const r of visible){
+  const b=document.createElement('button'), info=document.createElement('span');b.textContent=r.skill;
+  info.textContent=[r.role,r.job,r.files+' 层',r.notes.length?'需核实':''].filter(Boolean).join(' · ');
+  b.append(info);b.onclick=()=>choose(r,b);list.append(b);
+ }
+ if(hits.length)choose(visible[0],list.firstChild);list.scrollTop=0;
+}
+q.oninput=job.onchange=kind.onchange=render;role.onchange=()=>{syncJobs();render();};
+branch.onchange=color.onchange=request;
+for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>{q.value=b.dataset.k;role.selectedIndex=kind.selectedIndex=0;syncJobs();render();};
+el('copy').onclick=async()=>{const box=el('says');box.select();try{await navigator.clipboard.writeText(box.value);el('copy').textContent='已复制';}catch{el('copy').textContent='文字已选中，请复制';}};
+syncJobs();q.value='雷鸣千军破';render();
+</script></html>

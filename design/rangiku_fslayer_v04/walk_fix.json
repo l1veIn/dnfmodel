@@ -1,0 +1,15 @@
+{
+  "ids": [
+    18,
+    19,
+    20,
+    21
+  ],
+  "c": 2,
+  "r": 2,
+  "refs": [
+    "refs/walk_old.png",
+    "refs/walk_poses.png"
+  ],
+  "prompt": "Use case: precision sprite retake. Edit image 1, the 2x2 transparent sheet of the blonde adult woman in black. Deliver FOUR full body sprites in exactly the original 2 by 2 registration, same exact head height, same silhouette scale. Correct an animation mistake in ALL FOUR drawings. In these four frames her far arm and near leg swing BACK (towards the LEFT of the image). She is walking to the RIGHT. Image 2 only clarifies arm and leg depth order: black glove at BACK, bright thigh in foreground going back, dot at the nearer knuckles. Do NOT draw the dots or the guide or change the character.\n1) Erase the little far-side bare fist and wrist sticking out to the RIGHT of her white belt in ALL FOUR drawings. Replace that far arm with one swinging BEHIND HER on the LEFT: a clearly visible sloping black sleeve with a white cuff emerging under the flowing pink scarf on the LEFT of her spine. It slopes down-left to a slim shaded peach forearm and a small clenched empty fist just OUTSIDE the LEFT edge of her buttocks. The connected shoulder is behind the body. The rear fist is below the trailing pink scarf, just below the waistband, visible in silhouette against transparency. Top left: a little visible at back hip. Top right: back and left. Bottom left: furthest back, with some space between the rear fist and her hip. Bottom right: returning closer to back hip. Do not put a hand on the front right edge of her waist! Exactly two hands total.\n2) Keep the arm nearest the viewer in front of the black clothing, relaxed by her side, with its clenched fist in front of the thigh exactly as in image 1. It's the hand closer to the center of each figure. Both hands are EMPTY. \n3) Switch which leg is in foreground: the NEAR black trouser leg goes BACKWARD to screen LEFT, overlapping the far leg with a continuous highlighted pleat from hip down to LEFT ankle. The leg stepping FORWARD to the RIGHT is now the DARKER, shadowed FAR leg. Keep the EXACT foot positions and poses per cell unchanged. Top left: near leg supporting weight straight down, the bent raised knee partly hidden behind it. Top right: near leg stretched left, far leg with bent knee raised forward. Bottom left: longest stride, near leg stretched to left, far leg stretched to right. Bottom right: the near leg bends, lifted behind, foot up on left, crossing in front of the supporting leg.\nLock all other details, anime inking, gold bob, expression, flowing pink scarf location, broad kimono sleeves, small gold plaque, white belt and white hanging tie, wide full-length black pleated hakama, white socks, straw sandals and proportions. No new accessories, objects or effects. Full bodies isolated with clean true transparent alpha background, all heads, toes and hems intact, clear gaps between drawings. No floor or shadows or labels."
+}

@@ -1,0 +1,64 @@
+{
+  "title": "女格斗家 · Gemini",
+  "version": 3,
+  "class": "fighter",
+  "equipment": "equipment",
+  "frames": 136,
+  "materials": "gemini_fighter_source",
+  "out": "gemini_fighter_v03",
+  "master": "gemini_master_0.png",
+  "npk_stem": "A_Gemini_FFighter",
+  "body": "skin/ft_body0000",
+  "composite_order": [
+    "skin/ft_body0000",
+    "face/ft_face0000b",
+    "hair/ft_hair0000d",
+    "coat/ft_coat0000d",
+    "hair/ft_hair0000b",
+    "pants/ft_pants0000d",
+    "shoes/ft_shoes0000b",
+    "shoes/ft_shoes0000a",
+    "coat/ft_coat0000a",
+    "hair/ft_hair0000a"
+  ],
+  "figure_layers": [
+    "skin/ft_body0000",
+    "shoes/ft_shoes0000a",
+    "shoes/ft_shoes0000b",
+    "coat/ft_coat0000a"
+  ],
+  "cover_layers": [
+    "coat/ft_coat0000a",
+    "coat/ft_coat0000d",
+    "hair/ft_hair0000a"
+  ],
+  "standing_frames": [
+    0,
+    3
+  ],
+  "height_ratio": 0.98,
+  "graft_hands": false,
+  "character": {
+    "name": "Gemini",
+    "reference_image": "D:\\dnfmodel\\design\\gemini_fighter\\references\\gemini_turnaround.png",
+    "original_reference": "D:\\dnfmodel\\design\\gemini_fighter\\references\\gemini_original.jpg",
+    "identity": "the exact same slender adult anime catgirl Gemini as the reference, long periwinkle-violet hair with pink-lavender ends, cat ears, two curled side hair buns, one ahoge, a gold-edged four-point iridescent star hairclip, heterochromatic pink and amber eyes, navy high collar sleeveless cropped bodice with pale star chest inset, detached very wide navy bell sleeves with pale lavender-white frilled cuffs and gold trim, short asymmetric navy and white ruffled skirt with gold trim, long split navy-violet coat tails with star charms, a thick fluffy violet cat tail rooted at her lower back behind the pelvis, a star thigh garter, white folded calf-high boots with navy toes and iridescent soles. Preserve the full silhouette and all large design elements; simplify only tiny chains, frills, and star interiors.",
+    "hands_rule": "Both hands are empty and bare. Do not invent gloves, books, or weapons. Keep fists and forearms visible outside the wide sleeves during combat."
+  },
+  "license_note": "用户提供的 Gemini 猫娘参考图和三视图；民间二创，原作者与授权未核实。Google/Gemini 标识仅用于个人自用补丁，不发布、不商用。",
+  "grade": {
+    "contrast": 1.15,
+    "saturation": 1.15,
+    "clean_whites": true,
+    "cool_hue_shift": -5
+  },
+  "ink": [
+    32,
+    25,
+    68
+  ],
+  "sheet_style": "clean cel shading, crisp dark violet outlines, consistent violet and lavender hair, dark navy fabric, pale lavender-white sleeves and boots, warm skin; no added cyan clothing blocks.",
+  "revision_base": "output/gemini_fighter_v02",
+  "native_frames_authoritative": true,
+  "revision_note": "v03 real redraws; latest three accepted actions protected; no legacy area/head-warp or procedural idle micro pass."
+}

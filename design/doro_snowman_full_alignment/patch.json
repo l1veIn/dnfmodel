@@ -1,0 +1,53 @@
+{
+  "title": "Doro · 瓷白雪衣与萌粉围巾",
+  "version": 1,
+  "class": "mage",
+  "equipment": "equipment",
+  "frames": 174,
+  "canvas": 500,
+  "materials": "mage_classic_snowman",
+  "out": "doro_snowman_full_alignment_v01",
+  "master": "master.png",
+  "npk_stem": "A_Doro_FMage_Snowman_ScarfFit_HeadAlignment",
+  "body": "skin/mg_body0000",
+  "composite_order": [
+    "skin/mg_body0000",
+    "coat/mg_coat17700d",
+    "cap/mg_cap20200b",
+    "coat/mg_coat17700a",
+    "cap/mg_cap20200a",
+    "coat/mg_coat17700c"
+  ],
+  "figure_layers": [
+    "skin/mg_body0000",
+    "coat/mg_coat17700d",
+    "coat/mg_coat17700a",
+    "coat/mg_coat17700c"
+  ],
+  "cover_layers": [
+    "coat/mg_coat17700d",
+    "cap/mg_cap20200b",
+    "coat/mg_coat17700a",
+    "cap/mg_cap20200a",
+    "coat/mg_coat17700c"
+  ],
+  "standing_frames": [
+    10,
+    11,
+    12,
+    13
+  ],
+  "graft_hands": false,
+  "weapon": {
+    "kind": "rod",
+    "label": "原版短杖",
+    "layers": [
+      "mg_rod0000d",
+      "mg_rod0000c"
+    ]
+  },
+  "character": {
+    "name": "Doro"
+  },
+  "license_note": "社区二创形象动作审图。形象来源授权待核实。"
+}

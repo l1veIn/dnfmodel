@@ -6,11 +6,15 @@ import hashlib
 import io
 import json
 import re
+import sys
 import tempfile
 import threading
 from pathlib import Path
 
 from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from dnfmodel_env import replace_file  # noqa: E402
 
 
 LAYERS = (
@@ -203,7 +207,7 @@ class FrameEditor:
             temp = Path(out.name)
         try:
             temp.write_bytes(data)
-            temp.replace(path)
+            replace_file(temp, path)
         finally:
             temp.unlink(missing_ok=True)
 

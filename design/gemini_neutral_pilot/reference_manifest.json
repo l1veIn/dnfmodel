@@ -1,0 +1,2337 @@
+{
+  "schema": 1,
+  "purpose": "Image-generation reference only; Gemini costume and existing v01 are unchanged.",
+  "status": "neutral_reference_ready_for_pilot",
+  "selected_frames": [
+    0,
+    4,
+    9,
+    13,
+    17,
+    19,
+    53,
+    66,
+    74,
+    97,
+    101,
+    102,
+    113,
+    119,
+    126,
+    128
+  ],
+  "exported_frames": [
+    0,
+    4,
+    9,
+    13,
+    17,
+    19,
+    53,
+    66,
+    74,
+    97,
+    101,
+    102,
+    113,
+    119,
+    126,
+    128
+  ],
+  "canvas": [
+    500,
+    500
+  ],
+  "sources": {
+    "skin/ft_body0000": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_skin.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/skin/ft_body0000.img",
+      "frame_count": 136,
+      "img_sha256": "26f5d92203f2348cc6839b7959226e4e41f231bde5b4625453224d4aa184871c"
+    },
+    "face/ft_face0000b": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_face.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/face/ft_face0000b.img",
+      "frame_count": 136,
+      "img_sha256": "0506d5f169c6f184a5d99ebf8dd0f152a3ce78dd75e09b671e1e0af1bcd546af"
+    },
+    "hair/ft_hair0000d": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_hair.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/hair/ft_hair0000d.img",
+      "frame_count": 136,
+      "img_sha256": "0ccf0517408e93632a46876fddd3725fb41a4fce859a57806110886608cf41e0"
+    },
+    "coat/ft_coat0000d": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_coat.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/coat/ft_coat0000d.img",
+      "frame_count": 136,
+      "img_sha256": "322bbecb05ad2d74b24fe6539c8ffb248bb8eeaded6043e2730284a5a9819d9e"
+    },
+    "hair/ft_hair0000b": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_hair.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/hair/ft_hair0000b.img",
+      "frame_count": 136,
+      "img_sha256": "03cdfcf467ab7570823467fed7e159f92691b8b9096c409b65fee7b28ff0310b"
+    },
+    "pants/ft_pants0000d": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_pants.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/pants/ft_pants0000d.img",
+      "frame_count": 136,
+      "img_sha256": "d804f6b4f0573f5dc41336bb3f8851ce998f6047c510c39d513e3509d2a8f9db"
+    },
+    "shoes/ft_shoes0000b": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_shoes.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/shoes/ft_shoes0000b.img",
+      "frame_count": 136,
+      "img_sha256": "fa3c00ebc0c7283ad3fc49eacfadf0d15de22891d70b5e179f0a84d5d219cd2f"
+    },
+    "shoes/ft_shoes0000a": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_shoes.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/shoes/ft_shoes0000a.img",
+      "frame_count": 136,
+      "img_sha256": "1df7f895b518d33fa9a04994d429268733c14d4c39c4b9857bebdd73ab5a3104"
+    },
+    "coat/ft_coat0000a": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_coat.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/coat/ft_coat0000a.img",
+      "frame_count": 136,
+      "img_sha256": "0fd4adc2a33036bcf3d2e1291da7b54fe7a0ffdd870213e8bb4c1d48f7488519"
+    },
+    "hair/ft_hair0000a": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_hair.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/hair/ft_hair0000a.img",
+      "frame_count": 136,
+      "img_sha256": "5bd8825d1d1084af9756a0a0e5cc5d206cf90cb7671ceb27dad17d6276a5e10d"
+    }
+  },
+  "semantic_layers": {
+    "body_pose_authority": "skin/ft_body0000",
+    "contact_footwear": [
+      "shoes/ft_shoes0000b",
+      "shoes/ft_shoes0000a"
+    ],
+    "face_layer_used_as_pixels": false,
+    "face_layer_reason": "ft_face0000b is a dark face accessory; body skin already contains facial orientation. Its rectangle is recorded as a locator only.",
+    "excluded_from_neutral": [
+      "all hair",
+      "cap",
+      "coat",
+      "pants",
+      "belt",
+      "neck",
+      "face accessory"
+    ],
+    "neutral_color": "whole body represented by a gray opaque one-piece/mannequin, preserving original discrete joint shading; footwear is desaturated gray",
+    "missing_limb_reconstruction": "none; official skin contains the complete body in every exported frame",
+    "silhouette_source": "exact alpha union of skin and official shoes; no outline from hair or costume is admitted"
+  },
+  "frame_records": {
+    "0": {
+      "skin_bbox": [
+        229,
+        274,
+        268,
+        384
+      ],
+      "shoe_bbox": [
+        228,
+        363,
+        267,
+        386
+      ],
+      "neutral_bbox": [
+        228,
+        274,
+        268,
+        386
+      ],
+      "official_bbox": [
+        223,
+        266,
+        268,
+        386
+      ],
+      "face_layer_rectangle": [
+        246,
+        280,
+        9,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1888,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "8b9d24c068b50d9d12f2fba4167655ca05b2065d6bb5fdd661d0215ccc70f83c"
+    },
+    "4": {
+      "skin_bbox": [
+        217,
+        278,
+        284,
+        383
+      ],
+      "shoe_bbox": [
+        217,
+        365,
+        284,
+        385
+      ],
+      "neutral_bbox": [
+        217,
+        278,
+        284,
+        385
+      ],
+      "official_bbox": [
+        217,
+        270,
+        284,
+        385
+      ],
+      "face_layer_rectangle": [
+        243,
+        284,
+        9,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1896,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "7c342654d419f70620323abba082c3243428cdb477f9a69dd11b6ba52f70745d"
+    },
+    "9": {
+      "skin_bbox": [
+        224,
+        275,
+        277,
+        385
+      ],
+      "shoe_bbox": [
+        222,
+        362,
+        277,
+        386
+      ],
+      "neutral_bbox": [
+        222,
+        275,
+        277,
+        386
+      ],
+      "official_bbox": [
+        221,
+        266,
+        277,
+        386
+      ],
+      "face_layer_rectangle": [
+        253,
+        281,
+        6,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1809,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "2ecaf81b1fc7924bcc2d73c501deb662ec64c735ac6a55ec99647ab57fb4e62f"
+    },
+    "13": {
+      "skin_bbox": [
+        224,
+        275,
+        279,
+        381
+      ],
+      "shoe_bbox": [
+        223,
+        364,
+        280,
+        383
+      ],
+      "neutral_bbox": [
+        223,
+        275,
+        280,
+        383
+      ],
+      "official_bbox": [
+        222,
+        266,
+        280,
+        383
+      ],
+      "face_layer_rectangle": [
+        253,
+        281,
+        6,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1528,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "2d70f9bd63c1aab72e182316c631dbd3721355d4ace3e9bf4c1b9cffb356c3b3"
+    },
+    "17": {
+      "skin_bbox": [
+        205,
+        292,
+        288,
+        378
+      ],
+      "shoe_bbox": [
+        204,
+        351,
+        251,
+        379
+      ],
+      "neutral_bbox": [
+        204,
+        292,
+        288,
+        379
+      ],
+      "official_bbox": [
+        188,
+        284,
+        288,
+        379
+      ],
+      "face_layer_rectangle": [
+        274,
+        298,
+        6,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1767,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "04ad086cad3720c403fcea9a36004af6c99f510cc80b239226ce4aa5a0f40510"
+    },
+    "19": {
+      "skin_bbox": [
+        217,
+        289,
+        283,
+        386
+      ],
+      "shoe_bbox": [
+        216,
+        341,
+        259,
+        387
+      ],
+      "neutral_bbox": [
+        216,
+        289,
+        283,
+        387
+      ],
+      "official_bbox": [
+        187,
+        282,
+        287,
+        387
+      ],
+      "face_layer_rectangle": [
+        276,
+        295,
+        6,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1481,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "578367a3f3555b246f571d6a84c9116b16f451ee80b0456c567ec605817ae696"
+    },
+    "53": {
+      "skin_bbox": [
+        217,
+        282,
+        296,
+        383
+      ],
+      "shoe_bbox": [
+        217,
+        366,
+        284,
+        385
+      ],
+      "neutral_bbox": [
+        217,
+        282,
+        296,
+        385
+      ],
+      "official_bbox": [
+        216,
+        274,
+        296,
+        385
+      ],
+      "face_layer_rectangle": [
+        250,
+        289,
+        9,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1945,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "36ef3f03f3cdf69bbafe555d46f1f31122b2b659c777c72d251308a6b68eaa4b"
+    },
+    "66": {
+      "skin_bbox": [
+        239,
+        270,
+        322,
+        381
+      ],
+      "shoe_bbox": [
+        256,
+        268,
+        324,
+        382
+      ],
+      "neutral_bbox": [
+        239,
+        268,
+        324,
+        382
+      ],
+      "official_bbox": [
+        181,
+        268,
+        324,
+        382
+      ],
+      "face_layer_rectangle": [
+        268,
+        281,
+        6,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1733,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "3355a13d0ecd4bfb2b98ca752e04777d7c19b03ed27709ed7cb0c068729ab098"
+    },
+    "74": {
+      "skin_bbox": [
+        217,
+        293,
+        282,
+        383
+      ],
+      "shoe_bbox": [
+        219,
+        364,
+        283,
+        385
+      ],
+      "neutral_bbox": [
+        217,
+        293,
+        283,
+        385
+      ],
+      "official_bbox": [
+        217,
+        285,
+        283,
+        385
+      ],
+      "face_layer_rectangle": [
+        235,
+        300,
+        9,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1687,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "bb14f812cce7c9e243cfd78928db6af823b93bf135fa3b184591faa57dfeb6bb"
+    },
+    "97": {
+      "skin_bbox": [
+        216,
+        296,
+        301,
+        383
+      ],
+      "shoe_bbox": [
+        215,
+        365,
+        280,
+        384
+      ],
+      "neutral_bbox": [
+        215,
+        296,
+        301,
+        384
+      ],
+      "official_bbox": [
+        215,
+        287,
+        301,
+        384
+      ],
+      "face_layer_rectangle": [
+        278,
+        301,
+        7,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1750,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "07a1e4af6806b4041df262b8ddb980092ca2652cc4221e6c7b3a5fcf10207d1e"
+    },
+    "101": {
+      "skin_bbox": [
+        175,
+        329,
+        263,
+        383
+      ],
+      "shoe_bbox": [
+        237,
+        357,
+        252,
+        384
+      ],
+      "neutral_bbox": [
+        175,
+        329,
+        263,
+        384
+      ],
+      "official_bbox": [
+        175,
+        329,
+        296,
+        384
+      ],
+      "face_layer_rectangle": [
+        199,
+        360,
+        7,
+        5
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1705,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "7815a407b33fdb42cb6bff018a8df3cd9b003bfb9c437309d8f5bbe65ecd6603"
+    },
+    "102": {
+      "skin_bbox": [
+        219,
+        329,
+        282,
+        377
+      ],
+      "shoe_bbox": [
+        218,
+        328,
+        232,
+        349
+      ],
+      "neutral_bbox": [
+        218,
+        328,
+        282,
+        377
+      ],
+      "official_bbox": [
+        218,
+        295,
+        292,
+        377
+      ],
+      "face_layer_rectangle": [
+        272,
+        344,
+        5,
+        8
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1713,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "d6707a48bafa1e5774fd34b18429f047409320340b935c998156a8e16115a33b"
+    },
+    "113": {
+      "skin_bbox": [
+        220,
+        296,
+        266,
+        357
+      ],
+      "shoe_bbox": [
+        236,
+        295,
+        266,
+        315
+      ],
+      "neutral_bbox": [
+        220,
+        295,
+        266,
+        357
+      ],
+      "official_bbox": [
+        220,
+        295,
+        290,
+        365
+      ],
+      "face_layer_rectangle": [
+        500,
+        0,
+        1,
+        1
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1458,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "6dbbc15acbe97c05bc74971ec7393bd7dfd3f0c2befa8693d5cd7ab9932ac262"
+    },
+    "119": {
+      "skin_bbox": [
+        222,
+        318,
+        308,
+        391
+      ],
+      "shoe_bbox": [
+        220,
+        366,
+        287,
+        384
+      ],
+      "neutral_bbox": [
+        220,
+        318,
+        308,
+        391
+      ],
+      "official_bbox": [
+        220,
+        275,
+        315,
+        391
+      ],
+      "face_layer_rectangle": [
+        500,
+        0,
+        1,
+        1
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1594,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "86e95b8577ef44745ba5d833e8a575ee924033b38476fab3c2883410d312c787"
+    },
+    "126": {
+      "skin_bbox": [
+        217,
+        292,
+        281,
+        388
+      ],
+      "shoe_bbox": [
+        215,
+        367,
+        280,
+        389
+      ],
+      "neutral_bbox": [
+        215,
+        292,
+        281,
+        389
+      ],
+      "official_bbox": [
+        202,
+        292,
+        282,
+        389
+      ],
+      "face_layer_rectangle": [
+        264,
+        307,
+        9,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1533,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "72a50ddf9aed023da5b21194a1c195a07fd6b35eb37403fc97a2f99718815549"
+    },
+    "128": {
+      "skin_bbox": [
+        218,
+        294,
+        281,
+        388
+      ],
+      "shoe_bbox": [
+        217,
+        367,
+        280,
+        389
+      ],
+      "neutral_bbox": [
+        217,
+        294,
+        281,
+        389
+      ],
+      "official_bbox": [
+        217,
+        290,
+        298,
+        389
+      ],
+      "face_layer_rectangle": [
+        264,
+        306,
+        9,
+        6
+      ],
+      "neutral_alpha_is_exact_skin_shoe_union": true,
+      "skin_pixels_preserved_before_shoe_overlay": 1527,
+      "native_pixel_translation": [
+        0,
+        0
+      ],
+      "native_pixel_scale": 1,
+      "neutral_sha256": "f2efe1ed4c06d5b0996362129fd4be70ef38fa361351414fd9bc3c80b1f1df78"
+    }
+  },
+  "grids": {
+    "basic": {
+      "original": {
+        "path": "output\\gemini_neutral_pilot\\refs\\original_basic.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 0,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 4,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 9,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 13,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 17,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 19,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 53,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 66,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "ac5d35ef944de2f0313a4a9d822c1249bb2635779250d28f508de92063c1b891",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": []
+      },
+      "original_anchors": {
+        "path": "output\\gemini_neutral_pilot\\refs\\original_basic_anchors.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 0,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 4,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 9,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 13,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 17,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 19,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 53,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 66,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "6b1ce0652728fbaaafbf651cd2578e35a8cb0a9c68386d034737bc01d8f9fc64",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": [
+          0,
+          4,
+          9,
+          13,
+          17,
+          19,
+          53,
+          66
+        ]
+      },
+      "hairless": {
+        "path": "output\\gemini_neutral_pilot\\refs\\hairless_basic.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 0,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 4,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 9,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 13,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 17,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 19,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 53,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 66,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "698409b02de30d98b965670cafc4a705c15f465d838a9582ba344e4c42be0389",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": []
+      },
+      "hairless_anchors": {
+        "path": "output\\gemini_neutral_pilot\\refs\\hairless_basic_anchors.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 0,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 4,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 9,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 13,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 17,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 19,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 53,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 66,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "d777756eeb6539ca2b75eebd6ce6a8373e6e5dd635e58918af45febc75bf79a4",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": [
+          0,
+          4,
+          9,
+          13,
+          17,
+          19,
+          53,
+          66
+        ]
+      },
+      "neutral": {
+        "path": "output\\gemini_neutral_pilot\\refs\\neutral_basic.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 0,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 4,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 9,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 13,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 17,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 19,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 53,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 66,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "a2c81bc82e1342164ff65baaf70b747eba8d1b5712faa33a3da4f0d9398f8d09",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": []
+      },
+      "neutral_anchors": {
+        "path": "output\\gemini_neutral_pilot\\refs\\neutral_basic_anchors.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 0,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 4,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 9,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 13,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 17,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 19,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 53,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 66,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "510ad8d835bde52c3cd09f9648b31030e3200fb11d3365f78f43f26fd99915cc",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": [
+          0,
+          4,
+          9,
+          13,
+          17,
+          19,
+          53,
+          66
+        ]
+      }
+    },
+    "hard": {
+      "original": {
+        "path": "output\\gemini_neutral_pilot\\refs\\original_hard.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 74,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 97,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 101,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 102,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 113,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 119,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 126,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 128,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "b0700369f09d1ddb03426318293208d745a2df4d90d3b862a3f9d5c5fa294573",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": []
+      },
+      "original_anchors": {
+        "path": "output\\gemini_neutral_pilot\\refs\\original_hard_anchors.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 74,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 97,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 101,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 102,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 113,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 119,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 126,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 128,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "c696ab76db50e776d654d7044c36674963d65895177ad498088178ea5e4440e7",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": [
+          74,
+          97,
+          101,
+          102,
+          113,
+          119,
+          126,
+          128
+        ]
+      },
+      "hairless": {
+        "path": "output\\gemini_neutral_pilot\\refs\\hairless_hard.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 74,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 97,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 101,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 102,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 113,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 119,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 126,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 128,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "322303e06cd256338e4af4be11d2ff73661eb1573627d45b2e0dbd8c190ab428",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": []
+      },
+      "hairless_anchors": {
+        "path": "output\\gemini_neutral_pilot\\refs\\hairless_hard_anchors.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 74,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 97,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 101,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 102,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 113,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 119,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 126,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 128,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "ed4df211ea059129b3703223b5760278a9ee482b7fe676d4d550dfad30e20f7a",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": [
+          74,
+          97,
+          101,
+          102,
+          113,
+          119,
+          126,
+          128
+        ]
+      },
+      "neutral": {
+        "path": "output\\gemini_neutral_pilot\\refs\\neutral_hard.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 74,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 97,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 101,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 102,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 113,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 119,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 126,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 128,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "950ca83453428b61c0c7b9bd3dfaf448b500c485574f89f88c8d5ce26ab9a976",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": []
+      },
+      "neutral_anchors": {
+        "path": "output\\gemini_neutral_pilot\\refs\\neutral_hard_anchors.png",
+        "size": [
+          2048,
+          1152
+        ],
+        "cols": 4,
+        "rows": 2,
+        "cell_size": [
+          512,
+          576
+        ],
+        "world_crop": [
+          157,
+          198,
+          341,
+          405
+        ],
+        "uniform_scale": 2.782608695652174,
+        "records": [
+          {
+            "slot": 74,
+            "cell": 0,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 97,
+            "cell": 1,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 101,
+            "cell": 2,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 102,
+            "cell": 3,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                -550.9565217391304
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 113,
+            "cell": 4,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                -436.8695652173913,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 119,
+            "cell": 5,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                75.13043478260869,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 126,
+            "cell": 6,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                587.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          },
+          {
+            "slot": 128,
+            "cell": 7,
+            "world_to_sheet": {
+              "scale": 2.782608695652174,
+              "translate": [
+                1099.1304347826087,
+                25.04347826086962
+              ],
+              "formula": "sheet_xy = world_xy * scale + translate"
+            }
+          }
+        ],
+        "sha256": "522341aecf1f5094e1d0e3c7e07c0fc6bd93ec44a0e33a6254d95703915fb62e",
+        "per_frame_independent_fit": false,
+        "annotations": false,
+        "manual_hand_anchor_frames": [
+          74,
+          97,
+          101,
+          102,
+          113,
+          119,
+          126,
+          128
+        ]
+      }
+    }
+  },
+  "coordinate_policy": "All frames stay at their original 500x500 world coordinates. Every grid uses one shared world crop and one uniform affine scale. No per-frame centering, independent scaling, morphology, hand relocation or foot relocation.",
+  "generation_usage": "Use the unmarked neutral_<set>.png as the pose reference; original_<set>.png is the control. hairless_<set>.png removes ONLY original hair while preserving original clothes and face accessory, to isolate the braid variable. Gemini master remains the independent appearance authority.",
+  "joint_markers": {
+    "source": "D:\\dnfmodel\\output\\gemini_weapon_audit\\manual_landmarks.json",
+    "sha256": "dadb0d52c72cd6784484e35c368288484eed40984e4f6780ee21463165757b72",
+    "verified_frames": [
+      0,
+      4,
+      9,
+      13,
+      17,
+      19,
+      53,
+      66,
+      74,
+      97,
+      101,
+      102,
+      113,
+      119,
+      126,
+      128
+    ],
+    "missing_selected_frames": [],
+    "hand_count": 29,
+    "annotation_uncertainty_game_px": 2,
+    "fist_color": [
+      255,
+      0,
+      255
+    ],
+    "fist_symbol": "magenta outline circle",
+    "wrist_color": [
+      0,
+      235,
+      255
+    ],
+    "wrist_symbol": "cyan filled dot",
+    "line": "cyan line from wrist joint to fist/palm center; guide only, never rendered as part of Gemini"
+  },
+  "paid_calls": 0,
+  "game_writes": false,
+  "v01_writes": false
+}

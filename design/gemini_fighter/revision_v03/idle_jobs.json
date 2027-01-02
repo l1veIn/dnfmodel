@@ -1,0 +1,1265 @@
+{
+  "schema": 1,
+  "jobs": [
+    {
+      "id": "combat_idle_four",
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "native_slots": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "native_cell_mapping": [
+        0,
+        1,
+        2,
+        3,
+        0
+      ],
+      "reference_size": [
+        1536,
+        1536
+      ],
+      "cols": 2,
+      "rows": 2,
+      "crop": [
+        180,
+        235,
+        345,
+        400
+      ],
+      "reference_plain": "output/gemini_fighter_v03/refs/combat_idle_four/neutral.png",
+      "reference_anchors": "output/gemini_fighter_v03/refs/combat_idle_four/neutral_anchors.png",
+      "reference_neutral_tonfa": "output/gemini_fighter_v03/refs/combat_idle_four/neutral_tonfa.png",
+      "reference_neutral_boxglove": "output/gemini_fighter_v03/refs/combat_idle_four/neutral_boxglove.png",
+      "reference_original_tonfa": "output/gemini_fighter_v03/refs/combat_idle_four/original_tonfa.png",
+      "reference_original_boxglove": "output/gemini_fighter_v03/refs/combat_idle_four/original_boxglove.png",
+      "prompt": "design/gemini_fighter/revision_v03/prompts/combat_idle_four.txt",
+      "exports": {
+        "neutral": {
+          "path": "output/gemini_fighter_v03/refs/combat_idle_four/neutral.png",
+          "sha256": "96bf3fc2475fe7a5f6c34a873f437cc3556fe5569c0d66f21731b3d439f37891",
+          "records": [
+            {
+              "frame": 4,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 5,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 6,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 7,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        },
+        "neutral_tonfa": {
+          "path": "output/gemini_fighter_v03/refs/combat_idle_four/neutral_tonfa.png",
+          "sha256": "7e0c9ba17daaf82c19dc651e99ecdd037fe57807c0130d838080d54224057e47",
+          "records": [
+            {
+              "frame": 4,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 5,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 6,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 7,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        },
+        "neutral_boxglove": {
+          "path": "output/gemini_fighter_v03/refs/combat_idle_four/neutral_boxglove.png",
+          "sha256": "ba398c01c9117700cb7c1e4975fe36c1d30da2b5abe7dc0ab6f3ff10f0bb4b10",
+          "records": [
+            {
+              "frame": 4,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 5,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 6,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 7,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        },
+        "original_tonfa": {
+          "path": "output/gemini_fighter_v03/refs/combat_idle_four/original_tonfa.png",
+          "sha256": "db64c4b71d082d9eefdf040c83e3554cf57d22d358eb0d97d2041bf91265a733",
+          "records": [
+            {
+              "frame": 4,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 5,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 6,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 7,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        },
+        "original_boxglove": {
+          "path": "output/gemini_fighter_v03/refs/combat_idle_four/original_boxglove.png",
+          "sha256": "8f3082d1cb1b4c3975c86c783e1b5c1cac6d13a7baaa1744e292c85f7bed359d",
+          "records": [
+            {
+              "frame": 4,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 5,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 6,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 7,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        },
+        "neutral_anchors": {
+          "path": "output/gemini_fighter_v03/refs/combat_idle_four/neutral_anchors.png",
+          "sha256": "02debea067f9b090d5aad87f763bc49935bb1d6fd2759f3572eccbc5544b75b3",
+          "records": [
+            {
+              "frame": 4,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 5,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 6,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 7,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "source_landmarks": [
+        {
+          "frame": 4,
+          "coordinate_space": "500x500 original IMG world",
+          "face_center": null,
+          "shoulder_center": null,
+          "hip_center": null,
+          "ankles": null,
+          "main_sole_point": null,
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                243,
+                298
+              ],
+              "wrist_center": [
+                238,
+                301
+              ]
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                266,
+                300
+              ],
+              "wrist_center": [
+                264,
+                305
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "source_status": null,
+          "notes": [],
+          "occluded_hands": [],
+          "face_source": null,
+          "main_sole_source": null,
+          "hand_source": "Existing independently visual-checked manual data",
+          "source_neutral_alpha_sha256": "7c342654d419f70620323abba082c3243428cdb477f9a69dd11b6ba52f70745d"
+        },
+        {
+          "frame": 5,
+          "coordinate_space": "500x500 original IMG world",
+          "face_center": null,
+          "shoulder_center": null,
+          "hip_center": null,
+          "ankles": null,
+          "main_sole_point": null,
+          "hands": null,
+          "manual_annotation_uncertainty_px": null,
+          "source_status": "unknown",
+          "notes": [
+            "No manual source joint annotation yet"
+          ],
+          "occluded_hands": [],
+          "face_source": null,
+          "main_sole_source": null,
+          "hand_source": "Unknown: inspect actual skin/weapon views before adding",
+          "source_neutral_alpha_sha256": "7251abafac2b3e71e42910d615d17d0080d4b132f4c599e7f76083613d114a4d"
+        },
+        {
+          "frame": 6,
+          "coordinate_space": "500x500 original IMG world",
+          "face_center": null,
+          "shoulder_center": null,
+          "hip_center": null,
+          "ankles": null,
+          "main_sole_point": null,
+          "hands": null,
+          "manual_annotation_uncertainty_px": null,
+          "source_status": "unknown",
+          "notes": [
+            "No manual source joint annotation yet"
+          ],
+          "occluded_hands": [],
+          "face_source": null,
+          "main_sole_source": null,
+          "hand_source": "Unknown: inspect actual skin/weapon views before adding",
+          "source_neutral_alpha_sha256": "33313754c22fa56bcf5dd20460250a6f9b107a38a550ab5c26b1f7118ced079c"
+        },
+        {
+          "frame": 7,
+          "coordinate_space": "500x500 original IMG world",
+          "face_center": null,
+          "shoulder_center": null,
+          "hip_center": null,
+          "ankles": null,
+          "main_sole_point": null,
+          "hands": null,
+          "manual_annotation_uncertainty_px": null,
+          "source_status": "unknown",
+          "notes": [
+            "No manual source joint annotation yet"
+          ],
+          "occluded_hands": [],
+          "face_source": null,
+          "main_sole_source": null,
+          "hand_source": "Unknown: inspect actual skin/weapon views before adding",
+          "source_neutral_alpha_sha256": "05e695348325e00a044bcb91c8418b8d9f3e3bd8d19ba9eb6535a0bf8bd9beb8"
+        }
+      ],
+      "unmeasured_hand_frames": [
+        5,
+        6,
+        7
+      ],
+      "coordinate_policy": "Unmodified native source body+shoes; all four use one world crop and uniform affine. No per-frame scale/center/pose edits.",
+      "user_foot_lock_overrides_minor_source_shoe_pixel_changes": true,
+      "repaint_required": true,
+      "procedural_micro_not_used": true,
+      "reference_anchors_checked": "output/gemini_fighter_v03/refs/combat_idle_four/neutral_anchors_checked.png",
+      "checked_anchor_sha256": "5852d8e46686d4f8d443f6bde41715aff4fc552f1b021bdf26d4a399bf86ee45",
+      "source_landmarks_checked": [
+        {
+          "frame": 4,
+          "coordinate_space": "500x500 original IMG world",
+          "face_center": null,
+          "shoulder_center": null,
+          "hip_center": null,
+          "ankles": null,
+          "main_sole_point": null,
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                243,
+                298
+              ],
+              "wrist_center": [
+                238,
+                301
+              ]
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                266,
+                300
+              ],
+              "wrist_center": [
+                264,
+                305
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "source_status": null,
+          "notes": [],
+          "occluded_hands": [],
+          "face_source": null,
+          "main_sole_source": null,
+          "hand_source": "Existing independently visual-checked manual data",
+          "source_neutral_alpha_sha256": "7c342654d419f70620323abba082c3243428cdb477f9a69dd11b6ba52f70745d"
+        },
+        {
+          "frame": 5,
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                243,
+                299
+              ],
+              "wrist_center": [
+                239,
+                302
+              ]
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                267,
+                301
+              ],
+              "wrist_center": [
+                264,
+                305
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "provenance": "output/gemini_fighter_v03/refs/combat_source12x_0005.png"
+        },
+        {
+          "frame": 6,
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                244,
+                300
+              ],
+              "wrist_center": [
+                240,
+                303
+              ]
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                267,
+                301
+              ],
+              "wrist_center": [
+                264,
+                305
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "provenance": "output/gemini_fighter_v03/refs/combat_source12x_0006.png"
+        },
+        {
+          "frame": 7,
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                244,
+                301
+              ],
+              "wrist_center": [
+                240,
+                304
+              ]
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                267,
+                302
+              ],
+              "wrist_center": [
+                264,
+                306
+              ]
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "provenance": "output/gemini_fighter_v03/refs/combat_source12x_0007.png"
+        }
+      ],
+      "checked_hand_frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "initial_anchor_reference_preserved": true,
+      "slot8_validation_note": "Slot8 closes loop by reusing cell0. Its own original weapon grips must still be checked; similar source poses do not imply identical grips."
+    },
+    {
+      "id": "buff_cast_four",
+      "frames": [
+        109,
+        110,
+        111,
+        112
+      ],
+      "native_slots": [
+        109,
+        110,
+        111,
+        112
+      ],
+      "native_cell_mapping": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "reference_size": [
+        1536,
+        1536
+      ],
+      "cols": 2,
+      "rows": 2,
+      "crop": [
+        180,
+        235,
+        345,
+        400
+      ],
+      "reference_plain": "output/gemini_fighter_v03/refs/buff_cast_four/neutral.png",
+      "reference_anchors": "output/gemini_fighter_v03/refs/buff_cast_four/neutral_anchors.png",
+      "reference_neutral_tonfa": "output/gemini_fighter_v03/refs/buff_cast_four/neutral_tonfa.png",
+      "reference_neutral_boxglove": "output/gemini_fighter_v03/refs/buff_cast_four/neutral_boxglove.png",
+      "reference_original_tonfa": "output/gemini_fighter_v03/refs/buff_cast_four/original_tonfa.png",
+      "reference_original_boxglove": "output/gemini_fighter_v03/refs/buff_cast_four/original_boxglove.png",
+      "prompt": "design/gemini_fighter/revision_v03/prompts/buff_cast_four.txt",
+      "exports": {
+        "neutral": {
+          "path": "output/gemini_fighter_v03/refs/buff_cast_four/neutral.png",
+          "sha256": "4df3df5196503b3810ba9d198d04b1656dfd9a3c29cbb941159cb70641545a2f",
+          "records": [
+            {
+              "frame": 109,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 110,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 111,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 112,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        },
+        "neutral_tonfa": {
+          "path": "output/gemini_fighter_v03/refs/buff_cast_four/neutral_tonfa.png",
+          "sha256": "9280af4442f386caa8aca006ddeb10ab95fae5f68438d246717f15cefc944bdf",
+          "records": [
+            {
+              "frame": 109,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 110,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 111,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 112,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        },
+        "neutral_boxglove": {
+          "path": "output/gemini_fighter_v03/refs/buff_cast_four/neutral_boxglove.png",
+          "sha256": "1c8f12a3085771270d759a50d558c6fe938655d80445affcc1b8cf2edc9bd6aa",
+          "records": [
+            {
+              "frame": 109,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 110,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 111,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 112,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        },
+        "original_tonfa": {
+          "path": "output/gemini_fighter_v03/refs/buff_cast_four/original_tonfa.png",
+          "sha256": "3788fe9c814634ec9e58f5c165cdb42c7a95dad741b303818928abd282ec9a15",
+          "records": [
+            {
+              "frame": 109,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 110,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 111,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 112,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        },
+        "original_boxglove": {
+          "path": "output/gemini_fighter_v03/refs/buff_cast_four/original_boxglove.png",
+          "sha256": "7af2777df05b95f4c8e7f8d96fbaaa8093e86f6f022c23fde3bebd0135eff9a2",
+          "records": [
+            {
+              "frame": 109,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 110,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 111,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 112,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        },
+        "neutral_anchors": {
+          "path": "output/gemini_fighter_v03/refs/buff_cast_four/neutral_anchors.png",
+          "sha256": "e9ef6c70a999abefcf16031959acc63eb49b1460ec0985a29f31354212108000",
+          "records": [
+            {
+              "frame": 109,
+              "cell": 0,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 110,
+              "cell": 1,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -1093.8181818181818
+                ]
+              }
+            },
+            {
+              "frame": 111,
+              "cell": 2,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -837.8181818181818,
+                  -325.81818181818176
+                ]
+              }
+            },
+            {
+              "frame": 112,
+              "cell": 3,
+              "world_to_sheet": {
+                "scale": 4.654545454545454,
+                "translate": [
+                  -69.81818181818176,
+                  -325.81818181818176
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "source_landmarks": [
+        {
+          "frame": 109,
+          "coordinate_space": "500x500 original IMG world",
+          "face_center": [
+            248,
+            286
+          ],
+          "shoulder_center": null,
+          "hip_center": null,
+          "ankles": null,
+          "main_sole_point": null,
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                230,
+                324
+              ],
+              "wrist_center": [
+                229,
+                318
+              ],
+              "manual_annotation_uncertainty_px": 2,
+              "visibility": "visible hand and wrist",
+              "provenance": "output/gemini_review_triage/late/points12x_0109.png",
+              "source_skin_alpha_at_palm": true,
+              "source_skin_alpha_at_wrist": true
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                264,
+                324
+              ],
+              "wrist_center": [
+                260,
+                320
+              ],
+              "manual_annotation_uncertainty_px": 2,
+              "visibility": "visible hand and wrist",
+              "provenance": "output/gemini_review_triage/late/points12x_0109.png",
+              "source_skin_alpha_at_palm": true,
+              "source_skin_alpha_at_wrist": true
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "source_status": null,
+          "notes": [
+            "Source skin109..112 is byte-identical, verified; anatomy legitimately shares exact points across the buff hold."
+          ],
+          "occluded_hands": [],
+          "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+          "main_sole_source": null,
+          "hand_source": "Existing independently visual-checked manual data",
+          "source_neutral_alpha_sha256": "06829e99b9c34089dc22d93930e4bbe5ce1ce19dda6d637524b80285b7f84658"
+        },
+        {
+          "frame": 110,
+          "coordinate_space": "500x500 original IMG world",
+          "face_center": [
+            248,
+            286
+          ],
+          "shoulder_center": null,
+          "hip_center": null,
+          "ankles": null,
+          "main_sole_point": null,
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                230,
+                324
+              ],
+              "wrist_center": [
+                229,
+                318
+              ],
+              "manual_annotation_uncertainty_px": 2,
+              "visibility": "visible hand and wrist",
+              "provenance": "output/gemini_review_triage/late/points12x_0110.png",
+              "source_skin_alpha_at_palm": true,
+              "source_skin_alpha_at_wrist": true
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                264,
+                324
+              ],
+              "wrist_center": [
+                260,
+                320
+              ],
+              "manual_annotation_uncertainty_px": 2,
+              "visibility": "visible hand and wrist",
+              "provenance": "output/gemini_review_triage/late/points12x_0110.png",
+              "source_skin_alpha_at_palm": true,
+              "source_skin_alpha_at_wrist": true
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "source_status": null,
+          "notes": [
+            "Source skin109..112 is byte-identical, verified; anatomy legitimately shares exact points across the buff hold."
+          ],
+          "occluded_hands": [],
+          "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+          "main_sole_source": null,
+          "hand_source": "Existing independently visual-checked manual data",
+          "source_neutral_alpha_sha256": "06829e99b9c34089dc22d93930e4bbe5ce1ce19dda6d637524b80285b7f84658"
+        },
+        {
+          "frame": 111,
+          "coordinate_space": "500x500 original IMG world",
+          "face_center": [
+            248,
+            286
+          ],
+          "shoulder_center": null,
+          "hip_center": null,
+          "ankles": null,
+          "main_sole_point": null,
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                230,
+                324
+              ],
+              "wrist_center": [
+                229,
+                318
+              ],
+              "manual_annotation_uncertainty_px": 2,
+              "visibility": "visible hand and wrist",
+              "provenance": "output/gemini_review_triage/late/points12x_0111.png",
+              "source_skin_alpha_at_palm": true,
+              "source_skin_alpha_at_wrist": true
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                264,
+                324
+              ],
+              "wrist_center": [
+                260,
+                320
+              ],
+              "manual_annotation_uncertainty_px": 2,
+              "visibility": "visible hand and wrist",
+              "provenance": "output/gemini_review_triage/late/points12x_0111.png",
+              "source_skin_alpha_at_palm": true,
+              "source_skin_alpha_at_wrist": true
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "source_status": null,
+          "notes": [
+            "Source skin109..112 is byte-identical, verified; anatomy legitimately shares exact points across the buff hold."
+          ],
+          "occluded_hands": [],
+          "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+          "main_sole_source": null,
+          "hand_source": "Existing independently visual-checked manual data",
+          "source_neutral_alpha_sha256": "06829e99b9c34089dc22d93930e4bbe5ce1ce19dda6d637524b80285b7f84658"
+        },
+        {
+          "frame": 112,
+          "coordinate_space": "500x500 original IMG world",
+          "face_center": [
+            248,
+            286
+          ],
+          "shoulder_center": null,
+          "hip_center": null,
+          "ankles": null,
+          "main_sole_point": null,
+          "hands": [
+            {
+              "id": "image_order_0",
+              "fist_or_palm_center": [
+                230,
+                324
+              ],
+              "wrist_center": [
+                229,
+                318
+              ],
+              "manual_annotation_uncertainty_px": 2,
+              "visibility": "visible hand and wrist",
+              "provenance": "output/gemini_review_triage/late/points12x_0112.png",
+              "source_skin_alpha_at_palm": true,
+              "source_skin_alpha_at_wrist": true
+            },
+            {
+              "id": "image_order_1",
+              "fist_or_palm_center": [
+                264,
+                324
+              ],
+              "wrist_center": [
+                260,
+                320
+              ],
+              "manual_annotation_uncertainty_px": 2,
+              "visibility": "visible hand and wrist",
+              "provenance": "output/gemini_review_triage/late/points12x_0112.png",
+              "source_skin_alpha_at_palm": true,
+              "source_skin_alpha_at_wrist": true
+            }
+          ],
+          "manual_annotation_uncertainty_px": 2,
+          "source_status": null,
+          "notes": [
+            "Source skin109..112 is byte-identical, verified; anatomy legitimately shares exact points across the buff hold."
+          ],
+          "occluded_hands": [],
+          "face_source": "Actual exposed skin eye/nose/mouth read on native12x ruler; faceb is NOT face truth",
+          "main_sole_source": null,
+          "hand_source": "Existing independently visual-checked manual data",
+          "source_neutral_alpha_sha256": "06829e99b9c34089dc22d93930e4bbe5ce1ce19dda6d637524b80285b7f84658"
+        }
+      ],
+      "unmeasured_hand_frames": [],
+      "coordinate_policy": "Unmodified native source body+shoes; all four use one world crop and uniform affine. No per-frame scale/center/pose edits.",
+      "user_foot_lock_overrides_minor_source_shoe_pixel_changes": false,
+      "repaint_required": true,
+      "procedural_micro_not_used": true
+    }
+  ],
+  "source_avatar_layers": {
+    "skin/ft_body0000": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_skin.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/skin/ft_body0000.img",
+      "frame_count": 136,
+      "img_sha256": "26f5d92203f2348cc6839b7959226e4e41f231bde5b4625453224d4aa184871c"
+    },
+    "shoes/ft_shoes0000b": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_shoes.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/shoes/ft_shoes0000b.img",
+      "frame_count": 136,
+      "img_sha256": "fa3c00ebc0c7283ad3fc49eacfadf0d15de22891d70b5e179f0a84d5d219cd2f"
+    },
+    "shoes/ft_shoes0000a": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_shoes.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/shoes/ft_shoes0000a.img",
+      "frame_count": 136,
+      "img_sha256": "1df7f895b518d33fa9a04994d429268733c14d4c39c4b9857bebdd73ab5a3104"
+    },
+    "face/ft_face0000b": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_face.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/face/ft_face0000b.img",
+      "frame_count": 136,
+      "img_sha256": "0506d5f169c6f184a5d99ebf8dd0f152a3ce78dd75e09b671e1e0af1bcd546af"
+    },
+    "hair/ft_hair0000d": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_hair.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/hair/ft_hair0000d.img",
+      "frame_count": 136,
+      "img_sha256": "0ccf0517408e93632a46876fddd3725fb41a4fce859a57806110886608cf41e0"
+    },
+    "coat/ft_coat0000d": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_coat.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/coat/ft_coat0000d.img",
+      "frame_count": 136,
+      "img_sha256": "322bbecb05ad2d74b24fe6539c8ffb248bb8eeaded6043e2730284a5a9819d9e"
+    },
+    "hair/ft_hair0000b": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_hair.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/hair/ft_hair0000b.img",
+      "frame_count": 136,
+      "img_sha256": "03cdfcf467ab7570823467fed7e159f92691b8b9096c409b65fee7b28ff0310b"
+    },
+    "pants/ft_pants0000d": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_pants.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/pants/ft_pants0000d.img",
+      "frame_count": 136,
+      "img_sha256": "d804f6b4f0573f5dc41336bb3f8851ce998f6047c510c39d513e3509d2a8f9db"
+    },
+    "coat/ft_coat0000a": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_coat.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/coat/ft_coat0000a.img",
+      "frame_count": 136,
+      "img_sha256": "0fd4adc2a33036bcf3d2e1291da7b54fe7a0ffdd870213e8bb4c1d48f7488519"
+    },
+    "hair/ft_hair0000a": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_avatar_hair.NPK",
+      "path": "sprite/character/fighter/equipment/avatar/hair/ft_hair0000a.img",
+      "frame_count": 136,
+      "img_sha256": "5bd8825d1d1084af9756a0a0e5cc5d206cf90cb7671ceb27dad17d6276a5e10d"
+    }
+  },
+  "source_weapon_layers": {
+    "tonfa/tonfa0000b": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_weapon_tonfa.NPK",
+      "path": "sprite/character/fighter/equipment/weapon/tonfa/tonfa0000b.img",
+      "img_sha256": "97cc6918d67bf48c8c4acc8a1d8fdd95bb1e78ab1e1d3ca42593b7c9b60c9313",
+      "frame_count": 136
+    },
+    "tonfa/tonfa0000c": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_weapon_tonfa.NPK",
+      "path": "sprite/character/fighter/equipment/weapon/tonfa/tonfa0000c.img",
+      "img_sha256": "6448a05106e9a5807108c6b79e12303735076a3cc0fc9c96049b6734887a228f",
+      "frame_count": 136
+    },
+    "boxglove/bglove0000b": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_weapon_boxglove.NPK",
+      "path": "sprite/character/fighter/equipment/weapon/boxglove/bglove0000b.img",
+      "img_sha256": "e92c9583b0d6eaab1fa51000d1160f465a1e92317c40bca3aa5e0392beb85d85",
+      "frame_count": 136
+    },
+    "boxglove/bglove0000c": {
+      "npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_equipment_weapon_boxglove.NPK",
+      "path": "sprite/character/fighter/equipment/weapon/boxglove/bglove0000c.img",
+      "img_sha256": "9bb7ccf2320ef0b9abeabce763ac0fc903a29364b738c75a1056a89d71554a3e",
+      "frame_count": 136
+    }
+  },
+  "paid_calls": 0,
+  "native_writes": false,
+  "game_writes": false
+}

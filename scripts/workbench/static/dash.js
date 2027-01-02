@@ -187,6 +187,7 @@ async function projectPage(pid, generation = dashboardRoute) {
   const current = p.designs.find(d => d.id === p.current);
   const actions = el("div", {className: "actions"});
   if (current) actions.append(el("a", {className: "button primary", href: `/review#${new URLSearchParams({p: current.id})}`, textContent: "对照和审核"}));
+  if (p.current) actions.append(el("a", {className: "button", href: voiceLink(p.id), textContent: "语音"}));
   const aniRole = {claude: "gunner_at", dragon: "swordman_at", whale: "mage"}[pid];
   if (aniRole) actions.append(el("a", {className: "button", href: `/ani?${new URLSearchParams({role: aniRole})}`, textContent: "ANI 技能台"}));
   if (newest) {
@@ -289,7 +290,7 @@ function productParts(p, d) {
         el("dd", {textContent: (Array.isArray(v.value) ? v.value.join("、") : String(v.value)) + (v.source === "default" ? "（按推荐）" : "")})]))));
   }
   if (d.audio && d.audio.length) {
-    out.push(el("h2", {textContent: `配音和音效（${d.audio.length}）`}));
+    out.push(el("h2", {textContent: `配音和音效（${d.audio.length}）`}), el("p", {className: "small"}, el("a", {href: voiceLink(p.id), textContent: "打开语音页，逐条替换"})));
     out.push(el("div", {className: "tablewrap"}, el("table", {}, el("thead", {}, el("tr", {}, ...["条目", "原版", "新版", "说明"].map(t => el("th", {textContent: t})))),
       el("tbody", {}, ...d.audio.map(a => el("tr", {},
         el("td", {}, el("b", {textContent: a.slot.split("/").pop()}), el("div", {className: "small muted", textContent: a.label || a.category})),
@@ -414,8 +415,10 @@ let dashboardRoute = 0;
 async function route() {
   const generation = ++dashboardRoute;
   buffDisposeAll();
+  voiceStop();
   const m = location.hash.match(/^#\/p\/([^/]+)/), g = location.hash.match(/^#\/game(?:\/([^/]+))?(?:\/(.+))?/);
   const buff = location.hash.match(/^#\/p\/([^/]+)\/buff\/([^/?]+)\/?$/);
+  const voice = location.hash.match(/^#\/p\/([^/]+)\/voice\/?$/);
   const st = /^#\/studio/.test(location.hash);
   $("navProjects").classList.toggle("on", !g && !st);
   $("navGame").classList.toggle("on", !!g);
@@ -426,6 +429,7 @@ async function route() {
     $("page").className = "page";
     G.skill = null; clearTimeout(G.timer);
     if (buff) await buffPage(decodeURIComponent(buff[1]), decodeURIComponent(buff[2]), generation);
+    else if (voice) await voicePage(decodeURIComponent(voice[1]), generation);
     else if (m) await projectPage(decodeURIComponent(m[1]), generation);
     else { document.title = "补丁工作台"; await overview(generation); }
   } catch (error) {

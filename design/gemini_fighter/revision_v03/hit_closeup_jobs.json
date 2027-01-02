@@ -1,0 +1,621 @@
+{
+  "schema": 1,
+  "status": "prepared_not_submitted",
+  "jobs": [
+    {
+      "id": "hit_closeup_0025",
+      "frames": [
+        25
+      ],
+      "native_slots": [
+        25
+      ],
+      "native_cell_mapping": [
+        0
+      ],
+      "raw_path": "output/gemini_fighter_v03/raw/hit_closeup_0025.png",
+      "reference_size": [
+        1536,
+        1536
+      ],
+      "cols": 1,
+      "rows": 1,
+      "crop": [
+        215,
+        290,
+        295,
+        370
+      ],
+      "reference_order": [
+        "target",
+        "target_marked",
+        "source_neutral_tonfa"
+      ],
+      "reference_edit_target": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0025/target.png",
+      "reference_marked_target": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0025/target_marked.png",
+      "reference_wrist_direction": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0025/source_neutral_tonfa.png",
+      "exports": {
+        "target": {
+          "path": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0025/target.png",
+          "sha256": "514b5cbd5016531959406b16edd6b073c77654522a4f66a4cffbb2f8f67d8796",
+          "world_crop": [
+            215,
+            290,
+            295,
+            370
+          ],
+          "uniform_scale": 19.2,
+          "size": [
+            1536,
+            1536
+          ],
+          "alpha_fit": false,
+          "sprite_translation": [
+            0,
+            0
+          ]
+        },
+        "target_marked": {
+          "path": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0025/target_marked.png",
+          "sha256": "89e12d347bd8d08cfb4e32d83ece08af49bedb091374d13bf0cc3cd62f6b6070",
+          "guides_only": true,
+          "magenta": "checked original visible fist/palm centers",
+          "cyan": "checked original wrists and wrist-to-fist direction"
+        },
+        "source_neutral_tonfa": {
+          "path": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0025/source_neutral_tonfa.png",
+          "sha256": "f8c3444f337960e99583dafc44333861c371efa87b06e63067e4f1a46acbe024",
+          "world_crop": [
+            215,
+            290,
+            295,
+            370
+          ],
+          "uniform_scale": 19.2,
+          "size": [
+            1536,
+            1536
+          ],
+          "alpha_fit": false,
+          "sprite_translation": [
+            0,
+            0
+          ]
+        }
+      },
+      "prompt": "design/gemini_fighter/revision_v03/prompts_hit_closeup/hit_closeup_0025.txt",
+      "source_landmarks": [
+        {
+          "frame": 25,
+          "hands": [
+            {
+              "id": "visible_upper",
+              "fist_or_palm_center": [
+                266,
+                315
+              ],
+              "wrist_center": [
+                261,
+                316
+              ]
+            },
+            {
+              "id": "visible_lower",
+              "fist_or_palm_center": [
+                265,
+                330
+              ],
+              "wrist_center": [
+                265,
+                324
+              ]
+            }
+          ],
+          "notes": [
+            "Two exposed fists. Upper forearm runs right across the torso; lower fist hangs beneath the second thin forearm. Do not use either gold tonfa guard centroid as a palm point."
+          ],
+          "visually_checked_on": [
+            "output/gemini_fighter_v03/hit_down_refs/inspect_0025_12x.png",
+            "output/gemini_fighter_v03/hit_down_refs/inspect_0025_0026_right_fists_30x.png"
+          ]
+        }
+      ],
+      "expected_visible_hand_count": 2,
+      "old_to_source_palm_relocation": [
+        {
+          "id": "visible_upper",
+          "old_palm_world_approx": [
+            267,
+            309
+          ],
+          "old_palm_sheet_px": [
+            998.4,
+            364.8
+          ],
+          "source_palm_world": [
+            266,
+            315
+          ],
+          "source_palm_sheet_px": [
+            979.2,
+            480.0
+          ],
+          "source_wrist_world": [
+            261,
+            316
+          ],
+          "source_wrist_sheet_px": [
+            883.2,
+            499.2
+          ],
+          "requested_delta_native_px": [
+            -1,
+            6
+          ],
+          "requested_delta_sheet_px": [
+            -19.2,
+            115.2
+          ],
+          "requested_delta_direction": "19.2 px left, 115.2 px down",
+          "old_annotation_uncertainty_native_px": 2
+        },
+        {
+          "id": "visible_lower",
+          "old_palm_world_approx": [
+            263,
+            323
+          ],
+          "old_palm_sheet_px": [
+            921.6,
+            633.6
+          ],
+          "source_palm_world": [
+            265,
+            330
+          ],
+          "source_palm_sheet_px": [
+            960.0,
+            768.0
+          ],
+          "source_wrist_world": [
+            265,
+            324
+          ],
+          "source_wrist_sheet_px": [
+            960.0,
+            652.8
+          ],
+          "requested_delta_native_px": [
+            2,
+            7
+          ],
+          "requested_delta_sheet_px": [
+            38.4,
+            134.4
+          ],
+          "requested_delta_direction": "38.4 px right, 134.4 px down",
+          "old_annotation_uncertainty_native_px": 2
+        }
+      ],
+      "native_input": {
+        "path": "output/gemini_fighter_v02/native_frames/0025.png",
+        "sha256": "850dcb4e6d89afb39cd338832a475eecf5846963ef4de3c3604870426b1e3def"
+      },
+      "roi_candidates": [
+        {
+          "id": "upper_crossed_forearm_cuff_hand",
+          "bounds": [
+            243,
+            302,
+            274,
+            322
+          ],
+          "polygon": [
+            [
+              243,
+              306
+            ],
+            [
+              249,
+              302
+            ],
+            [
+              267,
+              303
+            ],
+            [
+              274,
+              309
+            ],
+            [
+              274,
+              319
+            ],
+            [
+              261,
+              322
+            ],
+            [
+              250,
+              320
+            ],
+            [
+              243,
+              315
+            ]
+          ],
+          "targets": [
+            "visible_upper"
+          ],
+          "observation": "Current upper hand/cuff are above the original upper fist. Include old bare hand at the right of the chest and the crossing lower sleeve; exclude shoulder and bodice behind it."
+        },
+        {
+          "id": "lower_forearm_cuff_hand",
+          "bounds": [
+            258,
+            311,
+            274,
+            336
+          ],
+          "polygon": [
+            [
+              260,
+              311
+            ],
+            [
+              270,
+              312
+            ],
+            [
+              274,
+              322
+            ],
+            [
+              273,
+              333
+            ],
+            [
+              268,
+              336
+            ],
+            [
+              258,
+              332
+            ],
+            [
+              258,
+              321
+            ]
+          ],
+          "targets": [
+            "visible_lower"
+          ],
+          "observation": "Current lower hand sits around the waist above the required y330 fist. Reconnect the thin descending forearm/cuff; protect the nearby skirt hem and thigh."
+        }
+      ],
+      "compositing_policy": "After generation inverse-sample with the same affine. Manually select actual hand/forearm/cuff anatomy and old-hand cleanup; preserve other v02 pixels. Reject palms/wrists >2 native px off source, broken sleeve connections, extra hands, or leaked guides. Reference ROI envelopes are not masks.",
+      "status": "prepared_not_submitted",
+      "generation_calls": 0,
+      "native_writes": false
+    },
+    {
+      "id": "hit_closeup_0026",
+      "frames": [
+        26
+      ],
+      "native_slots": [
+        26
+      ],
+      "native_cell_mapping": [
+        0
+      ],
+      "raw_path": "output/gemini_fighter_v03/raw/hit_closeup_0026.png",
+      "reference_size": [
+        1536,
+        1536
+      ],
+      "cols": 1,
+      "rows": 1,
+      "crop": [
+        215,
+        290,
+        295,
+        370
+      ],
+      "reference_order": [
+        "target",
+        "target_marked",
+        "source_neutral_tonfa"
+      ],
+      "reference_edit_target": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0026/target.png",
+      "reference_marked_target": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0026/target_marked.png",
+      "reference_wrist_direction": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0026/source_neutral_tonfa.png",
+      "exports": {
+        "target": {
+          "path": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0026/target.png",
+          "sha256": "dd6156ba699045f81fd669a14a24732bf4587d53c3607ed757e29414034fcf2f",
+          "world_crop": [
+            215,
+            290,
+            295,
+            370
+          ],
+          "uniform_scale": 19.2,
+          "size": [
+            1536,
+            1536
+          ],
+          "alpha_fit": false,
+          "sprite_translation": [
+            0,
+            0
+          ]
+        },
+        "target_marked": {
+          "path": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0026/target_marked.png",
+          "sha256": "b62f34d0f8067c40cd6c484c4eb25e4cf5e5af3da27293caf8bbe0f588a9051e",
+          "guides_only": true,
+          "magenta": "checked original visible fist/palm centers",
+          "cyan": "checked original wrists and wrist-to-fist direction"
+        },
+        "source_neutral_tonfa": {
+          "path": "output/gemini_fighter_v03/hit_closeup_refs/hit_closeup_0026/source_neutral_tonfa.png",
+          "sha256": "2c15a2906a098fb289589fc31b8eac7d6c072ca45e63626d6f0732b311a7d00e",
+          "world_crop": [
+            215,
+            290,
+            295,
+            370
+          ],
+          "uniform_scale": 19.2,
+          "size": [
+            1536,
+            1536
+          ],
+          "alpha_fit": false,
+          "sprite_translation": [
+            0,
+            0
+          ]
+        }
+      },
+      "prompt": "design/gemini_fighter/revision_v03/prompts_hit_closeup/hit_closeup_0026.txt",
+      "source_landmarks": [
+        {
+          "frame": 26,
+          "hands": [
+            {
+              "id": "image_left",
+              "fist_or_palm_center": [
+                243,
+                302
+              ],
+              "wrist_center": [
+                238,
+                305
+              ]
+            },
+            {
+              "id": "image_right",
+              "fist_or_palm_center": [
+                267,
+                319
+              ],
+              "wrist_center": [
+                265,
+                315
+              ]
+            }
+          ],
+          "notes": [
+            "Two exposed fists. Image-left forearm rises diagonally into the chest-level fist; image-right forearm extends down-right."
+          ],
+          "visually_checked_on": [
+            "output/gemini_fighter_v03/hit_down_refs/inspect_0026_12x.png",
+            "output/gemini_fighter_v03/hit_down_refs/inspect_0025_0026_right_fists_30x.png"
+          ]
+        }
+      ],
+      "expected_visible_hand_count": 2,
+      "old_to_source_palm_relocation": [
+        {
+          "id": "image_left",
+          "old_palm_world_approx": [
+            244,
+            303
+          ],
+          "old_palm_sheet_px": [
+            556.8,
+            249.6
+          ],
+          "source_palm_world": [
+            243,
+            302
+          ],
+          "source_palm_sheet_px": [
+            537.6,
+            230.4
+          ],
+          "source_wrist_world": [
+            238,
+            305
+          ],
+          "source_wrist_sheet_px": [
+            441.6,
+            288.0
+          ],
+          "requested_delta_native_px": [
+            -1,
+            -1
+          ],
+          "requested_delta_sheet_px": [
+            -19.2,
+            -19.2
+          ],
+          "requested_delta_direction": "19.2 px left, 19.2 px up",
+          "old_annotation_uncertainty_native_px": 2
+        },
+        {
+          "id": "image_right",
+          "old_palm_world_approx": [
+            277,
+            318
+          ],
+          "old_palm_sheet_px": [
+            1190.4,
+            537.6
+          ],
+          "source_palm_world": [
+            267,
+            319
+          ],
+          "source_palm_sheet_px": [
+            998.4,
+            556.8
+          ],
+          "source_wrist_world": [
+            265,
+            315
+          ],
+          "source_wrist_sheet_px": [
+            960.0,
+            480.0
+          ],
+          "requested_delta_native_px": [
+            -10,
+            1
+          ],
+          "requested_delta_sheet_px": [
+            -192.0,
+            19.2
+          ],
+          "requested_delta_direction": "192 px left, 19.2 px down",
+          "old_annotation_uncertainty_native_px": 2
+        }
+      ],
+      "native_input": {
+        "path": "output/gemini_fighter_v02/native_frames/0026.png",
+        "sha256": "c83275ce43c97704c994b55b2c5ff2a9f9deb72acf5021d586f38d188d6d00b1"
+      },
+      "roi_candidates": [
+        {
+          "id": "image_left_forearm_cuff_hand",
+          "bounds": [
+            228,
+            297,
+            250,
+            319
+          ],
+          "polygon": [
+            [
+              235,
+              297
+            ],
+            [
+              248,
+              298
+            ],
+            [
+              250,
+              306
+            ],
+            [
+              242,
+              310
+            ],
+            [
+              237,
+              319
+            ],
+            [
+              228,
+              314
+            ],
+            [
+              228,
+              307
+            ]
+          ],
+          "targets": [
+            "image_left"
+          ],
+          "observation": "Current chest-level hand is already close to the source palm. Repair wrist direction and sleeve opening without moving the chest or shoulder; the wide lower sleeve is the relevant cloth."
+        },
+        {
+          "id": "image_right_forearm_cuff_hand",
+          "bounds": [
+            258,
+            305,
+            285,
+            326
+          ],
+          "polygon": [
+            [
+              258,
+              305
+            ],
+            [
+              270,
+              306
+            ],
+            [
+              279,
+              311
+            ],
+            [
+              285,
+              316
+            ],
+            [
+              285,
+              323
+            ],
+            [
+              277,
+              326
+            ],
+            [
+              266,
+              325
+            ],
+            [
+              261,
+              318
+            ]
+          ],
+          "targets": [
+            "image_right"
+          ],
+          "observation": "Current outward fist lies about ten pixels to the right of the source palm. Reconnect the lower forearm/cuff to source wrist (265,315), moving the hand inward to (267,319), and remove the old hand. Preserve shoulder and upper arm."
+        }
+      ],
+      "compositing_policy": "After generation inverse-sample with the same affine. Manually select actual hand/forearm/cuff anatomy and old-hand cleanup; preserve other v02 pixels. Reject palms/wrists >2 native px off source, broken sleeve connections, extra hands, or leaked guides. Reference ROI envelopes are not masks.",
+      "status": "prepared_not_submitted",
+      "generation_calls": 0,
+      "native_writes": false
+    }
+  ],
+  "world_crop": [
+    215,
+    290,
+    295,
+    370
+  ],
+  "uniform_scale": 19.2,
+  "source_landmarks_path": "design/gemini_fighter/revision_v03/hit_down_source_landmarks_checked.json",
+  "source_landmarks_sha256": "63a818fbec8e7fd56b88b41ff684c1180fe05b2a521df5596cdd46a90e2a31ef",
+  "old_palm_annotation_method": "Manual visual annotation of v02 hand pixels, approximate +/-2 native pixels. Source skin points remain authoritative.",
+  "coverage_board": "output/gemini_fighter_v03/hit_closeup_refs/coverage_board.png",
+  "crop_coverage": "Suggested [225,295,289,359] would crop the original frame26 image-left elbow outline. Both frames therefore share expanded [215,290,295,370]; context previews show original elbow/sleeve connections inside. No numerical elbow centers are fabricated.",
+  "non_hand_landmarks": {
+    "head": null,
+    "shoulders": null,
+    "elbows": null,
+    "hips": null,
+    "ankles": null
+  },
+  "paid_calls": 0,
+  "native_writes": false,
+  "config_writes": false,
+  "issue_writes": false
+}

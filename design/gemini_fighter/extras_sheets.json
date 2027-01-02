@@ -1,0 +1,3233 @@
+[
+  {
+    "name": "awakebody_striker_0000_00",
+    "path": "sprite/character/fighter/effect/chainawakeningskill/awakebody_striker_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_chainawakeningskill.NPK",
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "records": [
+      {
+        "frame": 0,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          51,
+          109
+        ],
+        "source_size": [
+          51,
+          109
+        ]
+      },
+      {
+        "frame": 1,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          41,
+          114
+        ],
+        "source_size": [
+          41,
+          114
+        ]
+      },
+      {
+        "frame": 2,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          49,
+          117
+        ],
+        "source_size": [
+          49,
+          117
+        ]
+      },
+      {
+        "frame": 3,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          52,
+          118
+        ],
+        "source_size": [
+          52,
+          118
+        ]
+      },
+      {
+        "frame": 4,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          54,
+          119
+        ],
+        "source_size": [
+          54,
+          119
+        ]
+      },
+      {
+        "frame": 5,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          54,
+          107
+        ],
+        "source_size": [
+          54,
+          107
+        ]
+      },
+      {
+        "frame": 6,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          55,
+          104
+        ],
+        "source_size": [
+          55,
+          104
+        ]
+      },
+      {
+        "frame": 7,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          39,
+          105
+        ],
+        "source_size": [
+          39,
+          105
+        ]
+      },
+      {
+        "frame": 8,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          52,
+          136
+        ],
+        "source_size": [
+          52,
+          136
+        ]
+      },
+      {
+        "frame": 9,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          53,
+          115
+        ],
+        "source_size": [
+          53,
+          115
+        ]
+      },
+      {
+        "frame": 10,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          55,
+          104
+        ],
+        "source_size": [
+          55,
+          104
+        ]
+      },
+      {
+        "frame": 11,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          57,
+          106
+        ],
+        "source_size": [
+          57,
+          106
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_striker_0000_00.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_striker_0000_00.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_striker_0000_01",
+    "path": "sprite/character/fighter/effect/chainawakeningskill/awakebody_striker_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_chainawakeningskill.NPK",
+    "frames": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "records": [
+      {
+        "frame": 12,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          58,
+          106
+        ],
+        "source_size": [
+          58,
+          106
+        ]
+      },
+      {
+        "frame": 13,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          56,
+          105
+        ],
+        "source_size": [
+          56,
+          105
+        ]
+      },
+      {
+        "frame": 14,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          53,
+          105
+        ],
+        "source_size": [
+          53,
+          105
+        ]
+      },
+      {
+        "frame": 15,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          59,
+          97
+        ],
+        "source_size": [
+          59,
+          97
+        ]
+      },
+      {
+        "frame": 16,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          72,
+          100
+        ],
+        "source_size": [
+          72,
+          100
+        ]
+      },
+      {
+        "frame": 17,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          73,
+          102
+        ],
+        "source_size": [
+          73,
+          102
+        ]
+      },
+      {
+        "frame": 18,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          73,
+          90
+        ],
+        "source_size": [
+          73,
+          90
+        ]
+      },
+      {
+        "frame": 19,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          80,
+          87
+        ],
+        "source_size": [
+          80,
+          87
+        ]
+      },
+      {
+        "frame": 20,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          82,
+          86
+        ],
+        "source_size": [
+          82,
+          86
+        ]
+      },
+      {
+        "frame": 21,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          64,
+          81
+        ],
+        "source_size": [
+          64,
+          81
+        ]
+      },
+      {
+        "frame": 22,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          65,
+          104
+        ],
+        "source_size": [
+          65,
+          104
+        ]
+      },
+      {
+        "frame": 23,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          76,
+          100
+        ],
+        "source_size": [
+          76,
+          100
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_striker_0000_01.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_striker_0000_01.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_striker_0000_02",
+    "path": "sprite/character/fighter/effect/chainawakeningskill/awakebody_striker_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_chainawakeningskill.NPK",
+    "frames": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35
+    ],
+    "records": [
+      {
+        "frame": 24,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          75,
+          97
+        ],
+        "source_size": [
+          75,
+          97
+        ]
+      },
+      {
+        "frame": 25,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          74,
+          125
+        ],
+        "source_size": [
+          74,
+          125
+        ]
+      },
+      {
+        "frame": 26,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          84,
+          129
+        ],
+        "source_size": [
+          84,
+          129
+        ]
+      },
+      {
+        "frame": 27,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          84,
+          132
+        ],
+        "source_size": [
+          84,
+          132
+        ]
+      },
+      {
+        "frame": 28,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          81,
+          119
+        ],
+        "source_size": [
+          81,
+          119
+        ]
+      },
+      {
+        "frame": 29,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          86,
+          103
+        ],
+        "source_size": [
+          86,
+          103
+        ]
+      },
+      {
+        "frame": 30,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          88,
+          104
+        ],
+        "source_size": [
+          88,
+          104
+        ]
+      },
+      {
+        "frame": 31,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          67,
+          104
+        ],
+        "source_size": [
+          67,
+          104
+        ]
+      },
+      {
+        "frame": 32,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          62,
+          103
+        ],
+        "source_size": [
+          62,
+          103
+        ]
+      },
+      {
+        "frame": 33,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          62,
+          103
+        ],
+        "source_size": [
+          62,
+          103
+        ]
+      },
+      {
+        "frame": 34,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          76,
+          102
+        ],
+        "source_size": [
+          76,
+          102
+        ]
+      },
+      {
+        "frame": 35,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          76,
+          95
+        ],
+        "source_size": [
+          76,
+          95
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_striker_0000_02.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_striker_0000_02.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_striker_0000_03",
+    "path": "sprite/character/fighter/effect/chainawakeningskill/awakebody_striker_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_chainawakeningskill.NPK",
+    "frames": [
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+    ],
+    "records": [
+      {
+        "frame": 36,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          81,
+          86
+        ],
+        "source_size": [
+          81,
+          86
+        ]
+      },
+      {
+        "frame": 37,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          79,
+          89
+        ],
+        "source_size": [
+          79,
+          89
+        ]
+      },
+      {
+        "frame": 38,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          79,
+          105
+        ],
+        "source_size": [
+          79,
+          105
+        ]
+      },
+      {
+        "frame": 39,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          68,
+          113
+        ],
+        "source_size": [
+          68,
+          113
+        ]
+      },
+      {
+        "frame": 40,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          147,
+          109
+        ],
+        "source_size": [
+          147,
+          109
+        ]
+      },
+      {
+        "frame": 41,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          141,
+          106
+        ],
+        "source_size": [
+          141,
+          106
+        ]
+      },
+      {
+        "frame": 42,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          97,
+          95
+        ],
+        "source_size": [
+          97,
+          95
+        ]
+      },
+      {
+        "frame": 43,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          88,
+          98
+        ],
+        "source_size": [
+          88,
+          98
+        ]
+      },
+      {
+        "frame": 44,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          82,
+          99
+        ],
+        "source_size": [
+          82,
+          99
+        ]
+      },
+      {
+        "frame": 45,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          74,
+          101
+        ],
+        "source_size": [
+          74,
+          101
+        ]
+      },
+      {
+        "frame": 46,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          70,
+          101
+        ],
+        "source_size": [
+          70,
+          101
+        ]
+      },
+      {
+        "frame": 47,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          298,
+          270
+        ],
+        "source_size": [
+          298,
+          270
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_striker_0000_03.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_striker_0000_03.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_striker_0000_04",
+    "path": "sprite/character/fighter/effect/chainawakeningskill/awakebody_striker_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_chainawakeningskill.NPK",
+    "frames": [
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59
+    ],
+    "records": [
+      {
+        "frame": 48,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          292,
+          277
+        ],
+        "source_size": [
+          292,
+          277
+        ]
+      },
+      {
+        "frame": 49,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          271,
+          278
+        ],
+        "source_size": [
+          271,
+          278
+        ]
+      },
+      {
+        "frame": 50,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          302,
+          271
+        ],
+        "source_size": [
+          302,
+          271
+        ]
+      },
+      {
+        "frame": 51,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          293,
+          277
+        ],
+        "source_size": [
+          293,
+          277
+        ]
+      },
+      {
+        "frame": 52,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          274,
+          278
+        ],
+        "source_size": [
+          274,
+          278
+        ]
+      },
+      {
+        "frame": 53,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          303,
+          271
+        ],
+        "source_size": [
+          303,
+          271
+        ]
+      },
+      {
+        "frame": 54,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          295,
+          277
+        ],
+        "source_size": [
+          295,
+          277
+        ]
+      },
+      {
+        "frame": 55,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          275,
+          278
+        ],
+        "source_size": [
+          275,
+          278
+        ]
+      },
+      {
+        "frame": 56,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          304,
+          271
+        ],
+        "source_size": [
+          304,
+          271
+        ]
+      },
+      {
+        "frame": 57,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          54,
+          111
+        ],
+        "source_size": [
+          54,
+          111
+        ]
+      },
+      {
+        "frame": 58,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          56,
+          112
+        ],
+        "source_size": [
+          56,
+          112
+        ]
+      },
+      {
+        "frame": 59,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          57,
+          114
+        ],
+        "source_size": [
+          57,
+          114
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_striker_0000_04.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_striker_0000_04.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_striker_0000_05",
+    "path": "sprite/character/fighter/effect/chainawakeningskill/awakebody_striker_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_chainawakeningskill.NPK",
+    "frames": [
+      60,
+      61,
+      62,
+      63,
+      64,
+      65,
+      66,
+      67,
+      68,
+      69
+    ],
+    "records": [
+      {
+        "frame": 60,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          88,
+          80
+        ],
+        "source_size": [
+          88,
+          80
+        ]
+      },
+      {
+        "frame": 61,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          88,
+          83
+        ],
+        "source_size": [
+          88,
+          83
+        ]
+      },
+      {
+        "frame": 62,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          88,
+          84
+        ],
+        "source_size": [
+          88,
+          84
+        ]
+      },
+      {
+        "frame": 63,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          68,
+          85
+        ],
+        "source_size": [
+          68,
+          85
+        ]
+      },
+      {
+        "frame": 64,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          62,
+          91
+        ],
+        "source_size": [
+          62,
+          91
+        ]
+      },
+      {
+        "frame": 65,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          49,
+          94
+        ],
+        "source_size": [
+          49,
+          94
+        ]
+      },
+      {
+        "frame": 66,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          43,
+          93
+        ],
+        "source_size": [
+          43,
+          93
+        ]
+      },
+      {
+        "frame": 67,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          107,
+          85
+        ],
+        "source_size": [
+          107,
+          85
+        ]
+      },
+      {
+        "frame": 68,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          108,
+          89
+        ],
+        "source_size": [
+          108,
+          89
+        ]
+      },
+      {
+        "frame": 69,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          109,
+          89
+        ],
+        "source_size": [
+          109,
+          89
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_striker_0000_05.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_striker_0000_05.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 10-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_nenmaster_0000_00",
+    "path": "sprite/character/fighter/effect/doublelightningdragon/awakebody_nenmaster_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_doublelightningdragon.NPK",
+    "frames": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ],
+    "records": [
+      {
+        "frame": 0,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          67,
+          117
+        ],
+        "source_size": [
+          67,
+          117
+        ]
+      },
+      {
+        "frame": 1,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          75,
+          118
+        ],
+        "source_size": [
+          75,
+          118
+        ]
+      },
+      {
+        "frame": 2,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          77,
+          129
+        ],
+        "source_size": [
+          77,
+          129
+        ]
+      },
+      {
+        "frame": 3,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          116,
+          80
+        ],
+        "source_size": [
+          116,
+          80
+        ]
+      },
+      {
+        "frame": 4,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          117,
+          76
+        ],
+        "source_size": [
+          117,
+          76
+        ]
+      },
+      {
+        "frame": 5,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          80,
+          82
+        ],
+        "source_size": [
+          80,
+          82
+        ]
+      },
+      {
+        "frame": 6,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          92,
+          97
+        ],
+        "source_size": [
+          92,
+          97
+        ]
+      },
+      {
+        "frame": 7,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          93,
+          106
+        ],
+        "source_size": [
+          93,
+          106
+        ]
+      },
+      {
+        "frame": 8,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          91,
+          112
+        ],
+        "source_size": [
+          91,
+          112
+        ]
+      },
+      {
+        "frame": 9,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          86,
+          119
+        ],
+        "source_size": [
+          86,
+          119
+        ]
+      },
+      {
+        "frame": 10,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          83,
+          122
+        ],
+        "source_size": [
+          83,
+          122
+        ]
+      },
+      {
+        "frame": 11,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          90,
+          118
+        ],
+        "source_size": [
+          90,
+          118
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_nenmaster_0000_00.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_nenmaster_0000_00.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_nenmaster_0000_01",
+    "path": "sprite/character/fighter/effect/doublelightningdragon/awakebody_nenmaster_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_doublelightningdragon.NPK",
+    "frames": [
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23
+    ],
+    "records": [
+      {
+        "frame": 12,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          113,
+          92
+        ],
+        "source_size": [
+          113,
+          92
+        ]
+      },
+      {
+        "frame": 13,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          114,
+          105
+        ],
+        "source_size": [
+          114,
+          105
+        ]
+      },
+      {
+        "frame": 14,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          110,
+          101
+        ],
+        "source_size": [
+          110,
+          101
+        ]
+      },
+      {
+        "frame": 15,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          101,
+          97
+        ],
+        "source_size": [
+          101,
+          97
+        ]
+      },
+      {
+        "frame": 16,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          91,
+          81
+        ],
+        "source_size": [
+          91,
+          81
+        ]
+      },
+      {
+        "frame": 17,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          92,
+          84
+        ],
+        "source_size": [
+          92,
+          84
+        ]
+      },
+      {
+        "frame": 18,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          90,
+          82
+        ],
+        "source_size": [
+          90,
+          82
+        ]
+      },
+      {
+        "frame": 19,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          107,
+          77
+        ],
+        "source_size": [
+          107,
+          77
+        ]
+      },
+      {
+        "frame": 20,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          105,
+          82
+        ],
+        "source_size": [
+          105,
+          82
+        ]
+      },
+      {
+        "frame": 21,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          103,
+          72
+        ],
+        "source_size": [
+          103,
+          72
+        ]
+      },
+      {
+        "frame": 22,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          98,
+          86
+        ],
+        "source_size": [
+          98,
+          86
+        ]
+      },
+      {
+        "frame": 23,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          78,
+          157
+        ],
+        "source_size": [
+          78,
+          157
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_nenmaster_0000_01.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_nenmaster_0000_01.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_nenmaster_0000_02",
+    "path": "sprite/character/fighter/effect/doublelightningdragon/awakebody_nenmaster_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_doublelightningdragon.NPK",
+    "frames": [
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35
+    ],
+    "records": [
+      {
+        "frame": 24,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          76,
+          163
+        ],
+        "source_size": [
+          76,
+          163
+        ]
+      },
+      {
+        "frame": 25,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          105,
+          102
+        ],
+        "source_size": [
+          105,
+          102
+        ]
+      },
+      {
+        "frame": 26,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          84,
+          108
+        ],
+        "source_size": [
+          84,
+          108
+        ]
+      },
+      {
+        "frame": 27,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          99,
+          89
+        ],
+        "source_size": [
+          99,
+          89
+        ]
+      },
+      {
+        "frame": 28,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          104,
+          106
+        ],
+        "source_size": [
+          104,
+          106
+        ]
+      },
+      {
+        "frame": 29,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          92,
+          101
+        ],
+        "source_size": [
+          92,
+          101
+        ]
+      },
+      {
+        "frame": 30,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          95,
+          84
+        ],
+        "source_size": [
+          95,
+          84
+        ]
+      },
+      {
+        "frame": 31,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          104,
+          81
+        ],
+        "source_size": [
+          104,
+          81
+        ]
+      },
+      {
+        "frame": 32,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          98,
+          91
+        ],
+        "source_size": [
+          98,
+          91
+        ]
+      },
+      {
+        "frame": 33,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          96,
+          81
+        ],
+        "source_size": [
+          96,
+          81
+        ]
+      },
+      {
+        "frame": 34,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          99,
+          67
+        ],
+        "source_size": [
+          99,
+          67
+        ]
+      },
+      {
+        "frame": 35,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          108,
+          48
+        ],
+        "source_size": [
+          108,
+          48
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_nenmaster_0000_02.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_nenmaster_0000_02.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_nenmaster_0000_03",
+    "path": "sprite/character/fighter/effect/doublelightningdragon/awakebody_nenmaster_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_doublelightningdragon.NPK",
+    "frames": [
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+    ],
+    "records": [
+      {
+        "frame": 36,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          111,
+          63
+        ],
+        "source_size": [
+          111,
+          63
+        ]
+      },
+      {
+        "frame": 37,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          102,
+          126
+        ],
+        "source_size": [
+          102,
+          126
+        ]
+      },
+      {
+        "frame": 38,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          87,
+          89
+        ],
+        "source_size": [
+          87,
+          89
+        ]
+      },
+      {
+        "frame": 39,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          77,
+          68
+        ],
+        "source_size": [
+          77,
+          68
+        ]
+      },
+      {
+        "frame": 40,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          103,
+          73
+        ],
+        "source_size": [
+          103,
+          73
+        ]
+      },
+      {
+        "frame": 41,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          84,
+          81
+        ],
+        "source_size": [
+          84,
+          81
+        ]
+      },
+      {
+        "frame": 42,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          77,
+          90
+        ],
+        "source_size": [
+          77,
+          90
+        ]
+      },
+      {
+        "frame": 43,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          71,
+          78
+        ],
+        "source_size": [
+          71,
+          78
+        ]
+      },
+      {
+        "frame": 44,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          122,
+          78
+        ],
+        "source_size": [
+          122,
+          78
+        ]
+      },
+      {
+        "frame": 45,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          164,
+          58
+        ],
+        "source_size": [
+          164,
+          58
+        ]
+      },
+      {
+        "frame": 46,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          167,
+          60
+        ],
+        "source_size": [
+          167,
+          60
+        ]
+      },
+      {
+        "frame": 47,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          80,
+          55
+        ],
+        "source_size": [
+          80,
+          55
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_nenmaster_0000_03.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_nenmaster_0000_03.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_nenmaster_0000_04",
+    "path": "sprite/character/fighter/effect/doublelightningdragon/awakebody_nenmaster_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_doublelightningdragon.NPK",
+    "frames": [
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55
+    ],
+    "records": [
+      {
+        "frame": 48,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          69,
+          92
+        ],
+        "source_size": [
+          69,
+          92
+        ]
+      },
+      {
+        "frame": 49,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          76,
+          117
+        ],
+        "source_size": [
+          76,
+          117
+        ]
+      },
+      {
+        "frame": 50,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          92,
+          109
+        ],
+        "source_size": [
+          92,
+          109
+        ]
+      },
+      {
+        "frame": 51,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          137,
+          72
+        ],
+        "source_size": [
+          137,
+          72
+        ]
+      },
+      {
+        "frame": 52,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          155,
+          75
+        ],
+        "source_size": [
+          155,
+          75
+        ]
+      },
+      {
+        "frame": 53,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          156,
+          78
+        ],
+        "source_size": [
+          156,
+          78
+        ]
+      },
+      {
+        "frame": 54,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          154,
+          80
+        ],
+        "source_size": [
+          154,
+          80
+        ]
+      },
+      {
+        "frame": 55,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          78,
+          83
+        ],
+        "source_size": [
+          78,
+          83
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_nenmaster_0000_04.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_nenmaster_0000_04.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 8-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_grappler_0000_00",
+    "path": "sprite/character/fighter/effect/finaleofthequeen/awakebody_grappler_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_finaleofthequeen.NPK",
+    "frames": [
+      0,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13
+    ],
+    "records": [
+      {
+        "frame": 0,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          107,
+          135
+        ],
+        "source_size": [
+          107,
+          135
+        ]
+      },
+      {
+        "frame": 3,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          107,
+          135
+        ],
+        "source_size": [
+          107,
+          135
+        ]
+      },
+      {
+        "frame": 4,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          107,
+          135
+        ],
+        "source_size": [
+          107,
+          135
+        ]
+      },
+      {
+        "frame": 5,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          107,
+          134
+        ],
+        "source_size": [
+          107,
+          134
+        ]
+      },
+      {
+        "frame": 6,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          112,
+          125
+        ],
+        "source_size": [
+          112,
+          125
+        ]
+      },
+      {
+        "frame": 7,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          122,
+          122
+        ],
+        "source_size": [
+          122,
+          122
+        ]
+      },
+      {
+        "frame": 8,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          108,
+          145
+        ],
+        "source_size": [
+          108,
+          145
+        ]
+      },
+      {
+        "frame": 9,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          93,
+          157
+        ],
+        "source_size": [
+          93,
+          157
+        ]
+      },
+      {
+        "frame": 10,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          102,
+          156
+        ],
+        "source_size": [
+          102,
+          156
+        ]
+      },
+      {
+        "frame": 11,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          93,
+          105
+        ],
+        "source_size": [
+          93,
+          105
+        ]
+      },
+      {
+        "frame": 12,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          76,
+          106
+        ],
+        "source_size": [
+          76,
+          106
+        ]
+      },
+      {
+        "frame": 13,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          86,
+          107
+        ],
+        "source_size": [
+          86,
+          107
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_grappler_0000_00.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_grappler_0000_00.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_grappler_0000_01",
+    "path": "sprite/character/fighter/effect/finaleofthequeen/awakebody_grappler_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_finaleofthequeen.NPK",
+    "frames": [
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25
+    ],
+    "records": [
+      {
+        "frame": 14,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          113,
+          122
+        ],
+        "source_size": [
+          113,
+          122
+        ]
+      },
+      {
+        "frame": 15,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          108,
+          126
+        ],
+        "source_size": [
+          108,
+          126
+        ]
+      },
+      {
+        "frame": 16,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          111,
+          125
+        ],
+        "source_size": [
+          111,
+          125
+        ]
+      },
+      {
+        "frame": 17,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          105,
+          123
+        ],
+        "source_size": [
+          105,
+          123
+        ]
+      },
+      {
+        "frame": 18,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          73,
+          62
+        ],
+        "source_size": [
+          73,
+          62
+        ]
+      },
+      {
+        "frame": 19,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          71,
+          67
+        ],
+        "source_size": [
+          71,
+          67
+        ]
+      },
+      {
+        "frame": 20,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          56,
+          112
+        ],
+        "source_size": [
+          56,
+          112
+        ]
+      },
+      {
+        "frame": 21,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          49,
+          108
+        ],
+        "source_size": [
+          49,
+          108
+        ]
+      },
+      {
+        "frame": 22,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          55,
+          94
+        ],
+        "source_size": [
+          55,
+          94
+        ]
+      },
+      {
+        "frame": 23,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          52,
+          80
+        ],
+        "source_size": [
+          52,
+          80
+        ]
+      },
+      {
+        "frame": 24,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          51,
+          78
+        ],
+        "source_size": [
+          51,
+          78
+        ]
+      },
+      {
+        "frame": 25,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          44,
+          68
+        ],
+        "source_size": [
+          44,
+          68
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_grappler_0000_01.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_grappler_0000_01.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_grappler_0000_02",
+    "path": "sprite/character/fighter/effect/finaleofthequeen/awakebody_grappler_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_finaleofthequeen.NPK",
+    "frames": [
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37
+    ],
+    "records": [
+      {
+        "frame": 26,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          42,
+          64
+        ],
+        "source_size": [
+          42,
+          64
+        ]
+      },
+      {
+        "frame": 27,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          47,
+          74
+        ],
+        "source_size": [
+          47,
+          74
+        ]
+      },
+      {
+        "frame": 28,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          52,
+          73
+        ],
+        "source_size": [
+          52,
+          73
+        ]
+      },
+      {
+        "frame": 29,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          43,
+          67
+        ],
+        "source_size": [
+          43,
+          67
+        ]
+      },
+      {
+        "frame": 30,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          47,
+          76
+        ],
+        "source_size": [
+          47,
+          76
+        ]
+      },
+      {
+        "frame": 31,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          53,
+          78
+        ],
+        "source_size": [
+          53,
+          78
+        ]
+      },
+      {
+        "frame": 32,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          58,
+          80
+        ],
+        "source_size": [
+          58,
+          80
+        ]
+      },
+      {
+        "frame": 33,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          61,
+          77
+        ],
+        "source_size": [
+          61,
+          77
+        ]
+      },
+      {
+        "frame": 34,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          90,
+          102
+        ],
+        "source_size": [
+          90,
+          102
+        ]
+      },
+      {
+        "frame": 35,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          91,
+          106
+        ],
+        "source_size": [
+          91,
+          106
+        ]
+      },
+      {
+        "frame": 36,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          98,
+          109
+        ],
+        "source_size": [
+          98,
+          109
+        ]
+      },
+      {
+        "frame": 37,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          109,
+          104
+        ],
+        "source_size": [
+          109,
+          104
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_grappler_0000_02.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_grappler_0000_02.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_grappler_0000_03",
+    "path": "sprite/character/fighter/effect/finaleofthequeen/awakebody_grappler_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_finaleofthequeen.NPK",
+    "frames": [
+      38,
+      39,
+      40
+    ],
+    "records": [
+      {
+        "frame": 38,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          108,
+          99
+        ],
+        "source_size": [
+          108,
+          99
+        ]
+      },
+      {
+        "frame": 39,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          106,
+          70
+        ],
+        "source_size": [
+          106,
+          70
+        ]
+      },
+      {
+        "frame": 40,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          105,
+          74
+        ],
+        "source_size": [
+          105,
+          74
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_grappler_0000_03.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_grappler_0000_03.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 3-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_streetfighter_0000_00",
+    "path": "sprite/character/fighter/effect/snakechaos/awakebody_streetfighter_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_snakechaos.NPK",
+    "frames": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "records": [
+      {
+        "frame": 1,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          67,
+          87
+        ],
+        "source_size": [
+          67,
+          87
+        ]
+      },
+      {
+        "frame": 2,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          66,
+          83
+        ],
+        "source_size": [
+          66,
+          83
+        ]
+      },
+      {
+        "frame": 3,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          67,
+          96
+        ],
+        "source_size": [
+          67,
+          96
+        ]
+      },
+      {
+        "frame": 4,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          61,
+          96
+        ],
+        "source_size": [
+          61,
+          96
+        ]
+      },
+      {
+        "frame": 5,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          92,
+          108
+        ],
+        "source_size": [
+          92,
+          108
+        ]
+      },
+      {
+        "frame": 6,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          92,
+          119
+        ],
+        "source_size": [
+          92,
+          119
+        ]
+      },
+      {
+        "frame": 7,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          92,
+          116
+        ],
+        "source_size": [
+          92,
+          116
+        ]
+      },
+      {
+        "frame": 8,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          92,
+          115
+        ],
+        "source_size": [
+          92,
+          115
+        ]
+      },
+      {
+        "frame": 9,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          74,
+          73
+        ],
+        "source_size": [
+          74,
+          73
+        ]
+      },
+      {
+        "frame": 10,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          69,
+          96
+        ],
+        "source_size": [
+          69,
+          96
+        ]
+      },
+      {
+        "frame": 11,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          64,
+          131
+        ],
+        "source_size": [
+          64,
+          131
+        ]
+      },
+      {
+        "frame": 12,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          66,
+          134
+        ],
+        "source_size": [
+          66,
+          134
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_streetfighter_0000_00.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_streetfighter_0000_00.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_streetfighter_0000_01",
+    "path": "sprite/character/fighter/effect/snakechaos/awakebody_streetfighter_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_snakechaos.NPK",
+    "frames": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+    ],
+    "records": [
+      {
+        "frame": 13,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          84,
+          134
+        ],
+        "source_size": [
+          84,
+          134
+        ]
+      },
+      {
+        "frame": 14,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          80,
+          93
+        ],
+        "source_size": [
+          80,
+          93
+        ]
+      },
+      {
+        "frame": 15,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          89,
+          81
+        ],
+        "source_size": [
+          89,
+          81
+        ]
+      },
+      {
+        "frame": 16,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          104,
+          89
+        ],
+        "source_size": [
+          104,
+          89
+        ]
+      },
+      {
+        "frame": 17,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          103,
+          89
+        ],
+        "source_size": [
+          103,
+          89
+        ]
+      },
+      {
+        "frame": 18,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          103,
+          90
+        ],
+        "source_size": [
+          103,
+          90
+        ]
+      },
+      {
+        "frame": 19,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          104,
+          89
+        ],
+        "source_size": [
+          104,
+          89
+        ]
+      },
+      {
+        "frame": 20,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          95,
+          61
+        ],
+        "source_size": [
+          95,
+          61
+        ]
+      },
+      {
+        "frame": 21,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          71,
+          66
+        ],
+        "source_size": [
+          71,
+          66
+        ]
+      },
+      {
+        "frame": 22,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          75,
+          70
+        ],
+        "source_size": [
+          75,
+          70
+        ]
+      },
+      {
+        "frame": 23,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          75,
+          66
+        ],
+        "source_size": [
+          75,
+          66
+        ]
+      },
+      {
+        "frame": 24,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          67,
+          108
+        ],
+        "source_size": [
+          67,
+          108
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_streetfighter_0000_01.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_streetfighter_0000_01.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  },
+  {
+    "name": "awakebody_streetfighter_0000_02",
+    "path": "sprite/character/fighter/effect/snakechaos/awakebody_streetfighter_0000.img",
+    "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_snakechaos.NPK",
+    "frames": [
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36
+    ],
+    "records": [
+      {
+        "frame": 25,
+        "cell": 0,
+        "original_bbox": [
+          0,
+          0,
+          83,
+          101
+        ],
+        "source_size": [
+          83,
+          101
+        ]
+      },
+      {
+        "frame": 26,
+        "cell": 1,
+        "original_bbox": [
+          0,
+          0,
+          83,
+          101
+        ],
+        "source_size": [
+          83,
+          101
+        ]
+      },
+      {
+        "frame": 27,
+        "cell": 2,
+        "original_bbox": [
+          0,
+          0,
+          74,
+          96
+        ],
+        "source_size": [
+          74,
+          96
+        ]
+      },
+      {
+        "frame": 28,
+        "cell": 3,
+        "original_bbox": [
+          0,
+          0,
+          76,
+          97
+        ],
+        "source_size": [
+          76,
+          97
+        ]
+      },
+      {
+        "frame": 29,
+        "cell": 4,
+        "original_bbox": [
+          0,
+          0,
+          65,
+          93
+        ],
+        "source_size": [
+          65,
+          93
+        ]
+      },
+      {
+        "frame": 30,
+        "cell": 5,
+        "original_bbox": [
+          0,
+          0,
+          69,
+          94
+        ],
+        "source_size": [
+          69,
+          94
+        ]
+      },
+      {
+        "frame": 31,
+        "cell": 6,
+        "original_bbox": [
+          0,
+          0,
+          78,
+          85
+        ],
+        "source_size": [
+          78,
+          85
+        ]
+      },
+      {
+        "frame": 32,
+        "cell": 7,
+        "original_bbox": [
+          0,
+          0,
+          47,
+          134
+        ],
+        "source_size": [
+          47,
+          134
+        ]
+      },
+      {
+        "frame": 33,
+        "cell": 8,
+        "original_bbox": [
+          0,
+          0,
+          90,
+          97
+        ],
+        "source_size": [
+          90,
+          97
+        ]
+      },
+      {
+        "frame": 34,
+        "cell": 9,
+        "original_bbox": [
+          0,
+          0,
+          87,
+          98
+        ],
+        "source_size": [
+          87,
+          98
+        ]
+      },
+      {
+        "frame": 35,
+        "cell": 10,
+        "original_bbox": [
+          0,
+          0,
+          88,
+          96
+        ],
+        "source_size": [
+          88,
+          96
+        ]
+      },
+      {
+        "frame": 36,
+        "cell": 11,
+        "original_bbox": [
+          0,
+          0,
+          83,
+          95
+        ],
+        "source_size": [
+          83,
+          95
+        ]
+      }
+    ],
+    "refs": "output/gemini_extras_v01/refs/awakebody_streetfighter_0000_02.png",
+    "output": "output/gemini_extras_v01/raw/awakebody_streetfighter_0000_02.png",
+    "prompt": "Production animation pose sheet for the SAME adult Gemini catgirl as reference 1. Reference 2 is a 12-pose original game animation sheet, arranged EXACTLY four columns and three rows in row-major order. Redraw each occupied cell as Gemini with exactly the same pose, facing, camera view, body lean, head orientation, arm, hand, knee and foot locations. Preserve upside-down poses, foreshortening, back views and airborne kicks exactly. Do not turn poses into standing poses. Original body/clothing/hair are not her design. Gemini has purple cat ears, two side hair buns, an ahoge, long violet-lavender hair with pinkish tips, a gold-rimmed four-point star hairclip, a navy cropped high-collar sleeveless top, pale chest inset, huge detached navy bell sleeves with white ruffled cuffs, short navy and white asymmetric ruffled skirt, long split violet coat tails with star charms, thick purple fluffy cat tail behind her pelvis, white calf boots with navy toes. Both bare hands visible, no gloves or weapons. Preserve all her large silhouette shapes and adult proportions. Her hair trails her movement and stays behind arms and hands; coat tails follow rotation. Keep EACH figure fully within the SAME cell with at least 15% margins; keep exactly the same pose and relative character size as each source. Use the entire 1536x1024 canvas, exact 4 by 3 equal-cell layout, NO grid lines, NO captions or numbers. Last unoccupied cells remain blank. Crisp uniform cel shading and dark violet outlines, not pixel art or painterly. Pure uniform RGB128,128,128 background, no floor, shadows, effects, extra characters or decorations. Do not add the original orange ribbons, original long ropes, or original clothing. This is a nonsexual athletic martial-arts animation study of an adult. The opaque ruffled skirt must cover her pelvis throughout every kick or rotation, with cloth overlap maintaining modest coverage; no underwear or intimate detail is visible. Keep the neutral action-game camera and source action."
+  }
+]

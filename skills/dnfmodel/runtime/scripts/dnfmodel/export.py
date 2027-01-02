@@ -309,7 +309,7 @@ def export(pid, label="", skip_grip=False, skip_build=False, allow_old=False):
     (target / "先看我.txt").write_text(
         f"{row['name']}\n\n"
         f"1. 先退出游戏。\n2. 把 {npk.name} 放进游戏目录的 ImagePacks2 文件夹。\n"
-        + ("· sound 文件夹里的音效包放进游戏的 SoundPacks 文件夹（先备份，效果未经本工具实机验证）。\n" if audio else "")
+        + ("· sound 文件夹里的音效包放进游戏的 SoundPacks 文件夹（不覆盖原文件，拿走就恢复原版；只在女法师普攻上实机确认过，其他请进游戏听一遍）。\n" if audio else "")
         + ("· video 文件夹里的 .NPK 放进 ImagePacks2；.bk2 替换游戏 Video/Character/Cutscene_buf 里的同名文件（先备份原文件）。\n"
            if any(f.startswith("video/") for f in files) else "")
         + "卸载：退出游戏，把放进去的文件拿走即可。\n\n"

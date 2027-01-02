@@ -1,11 +1,13 @@
 # 配音和音效
 
-**只有玩家选了配音或音效才读这一页、才问相关问题。** 没有配音服务、没有密钥、没装 FFmpeg 都不影响角色制作。
+现成台词批量选配、特殊采样率、左右声道、多段技能及漏配复查，走[按事件制作与复查角色语音包](audio-coverage.md)。以下单条流程不能代替按事件复核。
+
+**只有玩家选了配音或音效才读这一页、才问相关问题。** 选句子、时长、响度和声音来源的规矩见[额外内容](extra-content.md#配音)。没有配音服务、没有密钥、没装 FFmpeg 都不影响角色制作。
 
 ## 游戏里的声音（已在本机客户端核实）
 
 - 位置：`<游戏目录>/SoundPacks/sounds_char_<职业文件夹>[_effect|_weapon].npk`，与图片补丁同一种 NPK 容器。
-- 条目路径如 `sounds/char/swordman_f/sw_1atk_01.ogg`。格式 Ogg Vorbis，44.1 kHz，单声道，约 96 kbps。
+- 条目路径如 `sounds/char/swordman_f/sw_1atk_01.ogg`。用原版包内每条 Ogg Vorbis 的实际采样率和声道数。曾遇到 22.05 kHz 的独白和立体声的技能，同一职业也不保证一致。
 - `<游戏目录>/audio.xml` 把游戏事件映射到文件（语音约 9600 条、音效约 9 万条），同一事件常有 `_01`、`_02` 多个随机变体。
 - 职业文件夹：女鬼剑 `swordman_f`、女法师 `wizard`、男法师 `wizard_m`、男格斗 `fighter_m`、女枪手 `gunner_f`、女圣职 `priest_f` 等，按工程职业自动对应。
 
@@ -43,6 +45,16 @@ dnfmodel audio import <ID> <文件> --slot sounds/char/fighter/ft_1punch.ogg
 - 每次导入都存一份新文件（同一秒连续导入会加序号），不覆盖工程里已有的素材，也不改动玩家的原文件。
 
 **路径先核对。** `--slot` 写文件名或标签时从本机客户端的职业音效里查；写完整路径时也要在本机 `SoundPacks` 里找到，否则拒绝。`sounds/char/<目录>/` 下的路径还要是本工程职业的目录，别的职业的路径也拒绝，提示里写明本工程是哪个职业。玩家确实要放自定义路径或改别的职业的声音，或者本机没有客户端，才加 `--custom-path`：清单里记为 `path_verified: false`，`target_problem` 写原因，**不算这个模块完成**，`audio build` 也要再加 `--custom-path` 才会打包，结果里的 `unverified_paths` 列出这些条目。不要把这种包说成“已替换原版”。
+
+同一个文件要用到几条时把 `--slot` 写几次，例如普攻的三个随机版本：`--slot wz_atk_01 --slot wz_atk_02 --slot wz_atk_03`。
+
+## 工作台的语音页
+
+玩家想自己挑、自己换时，打开工作台工程页，点“语音”（地址 `/#/p/<ID>/voice`）。页面列出本职业的全部语音，可以按分类、转职、文件名和“只看已替换的组”筛选；每条能听原版、拖入或选择文件替换、听新版、还原、撤销；“一键处理并打包”相当于 `audio process` 加 `audio build`，然后显示包的位置。页面和这里的命令改的是同一份 `design/<工程>/audio/manifest.json`，可以交替使用；玩家切回窗口时页面会重新读取。
+
+- 上传限 20 MB、120 秒，只接受本工程职业的语音路径，文件只写进这个工程。程序不写游戏目录，包由玩家自己放进 `SoundPacks`。
+- “随机 3 选 1”来自客户端 `audio.xml` 的随机组，要整组都换，否则还会播到原版。“2 条，不是随机”只是编号相同（例如 `wz_ac_battlemage_01/02`），可能先后播放，不要直接用同一个文件盖过去。`media map` 的 `random` 字段是同一个判断。
+- 觉醒按文件名分转职和阶段：`_ac_` 一次、`_aq2_` 二次、`_aq3_` 三次觉醒，是推断，没有在游戏里核对播放时机。普攻、受击、死亡等基础动作的语音由所有转职共用，换一条全部转职都会变，要先告诉玩家。
 
 ## 替换和撤销
 
@@ -97,7 +109,7 @@ dnfmodel media net audio --retries 2 --timeout 120 --backoff 2
 
 ```
 dnfmodel audio generate <ID> --slot ft_1punch --text "金属刀刃划破空气" --mode sfx --seconds 1.2 --provider mock
-dnfmodel audio process <ID>                   转 44.1 kHz 单声道、去首尾静音、按原版响度匹配、编码 Ogg
+dnfmodel audio process <ID>                   去首尾静音、按原版响度及每条原声格式编码 Ogg
 dnfmodel audio process <ID> --slot ft_1punch --no-match
 dnfmodel audio build <ID>                     打包成 NPK 并回读核对
 dnfmodel audio list <ID>
@@ -105,7 +117,9 @@ dnfmodel audio list <ID>
 
 **先做样品**：一两条生成、处理后请玩家在工作台工程页试听（原版和新版并排），满意再批量。同一事件有多个变体时变体都要替换，否则游戏会随机播到原版；`media map` 会列出还差哪些变体。
 
-**编码器要真能用。** `dnfmodel doctor --for audio` 和 `audio process` 都会实际编码 0.1 秒的 44.1 kHz 单声道 Ogg Vorbis 来判断，而不是只看有没有装。顺序：环境变量 `DNFMODEL_FFMPEG`、`audio provider --ffmpeg <ffmpeg.exe>` 保存的路径、PATH 里的 ffmpeg、WinGet 的链接目录，都要带 libvorbis；都不行再试 PyAV 自带的 vorbis 编码器（只能出双声道，结果里会注明）。本机测过的 PyAV 会以“实验功能”拒绝编码，所以没有 FFmpeg 时通常是“音频编码还没就绪”。这时请玩家装 FFmpeg（PowerShell 运行 `winget install Gyan.FFmpeg`，或下载 gyan.dev 的 essentials/full 版后用 `audio provider --ffmpeg` 指过去）。缺编码器不影响角色制作，`doctor` 的退出码也不变。
+**先试编码，再核对目标。** `dnfmodel doctor --for audio` 和 `audio process` 用 0.1 秒的测试声检查编码器。44.1 kHz 单声道只用于分析和试编码。即使带 `--no-match` 关闭响度匹配，正式输出仍读取每个原槽的格式，双声道按原声相对电平分配。处理结果的 `target_format_verified=false` 表示没有可核对的原声格式，不能据此声称游戏兼容。批量语音、延迟和多段技能优先走 [audio batch](audio-coverage.md)。
+
+先查 `DNFMODEL_FFMPEG`、`audio provider --ffmpeg <ffmpeg.exe>` 保存的路径、PATH 和 WinGet 链接目录。优先用带 libvorbis 的 FFmpeg。PyAV 自带编码器只能编码部分声道组合，无法保留目标格式时会停止。它和批量制作的 numpy、scipy、soundfile、soxr 是不同依赖，分开在实际使用的 Python 解释器里验证。已有合适环境时直接复用，无需安装到用户的全局 Python。
 
 ## 说清楚状态
 
@@ -116,4 +130,4 @@ dnfmodel audio list <ID>
 | 已打包 | NPK 里路径与本机客户端一致（自定义路径另列），回读通过。进度页只有 NPK 文件还在时才算完成，未核对的自定义路径不计入 |
 | 实机通过 | 玩家装进游戏听过（`ingame_verified`） |
 
-**客户端如何让补丁音效覆盖原版尚未实机验证。** 社区语音补丁通常放进 `SoundPacks`。安装前请玩家备份，进游戏试听后再告诉你结果。mock（模拟）音频只是测试用的提示音，绝不能说成配音。
+**补丁包怎么盖过原版。** 用户 2026-12-23 实机确认：新增独立文件名的包（内部路径与原版相同）放入 `SoundPacks`，女法师普攻 `wz_atk_01~03` 被替换成功。其他职业和类别未测，不要说成都验证过。请玩家退出游戏后自己复制进去，不覆盖原文件，拿走就恢复原版；进游戏试听后把结果告诉你。mock（模拟）音频只是测试用的提示音，绝不能说成配音。

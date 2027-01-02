@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "targets": 19278,
+  "before": {
+    "files": 73708,
+    "directories": 4781,
+    "logical_bytes": 18908764162,
+    "independent_file_bytes": 17844138151
+  },
+  "protected_files": 43948
+}

@@ -11,7 +11,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dnfmodel_env import DESIGN  # noqa: E402
 
-MEDIA = {".ogg": "audio/ogg", ".wav": "audio/wav", ".mp3": "audio/mpeg", ".webp": "image/webp", ".gif": "image/gif",
+MEDIA = {".ogg": "audio/ogg", ".opus": "audio/ogg", ".flac": "audio/flac", ".m4a": "audio/mp4", ".aac": "audio/aac",
+         ".wav": "audio/wav", ".mp3": "audio/mpeg", ".webp": "image/webp", ".gif": "image/gif",
          ".png": "image/png", ".mp4": "video/mp4", ".webm": "video/webm", ".md": "text/plain; charset=utf-8"}
 
 

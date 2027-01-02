@@ -1,0 +1,9 @@
+{"t": "2026-11-22 21:07:50", "op": "open", "by": "codex", "note": "旧稿局部形变拉坏趴地轮廓、鞋和脸旁的袖。", "asset": "character", "unit": "前冲摔倒", "frames_version": 1795352867, "frames": [33, 34], "marks": [], "issue": 1}
+{"t": "2026-11-22 21:07:50", "op": "fixed", "by": "codex", "issue": 1, "note": "两张扑地帧重新画过，原尺寸描鞋缘和袖口。", "frames_version": 1795352867}
+{"t": "2026-11-22 21:07:50", "op": "open", "by": "codex", "note": "旧稿的后袖和近侧掌边被拉动，个别帧白袖侵入眼睛。", "asset": "character", "unit": "落花掌", "frames_version": 1795352867, "frames": [63, 65, 72, 73, 74, 75], "marks": [], "issue": 2}
+{"t": "2026-11-22 21:07:50", "op": "fixed", "by": "codex", "issue": 2, "note": "回到干净底稿，手绘后伸袖和推掌。063 已去掉旧形变。", "frames_version": 1795352867}
+{"t": "2026-11-22 21:07:50", "op": "open", "by": "codex", "note": "保形重画后，叠默认皮肤还能看到 034 的后脚和背侧缝。", "asset": "character", "unit": "前冲摔倒", "frames_version": 1795352867, "frames": [34], "marks": [], "issue": 3}
+{"t": "2026-11-22 21:07:50", "op": "open", "by": "codex", "note": "保形修整后，叠默认皮肤仍可见少量袖、掌或鞋缘。", "asset": "character", "unit": "落花掌", "frames_version": 1795352867, "frames": [63, 73, 74, 75], "marks": [], "issue": 4}
+{"t": "2026-11-22 21:07:50", "op": "open", "by": "codex", "note": "早期对杖的袖口用了局部拉伸。", "asset": "character", "unit": "魔道学者修东西", "frames_version": 1795352867, "frames": [155], "marks": [], "issue": 5}
+{"t": "2026-11-22 21:07:50", "op": "fixed", "by": "codex", "issue": 5, "note": "在未形变稿上重画袖面和后鞋。", "frames_version": 1795352867}
+{"t": "2026-11-22 21:08:59", "op": "fixed", "by": "codex", "issue": 2, "note": "已同步最后一轮像素修稿。回到干净底稿，手绘后伸袖和推掌。063 已去掉旧形变。", "frames_version": 1795352938}

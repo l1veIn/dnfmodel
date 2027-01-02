@@ -1,0 +1,13 @@
+Edit Image 1, the existing Gemini walk frame 16 hand/forearm closeup. This is one frame, 1536x1536. Image 2 is the SAME crop with authoritative original grip targets: magenta ring = fist/palm center, cyan dot = wrist. Image 3 is the original gray body with its real tonfa, only to explain forearm direction and grip orientation. Do not copy its body, skin palette, costume or weapon into Gemini.
+
+The required visible-hand count is exactly 2. Final geometry must match the marked target positions and the source wrist-to-fist direction.
+Old-palm locations and requested relocation distances below are approximate (+/-48 large-image pixels); the marked original source fist and wrist targets are authoritative.
+Visible hand 1: final fist/palm center must be at image pixel (480,816), final wrist center at (456,672). The existing old palm is approximately (312,888): move it approximately 168 px right, 72 px up. These distances are large enough to require moving the actual fist and reconnecting the forearm/cuff, not just recoloring its present location.
+Visible hand 2: final fist/palm center must be at image pixel (1248,744), final wrist center at (1128,648). The existing old palm is approximately (1248,720): move it approximately 0 px horizontally, 24 px down. These distances are large enough to require moving the actual fist and reconnecting the forearm/cuff, not just recoloring its present location.
+
+
+Redraw ONLY the necessary visible hands, connected lower forearms, sleeve cuff openings and the small arm continuation required for a natural connection. Keep the Gemini costume and pixel-art style. The old fist must genuinely leave its old position; do not leave a second hanging hand. Do not bend a sleeve onto the wrong side of the wrist.
+
+Preserve all other original pixels: head/hair crossing this crop, torso/bodice, shoulder connection, skirt/coat-tail, gold trim, actual thighs/legs and background. Keep the same crop, position, scale, 1536x1536 canvas, and RGB128 gray background. No automatic recentering, scaling or body redraw. Do not draw weapons, guide marks, circles, cyan lines, text or effects. Image 2 guides are instructions only and must NOT appear in the edited result. Return a clean edit of Image 1 only.
+
+Draw compact CLOSED fists appropriate for gripping the original weapon, rather than dangling open fingers. The magenta ring marks the center of the PALM/KNUCKLES, not the cuff or wrist. No colored marks anywhere.

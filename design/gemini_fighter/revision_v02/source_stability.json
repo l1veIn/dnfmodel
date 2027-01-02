@@ -1,0 +1,401 @@
+{
+  "schema": 1,
+  "meaning": "Actual original-layer pixel changes, no inference that unchanged raster regions mean entire action anatomically fixed. Only source layer comparison.",
+  "units": {
+    "combat_idle": {
+      "frames": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "layers": {
+        "skin": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 1788,
+          "change_bbox": [
+            218,
+            278,
+            283,
+            381
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            1157,
+            1420,
+            1282,
+            985
+          ],
+          "below_y367_changed_pixels": 120
+        },
+        "shoes": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 177,
+          "change_bbox": [
+            219,
+            364,
+            282,
+            379
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            138,
+            139,
+            135,
+            48
+          ],
+          "below_y367_changed_pixels": 159
+        },
+        "hair": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 1119,
+          "change_bbox": [
+            220,
+            270,
+            256,
+            374
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            553,
+            777,
+            746,
+            666
+          ]
+        },
+        "coat": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 429,
+          "change_bbox": [
+            236,
+            290,
+            256,
+            325
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            267,
+            352,
+            343,
+            224
+          ]
+        }
+      }
+    },
+    "charge": {
+      "frames": [
+        74,
+        75,
+        76,
+        77,
+        78
+      ],
+      "layers": {
+        "skin": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 1066,
+          "change_bbox": [
+            215,
+            293,
+            281,
+            382
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            110,
+            87,
+            107,
+            1011
+          ],
+          "below_y367_changed_pixels": 58
+        },
+        "shoes": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 105,
+          "change_bbox": [
+            219,
+            364,
+            278,
+            376
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            1,
+            1,
+            1,
+            104
+          ],
+          "below_y367_changed_pixels": 87
+        },
+        "hair": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 985,
+          "change_bbox": [
+            207,
+            285,
+            249,
+            376
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            37,
+            18,
+            31,
+            952
+          ]
+        },
+        "coat": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 277,
+          "change_bbox": [
+            226,
+            304,
+            251,
+            338
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            0,
+            0,
+            0,
+            277
+          ]
+        }
+      }
+    },
+    "release": {
+      "frames": [
+        79,
+        80,
+        81,
+        82
+      ],
+      "layers": {
+        "skin": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 1208,
+          "change_bbox": [
+            216,
+            304,
+            327,
+            382
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            1083,
+            1182,
+            1182
+          ],
+          "below_y367_changed_pixels": 156
+        },
+        "shoes": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 213,
+          "change_bbox": [
+            215,
+            363,
+            285,
+            384
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            213,
+            213,
+            213
+          ],
+          "below_y367_changed_pixels": 176
+        },
+        "hair": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 2364,
+          "change_bbox": [
+            200,
+            296,
+            299,
+            370
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            1418,
+            1557,
+            1517
+          ]
+        },
+        "coat": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 266,
+          "change_bbox": [
+            262,
+            313,
+            291,
+            340
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            223,
+            253,
+            253
+          ]
+        }
+      }
+    },
+    "buff": {
+      "frames": [
+        109,
+        110,
+        111,
+        112
+      ],
+      "layers": {
+        "skin": {
+          "identical_all_frames": true,
+          "changing_foreground_pixels": 0,
+          "change_bbox": null,
+          "diff_pixels_per_frame": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "below_y367_changed_pixels": 0
+        },
+        "shoes": {
+          "identical_all_frames": true,
+          "changing_foreground_pixels": 0,
+          "change_bbox": null,
+          "diff_pixels_per_frame": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "below_y367_changed_pixels": 0
+        },
+        "hair": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 978,
+          "change_bbox": [
+            218,
+            268,
+            261,
+            369
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            676,
+            715,
+            651
+          ]
+        },
+        "coat": {
+          "identical_all_frames": true,
+          "changing_foreground_pixels": 0,
+          "change_bbox": null,
+          "diff_pixels_per_frame": [
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "shoulder": {
+      "frames": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41
+      ],
+      "layers": {
+        "skin": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 3565,
+          "change_bbox": [
+            217,
+            304,
+            293,
+            387
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            2437,
+            2429,
+            2467,
+            2493,
+            2479,
+            2406,
+            2422
+          ],
+          "below_y367_changed_pixels": 775
+        },
+        "shoes": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 744,
+          "change_bbox": [
+            214,
+            365,
+            268,
+            388
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            449,
+            433,
+            428,
+            475,
+            485,
+            529,
+            528
+          ],
+          "below_y367_changed_pixels": 735
+        },
+        "hair": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 2943,
+          "change_bbox": [
+            199,
+            297,
+            299,
+            380
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            1452,
+            1478,
+            1417,
+            1266,
+            1262,
+            1230,
+            1207
+          ]
+        },
+        "coat": {
+          "identical_all_frames": false,
+          "changing_foreground_pixels": 857,
+          "change_bbox": [
+            248,
+            314,
+            287,
+            352
+          ],
+          "diff_pixels_per_frame": [
+            0,
+            501,
+            485,
+            497,
+            536,
+            584,
+            615,
+            622
+          ]
+        }
+      }
+    }
+  }
+}

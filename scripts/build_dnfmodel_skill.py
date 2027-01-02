@@ -39,21 +39,34 @@ SCRIPTS = [
     "dnf_kb.py", "avatar_data.py", "encode_buff.py", "dnf_img.py",
     "dnfmodel/__init__.py", "dnfmodel/__main__.py", "dnfmodel/cli.py", "dnfmodel/common.py", "dnfmodel/brief.py",
     "dnfmodel/status.py", "dnfmodel/history.py", "dnfmodel/export.py", "dnfmodel/doctor.py", "dnfmodel/secrets.py",
-    "dnfmodel/audio.py", "dnfmodel/video.py", "dnfmodel/bible.py", "dnfmodel/migrate.py", "dnfmodel/plan.py", "dnfmodel/sheet.py",
+    "dnfmodel/audio.py", "dnfmodel/audio_events.py", "dnfmodel/voice_batch.py",
+    "dnfmodel/video.py", "dnfmodel/bible.py", "dnfmodel/migrate.py", "dnfmodel/plan.py", "dnfmodel/sheet.py",
     "dnfmodel/motion.py", "dnfmodel/support.py", "dnfmodel/portrait.py", "dnfmodel/matte.py", "dnfmodel/continuity.py",
     "dnfmodel/seal.py", "dnfmodel/baseline.py",
+    "dnfmodel/picks.py", "dnfmodel/pick_frames.py", "dnfmodel/capture_preflight.py", "dnfmodel/capture_bridge.py",
+    "dnfmodel/release_check.py", "dnfmodel/release_check_preview.py", "dnfmodel/pick_gear.py", "dnfmodel/pick_board.py",
     # Command modules registered by cli.COMMAND_MODULES (an uncommitted draft must never ship just because it exists).
     "dnfmodel/stage.py", "dnfmodel/repair.py", "dnfmodel/classdb.py", "dnfmodel/boards.py", "dnfmodel/efficiency.py",
-    "dnfmodel/media.py", "dnfmodel/followup.py", "dnfmodel/craft.py",
+    "dnfmodel/media.py", "dnfmodel/followup.py", "dnfmodel/craft.py", "dnfmodel/extras.py",
+    "dnfmodel/fx.py", "dnfmodel/fx_color.py", "dnfmodel/fx_render.py", "dnfmodel/data/fx_cases.json",
+    "dnfmodel/fx_atlas.py", "dnfmodel/data/fx_atlas.html",
+    "dnfmodel/control.py", "dnfmodel/control_pose.py", "dnfmodel/data/control/catalog.json",
+    "dnfmodel/replay.py", "dnfmodel/rep_catalog.py", "dnfmodel/rep_trace.py", "dnfmodel/rep_motion.py",
+    "dnfmodel/rep_index.py", "dnfmodel/rep_preview.py", "dnfmodel/rep_report.py",
+    "dnfmodel/occlusion.py", "dnfmodel/style.py", "dnfmodel/pixelart.py", "dnfmodel/data/style.json",
     "dnfmodel/data/interview.json", "dnfmodel/data/modules.json", "dnfmodel/data/classes.json",
+    # What each class has besides its body, one table per class (scripts/build_extras_data.py).
+    *(f"dnfmodel/data/extras/{n}.json" for n in ("archer", "creator", "demoniclancer", "demonicswordsman", "fighter", "fighter_at",
+                                                "gunblader", "gunner", "gunner_at", "imperialknight", "knight", "mage",
+                                                "mage_at", "priest", "priest_at", "swordman", "swordman_at", "thief")),
     *(f"workbench/{n}.py" for n in ("addons", "ani", "bootstrap", "buff", "categories", "character_preview", "customize",
                                      "frame_edit", "game", "illustration_drafts", "issues", "open_workbench", "progress",
-                                     "render", "server", "studio", "worker", "product", "player")),
+                                     "render", "server", "studio", "worker", "product", "player", "voices")),
     "workbench/example_projects.json",
     *(f"workbench/static/{n}" for n in ("ani.css", "ani.html", "ani.js", "ani_browser.js", "ani_player.js", "ani_viewport.js",
                                         "app.js", "buff.js", "dash.css", "dash.js", "frame_edit.css", "frame_edit.js", "game.js",
                                         "index.html", "review.html", "simple.js", "skill_player.js", "studio.js",
-                                        "style.css")),
+                                        "style.css", "voice.js")),
 ]
 KIT_FILES = [
     "scripts/patch.py",
@@ -69,7 +82,7 @@ OTHER = {"requirements-workbench.txt": "requirements-workbench.txt",
 HAND_WRITTEN = ("SKILL.md", "agents/openai.yaml", "bin/dnfmodel.cjs", "references/*.md", "references/professions/*.md",
                 "references/actions/*.md")
 # Never in the skill folder or the npm package, whatever their content: game data, local settings and credentials.
-REFUSED_NAMES = ("*.npk", "*.img", "*.bk2", "*.ogg", "*.env", ".env*", "*.pem", "*.key", "*.p12", "*.pfx", "*secret*", "*credential*",
+REFUSED_NAMES = ("*.npk", "*.img", "*.bk2", "*.ogg", "*.rep", "*.env", ".env*", "*.pem", "*.key", "*.p12", "*.pfx", "*secret*", "*credential*",
                  "*token*", "*password*", "*settings*.json", "*config*.json", "providers.json", "dnf.json", "id_rsa*", ".npmrc")
 CODE_SUFFIXES = (".py", ".js", ".cjs", ".md", ".html", ".css")
 # Text files are generated with LF line endings and compared with --check after CRLF -> LF, so a Windows checkout with

@@ -1,0 +1,36 @@
+{"t": "2026-11-13 00:34:52", "op": "open", "by": "user", "note": "聊天反馈（全局，不限本动作）：很多帧与原版高度不一致；重查按完整alpha面积归一化对头发、宽袖、尾巴的错误缩放，改用人体骨架尺度。", "asset": "character", "unit": "休闲待机", "frames_version": 1794499014, "frames": [], "marks": [], "issue": 1, "source": "chat_feedback_2026-11-13"}
+{"t": "2026-11-13 00:34:52", "op": "open", "by": "user", "note": "聊天反馈（全局，不限本动作）：审核页没有渲染原版武器，双手必须与武器位置一致；补上武器叠加与双手拳心/腕点验收。", "asset": "character", "unit": "休闲待机", "frames_version": 1794499014, "frames": [], "marks": [], "issue": 2, "source": "chat_feedback_2026-11-13"}
+{"t": "2026-11-13 00:34:52", "op": "open", "by": "user", "note": "聊天反馈（全局，不限本动作）：不少帧人物细节被扭曲；试用去原版长辫的素模参考，比较原版参考和素模参考，并禁用局部头颈形变/贴块来掩盖姿态错误。", "asset": "character", "unit": "休闲待机", "frames_version": 1794499014, "frames": [], "marks": [], "issue": 3, "source": "chat_feedback_2026-11-13"}
+{"t": "2026-11-13 01:02:20", "op": "note", "by": "claude", "issue": 1, "note": "已定位全alpha面积缩放误伤人体；素模/全参考对照和连续走路整组人体标定试验已完成，原始偏差保留。尚未修复全136帧，问题保持待修；详见docs/gemini_neutral_pilot_2026-11-13.md。"}
+{"t": "2026-11-13 01:02:21", "op": "note", "by": "claude", "issue": 2, "note": "新诊断页可叠加全部五类官方武器并显示原版拳/腕和新图实际点。素模66帧第二拳仍偏约28px；D连续走路13个拳心留出误差平均3.79px、最大9.06px，不能算完全贴合。未修改v01包。"}
+{"t": "2026-11-13 01:02:21", "op": "note", "by": "claude", "issue": 3, "note": "已定位旧头颈局部形变过渡带过窄的折叠风险及矩形贴块问题；新A/B/C和连续走路小样均停用。素模有改善但126/128朝向仍错误，未标已修。诊断页为独立试验，不覆盖原补丁。"}
+{"t": "2026-11-13 10:06:09", "op": "pass", "by": "user", "asset": "character", "unit": "休闲待机", "frames_version": 1794499014}
+{"t": "2026-11-13 10:06:23", "op": "withdraw", "by": "user", "issue": 1}
+{"t": "2026-11-13 10:06:23", "op": "withdraw", "by": "user", "issue": 2}
+{"t": "2026-11-13 10:06:24", "op": "withdraw", "by": "user", "issue": 3}
+{"t": "2026-11-13 10:08:15", "op": "open", "by": "user", "note": "只有脚尖不动，应该是脚踝以下不动，并且衔接处要自然一点。上半身衣服和头发应该有微动", "asset": "character", "unit": "战斗待机", "frames_version": 1794499014, "frames": [], "marks": [], "issue": 4}
+{"t": "2026-11-13 10:08:47", "op": "pass", "by": "user", "asset": "character", "unit": "走路", "frames_version": 1794499014}
+{"t": "2026-11-13 10:13:25", "op": "open", "by": "user", "note": "前两帧是对的，后面的似乎都不对，这8帧是连续的跑动动作，第18帧是左手右腿在前，右手左腿在后。慢慢过渡到21帧成了右手左腿在前，左手右腿在后，到25帧又回来了。", "asset": "character", "unit": "奔跑", "frames_version": 1794499014, "frames": [], "marks": [], "issue": 5}
+{"t": "2026-11-13 10:13:29", "op": "pass", "by": "user", "asset": "character", "unit": "受击", "frames_version": 1794498925}
+{"t": "2026-11-13 10:13:31", "op": "pass", "by": "user", "asset": "character", "unit": "倒地", "frames_version": 1794499190}
+{"t": "2026-11-13 10:13:34", "op": "pass", "by": "user", "asset": "character", "unit": "蹲下与拾取", "frames_version": 1794498925}
+{"t": "2026-11-13 10:16:11", "op": "open", "by": "user", "note": "姿势理解错了，这个姿势是蹲下蓄力，右手自然抬起，左肩向前顶，这8帧四肢相对位置是没怎么变的，主要是体现冲击力和力量感。而且我发现从37帧开始，新版角色人物头部都是残缺的", "asset": "character", "unit": "肩撞与冲击", "frames_version": 1794499190, "frames": [], "marks": [], "issue": 6}
+{"t": "2026-11-13 10:17:18", "op": "open", "by": "user", "note": "生图模型应该是被原版的长辫子干扰了，这几帧得重做。", "asset": "character", "unit": "跳跃", "frames_version": 1794499190, "frames": [], "marks": [], "issue": 7}
+{"t": "2026-11-13 10:17:39", "op": "pass", "by": "user", "asset": "character", "unit": "空中攻击", "frames_version": 1794499190}
+{"t": "2026-11-13 10:17:56", "op": "open", "by": "user", "note": "身高不对，这样武器肯定会错位", "asset": "character", "unit": "普通攻击一", "frames_version": 1794498926, "frames": [], "marks": [], "issue": 8}
+{"t": "2026-11-13 10:18:14", "op": "open", "by": "user", "note": "手位置不对，武器会错位", "asset": "character", "unit": "普通攻击二起手", "frames_version": 1794498927, "frames": [], "marks": [], "issue": 9}
+{"t": "2026-11-13 10:18:47", "op": "open", "by": "user", "note": "也是身高和手的问题，武器应该会错位", "asset": "character", "unit": "上勾拳与崩拳", "frames_version": 1794499191, "frames": [], "marks": [], "issue": 10}
+{"t": "2026-11-13 10:20:43", "op": "open", "by": "user", "note": "67到70帧不对，手位置的问题。原版的鞭子应该是干扰。67到69帧双手都在后背，70帧不知道为啥人物头部扭曲了所以得重画", "asset": "character", "unit": "高踢与踢击", "frames_version": 1794499191, "frames": [], "marks": [], "issue": 11}
+{"t": "2026-11-13 10:20:53", "op": "pass", "by": "user", "asset": "character", "unit": "前冲拳", "frames_version": 1794498927}
+{"t": "2026-11-13 10:22:14", "op": "open", "by": "user", "note": "动作理解错了，前四帧原版人物几乎是静止的，只有右手在动，这是单手蓄力。第79帧人物整体一个下压，蓄势结束。", "asset": "character", "unit": "抛投准备", "frames_version": 1794499191, "frames": [], "marks": [], "issue": 12}
+{"t": "2026-11-13 10:22:41", "op": "note", "by": "user", "note": "这个动作应该跟下个动作连起来，蓄势结束后直接发射", "issue": 12}
+{"t": "2026-11-13 10:24:10", "op": "open", "by": "user", "note": "动作理解错了，可能是被辫子干扰了，这个动作原版人物也是四帧姿势几乎没变化，只有头发、衣服有较大幅度的扬起、落下，展现的是角色投掷发射的力量感。", "asset": "character", "unit": "投掷与发射", "frames_version": 1794499191, "frames": [], "marks": [], "issue": 13}
+{"t": "2026-11-13 10:26:12", "op": "open", "by": "user", "note": "85、85两帧理解错动作了，原版是右手在前，新版是左手在前了。这两帧跟84帧是连续的，84帧右手在后蓄力，86帧直接发射，所以右手直接在最前方了，人物成了背部向镜头", "asset": "character", "unit": "翻身投掷", "frames_version": 1794499191, "frames": [], "marks": [], "issue": 14}
+{"t": "2026-11-13 10:27:13", "op": "open", "by": "user", "note": "感觉还是武器会歪，手的位置不对，可能是被辫子影响了，最后一帧的头部也是有点扭曲。", "asset": "character", "unit": "下段踢与高踢", "frames_version": 1794499192, "frames": [], "marks": [], "issue": 15}
+{"t": "2026-11-13 10:27:53", "op": "open", "by": "user", "note": "第99帧头部扁扁的。", "asset": "character", "unit": "背摔与空绞", "frames_version": 1794499192, "frames": [], "marks": [], "issue": 16}
+{"t": "2026-11-13 10:29:51", "op": "open", "by": "user", "note": "人物比例不太对，动作对了，手部可能会有武器错位的问题。这个姿势怎么理解呢，这是格斗家把对面压制到地面，然后不断挥拳打向地板上的敌人，左右开工，双拳一直在一条直线上运动。", "asset": "character", "unit": "骑乘击打", "frames_version": 1794499192, "frames": [], "marks": [], "issue": 17}
+{"t": "2026-11-13 10:30:42", "op": "open", "by": "user", "note": "不太对，这个动作应该是全身都不动，但是角色在蓄气，所以头发、衣服都会有一个微动，体现角色强大的气", "asset": "character", "unit": "加buff施法", "frames_version": 1794499192, "frames": [], "marks": [], "issue": 18}
+{"t": "2026-11-13 10:32:04", "op": "open", "by": "user", "note": "角色的脸部朝向不对，这个动作是高难度的空中踩踏，所以角色的脸都是面向自己脚下的，这样才能踩中人。头发夸张的处理是对的", "asset": "character", "unit": "踩踏与跃起", "frames_version": 1794499193, "frames": [], "marks": [], "issue": 19}
+{"t": "2026-11-13 10:32:30", "op": "open", "by": "user", "note": "身高问题，没有对应上，会出现武器错位", "asset": "character", "unit": "腾空连段", "frames_version": 1794498930, "frames": [], "marks": [], "issue": 20}
+{"t": "2026-11-13 10:33:10", "op": "open", "by": "user", "note": "后几帧出现了人物头部扭曲，而且这几帧的身高也有问题，感觉也会出现武器错位。", "asset": "character", "unit": "冲刺攻击", "frames_version": 1794499193, "frames": [], "marks": [], "issue": 21}
+{"t": "2026-11-13 10:34:48", "op": "open", "by": "user", "note": "身高问题+动作理解错误。131到134帧角色都是背对镜头的，右手右腿在前，肘击前方", "asset": "character", "unit": "连段与收招", "frames_version": 1794498931, "frames": [], "marks": [], "issue": 22}

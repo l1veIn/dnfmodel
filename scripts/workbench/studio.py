@@ -20,7 +20,7 @@ import render
 import customize
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from dnfmodel_env import WORK as ROOT, TOOL  # noqa: E402  ROOT is the player workspace; code lives under TOOL
+from dnfmodel_env import WORK as ROOT, TOOL, replace_file  # noqa: E402  ROOT is the player workspace; code lives under TOOL
 KB = ROOT / "kb" / "kb.sqlite"
 META = ROOT / "kb" / "sources" / "avatar_studio" / "meta.json"
 WARDROBE = ROOT / "design" / "wardrobe.json"
@@ -401,7 +401,7 @@ def save_outfit(payload):
         data["outfits"] = [o for o in data["outfits"] if not (o["name"] == name and o["role"] == prof)] + [entry]
         tmp = WARDROBE.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
-        tmp.replace(WARDROBE)
+        replace_file(tmp, WARDROBE)
     return entry
 
 
@@ -570,7 +570,7 @@ def set_current(payload):
         data.setdefault("current", {})[prof] = dict(outfit=outfit, saved=time.strftime("%Y-%m-%d %H:%M"))
         tmp = WARDROBE.with_suffix(".tmp")
         tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), "utf-8")
-        tmp.replace(WARDROBE)
+        replace_file(tmp, WARDROBE)
     return data["current"][prof]
 
 

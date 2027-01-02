@@ -1,0 +1,208 @@
+{
+  "assets": [
+    {
+      "id": "effect",
+      "groups": [
+        {
+          "id": "skill-01",
+          "label": "杰克爆弹",
+          "match": [
+            "character/mage/effect/basicelement/jackolantern/boom",
+            "character/mage/effect/basicelement/jackolantern/jack",
+            "character/mage/effect/basicelement/jackolantern/jackdodge"
+          ]
+        },
+        {
+          "id": "skill-02",
+          "label": "虚无之球",
+          "match": [
+            "character/mage/effect/void/coredisappear",
+            "character/mage/effect/void/spherecore"
+          ]
+        },
+        {
+          "id": "skill-03",
+          "label": "杰克降临",
+          "match": [
+            "character/mage/effect/halloweenbuster/explosion_a02",
+            "character/mage/effect/halloweenbuster/meteor_a",
+            "character/mage/effect/halloweenbuster/meteor_b",
+            "character/mage/effect/halloweenbuster/meteor_c01",
+            "character/mage/effect/halloweenbuster/meteor_c02",
+            "character/mage/effect/halloweenbuster/meteor_d01",
+            "character/mage/effect/halloweenbuster/meteor_d02",
+            "character/mage/effect/halloweenbuster/meteor_e01",
+            "character/mage/effect/halloweenbuster/meteor_e02",
+            "character/mage/effect/elementalpotential/halloweenbuster/ep_explosion_a02",
+            "character/mage/effect/elementalpotential/halloweenbuster/ep_meteor_a",
+            "character/mage/effect/elementalpotential/halloweenbuster/ep_meteor_c01",
+            "character/mage/effect/elementalpotential/halloweenbuster/ep_meteor_c02",
+            "character/mage/effect/elementalpotential/halloweenbuster/ep_meteor_d02",
+            "character/mage/effect/elementalpotential/halloweenbuster/ep_meteor_e02",
+            "character/mage/effect/elementalpotential/halloweenbuster/ep_meteor_d01",
+            "character/mage/effect/elementalpotential/halloweenbuster/ep_meteor_e01"
+          ]
+        },
+        {
+          "id": "skill-04",
+          "label": "陨星幻灭",
+          "match": [
+            "character/mage/effect/elementalshower/dark-a-dodge",
+            "character/mage/effect/elementalshower/dark-a-normal",
+            "character/mage/effect/elementalshower/dark-b-dodge",
+            "character/mage/effect/elementalshower/dark-b-normal",
+            "character/mage/effect/elementalshower/fire-a-dodge",
+            "character/mage/effect/elementalshower/fire-a-normal",
+            "character/mage/effect/elementalshower/fire-b-dodge",
+            "character/mage/effect/elementalshower/fire-b-normal",
+            "character/mage/effect/elementalshower/ice-a-dodge",
+            "character/mage/effect/elementalshower/ice-a-normal",
+            "character/mage/effect/elementalshower/ice-b-dodge",
+            "character/mage/effect/elementalshower/ice-b-normal",
+            "character/mage/effect/elementalshower/light-a-dodge",
+            "character/mage/effect/elementalshower/light-b-dodge"
+          ]
+        },
+        {
+          "id": "skill-05",
+          "label": "圣灵水晶",
+          "match": [
+            "character/mage/effect/crystalofovermind/crystalofovermind_crush_02",
+            "character/mage/effect/crystalofovermind/crystalofovermind_crystal123",
+            "character/mage/effect/crystalofovermind/crystalofovermind_crystal4"
+          ]
+        },
+        {
+          "id": "skill-06",
+          "label": "超级棒棒糖（大糖拍）",
+          "match": [
+            "character/mage/effect/lollipopcrush/candy_body",
+            "character/mage/effect/lollipopcrush/candy_back",
+            "character/mage/effect/lollipopcrush/particle_candy",
+            "character/mage/effect/lollipopcrush/c_hit",
+            "character/mage/effect/lollipopcrush/c_boom",
+            "character/mage/effect/lollipopcrush/db_body",
+            "character/mage/effect/lollipopcrush/dw_body",
+            "character/mage/effect/lollipopcrush/bose_candy"
+          ]
+        },
+        {
+          "id": "skill-07",
+          "label": "暴炎加热炉",
+          "match": [
+            "character/mage/effect/heatingfurnace/stone_piece_",
+            "character/mage/effect/heatingfurnace/03stone_piece_",
+            "character/mage/effect/heatingfurnace/03stone_d"
+          ]
+        },
+        {
+          "id": "skill-08",
+          "label": "舒露露／改良舒露露",
+          "match": [
+            "character/mage/effect/shururu/shurpumpkin-normal",
+            "character/mage/effect/shururu/shurpumpkin-dodge"
+          ]
+        },
+        {
+          "id": "skill-09",
+          "label": "魔法星弹",
+          "match": [
+            "character/mage/effect/magicmissile",
+            "character/mage/effect/magicmissileparticle"
+          ]
+        },
+        {
+          "id": "skill-10",
+          "label": "普通炫纹",
+          "match": [
+            "character/mage/effect/chaser/defaultstay",
+            "character/mage/effect/chaser/chaserloop",
+            "character/mage/effect/chaser/chaserboom",
+            "character/mage/effect/chaser/defaulthit1",
+            "character/mage/effect/chaser/defaulthit2",
+            "character/mage/effect/chaser/defaulthit3-1",
+            "character/mage/effect/chaser/defaulthit3-2",
+            "character/mage/effect/chaser/defaulthit4"
+          ]
+        },
+        {
+          "id": "skill-11",
+          "label": "魔力印记（丸子）",
+          "match": [
+            "character/mage/effect/targetit/capsule",
+            "character/mage/effect/targetit/heyyou",
+            "character/mage/effect/targetit/smoke"
+          ]
+        },
+        {
+          "id": "skill-cluster",
+          "label": "炫纹簇",
+          "match": [
+            "character/mage/effect/chasercluster/star03",
+            "character/mage/effect/chasercluster/star01",
+            "character/mage/effect/chasercluster/starglow",
+            "character/mage/effect/chasercluster/orbit02",
+            "character/mage/effect/chasercluster/starstart",
+            "character/mage/effect/chasercluster/starorbiteffect",
+            "character/mage/effect/chasercluster/starseeding01",
+            "character/mage/effect/chasercluster/starseeding02",
+            "character/mage/effect/chasercluster/ep01",
+            "character/mage/effect/chasercluster/eps01",
+            "character/mage/effect/chasercluster/eps02",
+            "character/mage/effect/chasercluster/ept01",
+            "character/mage/effect/chasercluster/ept02"
+          ]
+        },
+        {
+          "id": "skill-quasar",
+          "label": "星纹陨爆",
+          "match": [
+            "character/mage/effect/quasarexplosion/qc_chasera",
+            "character/mage/effect/quasarexplosion/add_01",
+            "character/mage/effect/quasarexplosion/add_02",
+            "character/mage/effect/quasarexplosion/add_03",
+            "character/mage/effect/quasarexplosion/add_04",
+            "character/mage/effect/quasarexplosion/add_05"
+          ]
+        },
+        {
+          "id": "skill-blackhole",
+          "label": "湮灭黑洞",
+          "match": [
+            "character/mage/effect/blackhole/casting1_dodge",
+            "character/mage/effect/blackhole/casting2_dodge",
+            "character/mage/effect/blackhole/blackhole1_normal",
+            "character/mage/effect/blackhole/blackhole2_normal",
+            "character/mage/effect/blackhole/blackhole1_dodge",
+            "character/mage/effect/blackhole/blackhole2_dodge",
+            "character/mage/effect/blackhole/shockwave1_dodge",
+            "character/mage/effect/blackhole/shockwave2_dodge",
+            "character/mage/effect/blackhole/vpblackhole01",
+            "character/mage/effect/blackhole/vpblackhole02",
+            "character/mage/effect/blackhole/vpblackholeboom01",
+            "character/mage/effect/blackhole/vpblackholeboom03",
+            "character/mage/effect/blackhole/vpblackholeboom04",
+            "character/mage/effect/blackhole/come-down",
+            "character/mage/effect/blackhole/core",
+            "character/mage/effect/blackhole/vortex",
+            "character/mage/effect/blackhole/explode-down",
+            "character/mage/effect/blackhole/explode-up"
+          ]
+        },
+        {
+          "id": "skill-sixth",
+          "label": "第六元素",
+          "match": [
+            "character/mage/effect/sestoelemento/b_boom",
+            "character/mage/effect/sestoelemento/b_centerloop",
+            "character/mage/effect/sestoelemento/b_loopboom",
+            "character/mage/effect/sestoelemento/b_start",
+            "character/mage/effect/sestoelemento/c_circle",
+            "character/mage/effect/sestoelemento/d_04",
+            "character/mage/effect/sestoelemento/d_08"
+          ]
+        }
+      ]
+    }
+  ]
+}

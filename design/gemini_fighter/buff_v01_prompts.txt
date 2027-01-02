@@ -1,0 +1,11 @@
+Generation path: built-in image_gen; 4 calls, no external 65535 image API.
+
+1. Hero: one premium DNF buff hero of exact reference Gemini catgirl. Transparent 1024x1536, bust to upper thighs, relaxed three-quarter view facing viewer, one hand V gesture by cheek, other open near waist. Purple cat ears and twin buns, ahoge, iridescent star, pink/amber eyes, long purple-pink hair. Preserve navy cropped bodice, gold trim, large detached bell sleeves, white frills, short asymmetrical skirt and long coat tails. Refined cel shading. No background or text.
+
+2. Transparency cleanup: preserve portrait, remove all background haze, keep opaque character and antialiased silhouette on true alpha. The tool output contains hidden RGB outside alpha, verified by compositing over gray; those hidden RGB are cleared by preparation.
+
+3. Closed blink: edit only both eyes to naturally completely closed curved dark violet eyelids. Preserve face, smile, head placement, hair, hands, outfit and camera. Extract only tiny eye RGB regions; retain original alpha and all pixels outside eye ROIs.
+
+4. Half blink: edit only both eyes to half-closed natural eyelids, original pink and amber irises partly visible. Preserve everything else. Extract only eye ROIs.
+
+Postprocess: normalize source interior alpha>=250 to255, leaving silhouette antialias unchanged. One fixed contain camera. Root-pinned premultiplied local warps for peripheral hair, sleeve frills, coat tips and tail. Face/ears/roots, hands, torso and waist protected. Separate code-native Google四色粒子和Gemini四角星，中央双边展开竖带。No external video generation.

@@ -1,8 +1,8 @@
 {
   "name": "dnfmodel",
-  "version": "0.5.0",
-  "description": "用 AI Agent 制作 DNF 角色外观补丁：一张参考图、几轮对话、工作台里确认，导出 NPK。支持 Codex 与 Claude Code。",
-  "keywords": ["dnf", "dungeon-fighter", "agent-skill", "codex", "claude-code", "npk", "sprite", "patch"],
+  "version": "0.6.0-rc.2",
+  "description": "用 Codex、Claude Code 或 dsh 制作 DNF 外观补丁。可离线查技能与动作、用 CPU 制作控制片和特效换色包。",
+  "keywords": ["dnf", "dungeon-fighter", "agent-skill", "codex", "claude-code", "dsh", "npk", "sprite", "patch"],
   "homepage": "https://github.com/l1veIn/dnfmodel",
   "repository": { "type": "git", "url": "git+https://github.com/l1veIn/dnfmodel.git" },
   "bugs": { "url": "https://github.com/l1veIn/dnfmodel/issues" },

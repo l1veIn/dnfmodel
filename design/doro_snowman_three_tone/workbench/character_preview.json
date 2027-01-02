@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "default_weapon": "rod",
+  "weapons": [
+    {
+      "kind": "rod",
+      "label": "原版短杖",
+      "layers": [
+        "mg_rod0000d",
+        "mg_rod0000c"
+      ]
+    }
+  ],
+  "native_weapon_b_after_layer": null,
+  "note": "群测包将审核台已确认的手臂描边与头套位置烘焙进五层贴图。全动作雪衣统一为近白、浅紫灰和深紫灰三档，保留萌粉围巾。左侧是原版经典像素帽和纯白雪人衣。"
+}

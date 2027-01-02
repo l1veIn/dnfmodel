@@ -1,0 +1,42 @@
+{"t": "2026-11-22 21:07:51", "op": "open", "by": "codex", "note": "旧稿的头发开孔，趴地帽缘、衣腹及远袖被局部拉扯。", "asset": "character", "unit": "前冲摔倒", "frames_version": 1795352665, "frames": [29, 30, 33, 34], "marks": [], "issue": 1}
+{"t": "2026-11-22 21:07:51", "op": "fixed", "by": "codex", "issue": 1, "note": "恢复干净原画，手绘鞋、袖口和发缘局部。", "frames_version": 1795352665}
+{"t": "2026-11-22 21:07:51", "op": "open", "by": "codex", "note": "旧稿帽体的白眼圈挤扁。", "asset": "character", "unit": "杰克爆弹", "frames_version": 1795352665, "frames": [55], "marks": [], "issue": 2}
+{"t": "2026-11-22 21:07:51", "op": "fixed", "by": "codex", "issue": 2, "note": "恢复干净原画的帽体和眼圈。", "frames_version": 1795352665}
+{"t": "2026-11-22 21:07:51", "op": "open", "by": "codex", "note": "旧稿帽眼、袖腹交界以及推掌根部有拉扯。", "asset": "character", "unit": "落花掌", "frames_version": 1795352665, "frames": [62, 63, 65, 66, 72, 73, 74, 75], "marks": [], "issue": 3}
+{"t": "2026-11-22 21:07:51", "op": "fixed", "by": "codex", "issue": 3, "note": "还原未拉扯原画，066 按像素描出帽后的袖端。", "frames_version": 1795352665}
+{"t": "2026-11-22 21:07:51", "op": "open", "by": "codex", "note": "旧稿抬袖口时，把脸和发际一起拉歪。", "asset": "character", "unit": "啦啦啦", "frames_version": 1795352665, "frames": [101, 102, 103, 104], "marks": [], "issue": 4}
+{"t": "2026-11-22 21:07:51", "op": "fixed", "by": "codex", "issue": 4, "note": "恢复拉伸前的人脸和头发，在原尺寸逐像素重画袖口与手套。", "frames_version": 1795352665}
+{"t": "2026-11-22 21:07:51", "op": "open", "by": "codex", "note": "保形修整后，叠默认皮肤仍有旧鞋或袖边露出。先复核 034 的远袖和后鞋。", "asset": "character", "unit": "前冲摔倒", "frames_version": 1795352665, "frames": [29, 30, 33, 34], "marks": [], "issue": 5}
+{"t": "2026-11-22 21:07:51", "op": "open", "by": "codex", "note": "恢复形体后，叠默认皮肤可见外掌或鞋缘。继续通过重绘处理。", "asset": "character", "unit": "落花掌", "frames_version": 1795352665, "frames": [65, 72, 73, 74, 75], "marks": [], "issue": 6}
+{"t": "2026-11-22 21:07:51", "op": "open", "by": "codex", "note": "早期用局部形变贴合手腕和旧鞋。", "asset": "character", "unit": "魔道学者修东西", "frames_version": 1795352867, "frames": [155, 156, 157], "marks": [], "issue": 7}
+{"t": "2026-11-22 21:07:51", "op": "fixed", "by": "codex", "issue": 7, "note": "在原落位稿上重画腕袖、后鞋与支撑鞋缘。", "frames_version": 1795352867}
+{"t": "2026-11-22 21:13:19", "op": "open", "by": "user", "note": "5679帧明显不对", "asset": "character", "unit": "默认走路", "frames_version": 1795352535, "frames": [], "marks": [], "issue": 8}
+{"t": "2026-11-22 21:13:56", "op": "open", "by": "user", "note": "啥意思？待机的4帧重做吧，完全不对", "asset": "character", "unit": "待机站立", "frames_version": 1795352535, "frames": [], "marks": [], "issue": 9}
+{"t": "2026-11-22 21:14:35", "op": "open", "by": "user", "note": "完全不对，两个待机都得重做，角色脸部朝向不对，整体动作也不对", "asset": "character", "unit": "战斗待机", "frames_version": 1795352535, "frames": [], "marks": [], "issue": 10}
+{"t": "2026-11-22 21:14:50", "op": "pass", "by": "user", "asset": "character", "unit": "前冲", "frames_version": 1795352535}
+{"t": "2026-11-22 21:15:48", "op": "open", "by": "user", "note": "手部姿势不太对，手是自然放在身体侧边的，然后这样悬空前飘的过程中头发应该微动一下，不是帽子动", "asset": "character", "unit": "战斗跑", "frames_version": 1795352535, "frames": [], "marks": [], "issue": 11}
+{"t": "2026-11-22 21:16:12", "op": "pass", "by": "user", "asset": "character", "unit": "前冲摔倒", "frames_version": 1795352665}
+{"t": "2026-11-22 21:16:18", "op": "verify", "by": "user", "issue": 1}
+{"t": "2026-11-22 21:16:21", "op": "pass", "by": "user", "asset": "character", "unit": "前冲摔倒", "frames_version": 1795352665}
+{"t": "2026-11-22 21:16:27", "op": "withdraw", "by": "user", "issue": 5}
+{"t": "2026-11-22 21:16:57", "op": "open", "by": "user", "note": "37帧脸部朝向突变了", "asset": "character", "unit": "碎霸", "frames_version": 1795352535, "frames": [], "marks": [], "issue": 12}
+{"t": "2026-11-22 21:17:37", "op": "open", "by": "user", "note": "49到53帧手部扭曲了", "asset": "character", "unit": "召唤", "frames_version": 1795352535, "frames": [48], "marks": [{"frame": 48, "x": 266, "y": 291, "r": 5}], "issue": 13}
+{"t": "2026-11-22 21:17:43", "op": "pass", "by": "user", "asset": "character", "unit": "蹲伏", "frames_version": 1795352535}
+{"t": "2026-11-22 21:18:14", "op": "open", "by": "user", "note": "58帧后面莫名其妙的扭曲", "asset": "character", "unit": "杰克爆弹", "frames_version": 1795352665, "frames": [57], "marks": [{"frame": 57, "x": 200, "y": 309, "r": 5}], "issue": 14}
+{"t": "2026-11-22 21:18:16", "op": "verify", "by": "user", "issue": 2}
+{"t": "2026-11-22 21:20:04", "op": "verify", "by": "user", "issue": 3}
+{"t": "2026-11-22 21:23:16", "op": "open", "by": "user", "note": "68帧手部动作不对，67 68原版抬起的手已经是被大头遮住了的，直到72帧才出现，72帧现在比较扭曲，这个动作之后，原版人物其实已经是转过身可以看到背部了，所以72后的帧都不对，后面角色应该是背部展现出来，镜头中间是角色的肩膀", "asset": "character", "unit": "落花掌", "frames_version": 1795352665, "frames": [66, 67, 68, 69, 70], "marks": [{"frame": 67, "x": 273, "y": 349, "r": 5}, {"frame": 66, "x": 231, "y": 317, "r": 5}, {"frame": 67, "x": 225, "y": 308, "r": 5}, {"frame": 68, "x": 223, "y": 308, "r": 5}, {"frame": 69, "x": 225, "y": 304, "r": 5}, {"frame": 70, "x": 232, "y": 320, "r": 5}], "issue": 15}
+{"t": "2026-11-22 21:24:11", "op": "open", "by": "user", "note": "跳跃的头部画的很好，身体各种扭曲，除了77都得重画", "asset": "character", "unit": "跳跃", "frames_version": 1795352535, "frames": [], "marks": [], "issue": 16}
+{"t": "2026-11-22 21:25:04", "op": "open", "by": "user", "note": "同样的问题，身体都扭曲了，重画，8586 97不用重画", "asset": "character", "unit": "跳跃平A", "frames_version": 1795352535, "frames": [], "marks": [], "issue": 17}
+{"t": "2026-11-22 21:26:03", "op": "open", "by": "user", "note": "没有覆盖到人物。我发现小企鹅是不是有问题，感觉不如原版胖啊", "asset": "character", "unit": "啦啦啦", "frames_version": 1795352665, "frames": [], "marks": [], "issue": 18}
+{"t": "2026-11-22 21:26:28", "op": "pass", "by": "user", "asset": "character", "unit": "三段平A", "frames_version": 1795352535}
+{"t": "2026-11-22 21:26:30", "op": "pass", "by": "user", "asset": "character", "unit": "受击", "frames_version": 1795352535}
+{"t": "2026-11-22 21:26:32", "op": "pass", "by": "user", "asset": "character", "unit": "受击倒地", "frames_version": 1795352535}
+{"t": "2026-11-22 21:28:05", "op": "open", "by": "user", "note": "136 137 138反了，理解错动作了，原图我标记的地方是肩膀，镜头看到的是背部。动作的左右反了，原图是左手在后面蓄力。", "asset": "character", "unit": "魔法星弹", "frames_version": 1795352535, "frames": [137], "marks": [{"frame": 137, "x": 227, "y": 329, "r": 4}], "issue": 19}
+{"t": "2026-11-22 21:28:14", "op": "pass", "by": "user", "asset": "character", "unit": "加buff", "frames_version": 1795352535}
+{"t": "2026-11-22 21:30:01", "op": "open", "by": "user", "note": "152帧之前的不对，你仔细看原图，从152帧之后才能看到雪人的纽扣，所以前面几帧是看不到身体正面的，前面几帧是背部向镜头", "asset": "character", "unit": "鞭挞", "frames_version": 1795352535, "frames": [], "marks": [], "issue": 20}
+{"t": "2026-11-22 21:30:20", "op": "open", "by": "user", "note": "腿部衔接而很奇怪，重画", "asset": "character", "unit": "魔道学者修东西", "frames_version": 1795352867, "frames": [], "marks": [], "issue": 21}
+{"t": "2026-11-22 21:30:30", "op": "pass", "by": "user", "asset": "character", "unit": "魔道学者丢东西", "frames_version": 1795352535}
+{"t": "2026-11-22 21:30:41", "op": "pass", "by": "user", "asset": "character", "unit": "魔道学者修东西2", "frames_version": 1795352535}
+{"t": "2026-11-22 21:30:47", "op": "pass", "by": "user", "asset": "character", "unit": "召唤骑士", "frames_version": 1795352535}
+{"t": "2026-11-22 21:30:53", "op": "pass", "by": "user", "asset": "character", "unit": "驱散", "frames_version": 1795352535}

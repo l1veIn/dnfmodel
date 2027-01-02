@@ -1,0 +1,22 @@
+{
+  "passed": true,
+  "distribution_folder": "D:\\dnfmodel\\output\\share_awaken_manga_2026-11-11\\dist",
+  "final_distribution_file_count": 5,
+  "final_distribution_files": [
+    "Claude_Gunner_v15.zip",
+    "GPTDragon_FSlayer_v08.zip",
+    "Shared_Interface_v01.zip",
+    "WhaleMaid_FMage_v07.zip",
+    "使用说明.txt"
+  ],
+  "final_zip_bytes": 1124975391,
+  "obsolete_share_paths_removed": 114,
+  "replaced_or_deleted_independent_file_data_bytes": 1118119829,
+  "new_share_independent_file_data_bytes": 1124976190,
+  "share_area_net_file_data_reduction_bytes": -6856361,
+  "notes": [
+    "Existing hardlinked NPK/buff aliases removed without counting their file lengths as recovered space.",
+    "ZIPs now contain five explicitly named buff targets per character to permit direct folder copying.",
+    "No game, current NPK, buff source or stable source bytes were modified."
+  ]
+}

@@ -1,0 +1,431 @@
+{
+  "status": "offline_candidate_ready_for_review",
+  "package": "output/gemini_extras_v01/A_Gemini_Extras_v01.NPK",
+  "sha256": "17363e4684c20c6f6d12d4f86716c04a0d93668642995a02c2795b34780b6b8a",
+  "bytes": 295114614,
+  "entries": 66,
+  "records": [
+    {
+      "path": "sprite/character/fighter/effect/cutin/grappler2nd.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_cutin.NPK",
+      "frames": 18,
+      "rgba_readback_exact": true,
+      "payload_sha256": "76a16b38083421979586f6f59ad7142408bc2a239271123e09e73d4a1ffc4832",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/cutin/nenmaster2nd.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_cutin.NPK",
+      "frames": 18,
+      "rgba_readback_exact": true,
+      "payload_sha256": "f8467e51ab108da790592b59e5fe391bb3d924f4fc0e174d8c448d0ca2b9a243",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/cutin/streetfighter2nd.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_cutin.NPK",
+      "frames": 18,
+      "rgba_readback_exact": true,
+      "payload_sha256": "f18acbfe5d4e43be764d245ddb76b80f868b46ad1b70ea26a262c80648e6db1c",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/cutin/striker2nd.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_cutin.NPK",
+      "frames": 18,
+      "rgba_readback_exact": true,
+      "payload_sha256": "8478da36a9d30953050a99924f25726ede02387a536eb1ddf6e98ba793163160",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface/skillcutscene/(tn)fighter_grap.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface_skillcutscene.NPK",
+      "frames": 1,
+      "rgba_readback_exact": true,
+      "payload_sha256": "f7cbd54678558a506d7a5bc328dabf68ee577984a898bd0946ff2020fc75bb14",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface/skillcutscene/fighter_diva_event.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface_skillcutscene.NPK",
+      "frames": 1,
+      "rgba_readback_exact": true,
+      "payload_sha256": "f7cbd54678558a506d7a5bc328dabf68ee577984a898bd0946ff2020fc75bb14",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface/skillcutscene/fighter_grap.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface_skillcutscene.NPK",
+      "frames": 1,
+      "rgba_readback_exact": true,
+      "payload_sha256": "f7cbd54678558a506d7a5bc328dabf68ee577984a898bd0946ff2020fc75bb14",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface/skillcutscene/fighter_nenma.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface_skillcutscene.NPK",
+      "frames": 1,
+      "rgba_readback_exact": true,
+      "payload_sha256": "22a2eb89329917487792740c97978f440dd6483ab6fd917e1d96bcbb2e24b52b",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface/skillcutscene/fighter_nenma_event.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface_skillcutscene.NPK",
+      "frames": 1,
+      "rgba_readback_exact": true,
+      "payload_sha256": "22a2eb89329917487792740c97978f440dd6483ab6fd917e1d96bcbb2e24b52b",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface/skillcutscene/fighter_streetf.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface_skillcutscene.NPK",
+      "frames": 1,
+      "rgba_readback_exact": true,
+      "payload_sha256": "099af833a6b3356c7de2b4d06d810011664719e61a6b375ee79f393ef8e4ea9b",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface/skillcutscene/fighter_streetf_event.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface_skillcutscene.NPK",
+      "frames": 1,
+      "rgba_readback_exact": true,
+      "payload_sha256": "099af833a6b3356c7de2b4d06d810011664719e61a6b375ee79f393ef8e4ea9b",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface/skillcutscene/fighter_striker.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface_skillcutscene.NPK",
+      "frames": 1,
+      "rgba_readback_exact": true,
+      "payload_sha256": "17233afe5346a5c70e295597dd757aa9915cf2f32303aeb5dfa7d43e218087e0",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface/skillcutscene/fighter_striker_event.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface_skillcutscene.NPK",
+      "frames": 1,
+      "rgba_readback_exact": true,
+      "payload_sha256": "17233afe5346a5c70e295597dd757aa9915cf2f32303aeb5dfa7d43e218087e0",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface2/adventurer2020/neo_fighterf_grappler.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface2_adventurer2020.NPK",
+      "frames": 100,
+      "rgba_readback_exact": true,
+      "payload_sha256": "766acb2e02666062865d8ffa977112672f857ef0ac213f3b8a14e319a7b4302f",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface2/adventurer2020/neo_fighterf_nenmaster.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface2_adventurer2020.NPK",
+      "frames": 90,
+      "rgba_readback_exact": true,
+      "payload_sha256": "e6a504f2514bc51752668a0fc6f1ae2eb10e16c89385b02a4dd31faa133f3d04",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface2/adventurer2020/neo_fighterf_streetfighter.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface2_adventurer2020.NPK",
+      "frames": 100,
+      "rgba_readback_exact": true,
+      "payload_sha256": "2c181792cdcdcb0f4181a126cd3cb4cc0120b36d432b750cf35fad7e60a18752",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface2/adventurer2020/neo_fighterf_striker.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface2_adventurer2020.NPK",
+      "frames": 150,
+      "rgba_readback_exact": true,
+      "payload_sha256": "865caac7088e2572b784425f3f437493f7a790ca518184946b330a710304f8bb",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface2/charactercreatever2/characterillust/fighterf.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_interface2_charactercreatever2_characterillust.NPK",
+      "frames": 1,
+      "rgba_readback_exact": true,
+      "payload_sha256": "e00dccae8c4430a35a4363b3aa1b744c3a3ca5b1fe07abc6bf7d3a6264362951",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/interface2/classchange/classchange_cha/classchange_cha.img",
+      "source_npk": "D:\\dnfmodel\\output\\interface_portraits_v01\\package_v01\\A_AI_InterfacePortraits_v01.NPK",
+      "frames": 78,
+      "changed_frames": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "non_target_raw_compressed_blocks_preserved": true,
+      "rgba_readback_exact": true
+    },
+    {
+      "path": "sprite/interface2/classchange/experienceclassillust.img",
+      "source_npk": "D:\\dnfmodel\\output\\interface_portraits_v01\\package_v01\\A_AI_InterfacePortraits_v01.NPK",
+      "frames": 77,
+      "changed_frames": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "non_target_raw_compressed_blocks_preserved": true,
+      "rgba_readback_exact": true
+    },
+    {
+      "path": "sprite/interface2/awakening2/awakening_cha/awakening2_cha.img",
+      "source_npk": "D:\\dnfmodel\\output\\interface_portraits_v01\\package_v01\\A_AI_InterfacePortraits_v01.NPK",
+      "frames": 78,
+      "changed_frames": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "non_target_raw_compressed_blocks_preserved": true,
+      "rgba_readback_exact": true
+    },
+    {
+      "path": "sprite/interface2/powerwar_rvr/assault/character_cut/character_cut.img",
+      "source_npk": "D:\\dnfmodel\\output\\interface_portraits_v01\\package_v01\\A_AI_InterfacePortraits_v01.NPK",
+      "frames": 262,
+      "changed_frames": [
+        16,
+        17,
+        18,
+        19,
+        20,
+        22,
+        23,
+        24,
+        25,
+        27,
+        28,
+        29,
+        30
+      ],
+      "non_target_raw_compressed_blocks_preserved": true,
+      "rgba_readback_exact": true
+    },
+    {
+      "path": "sprite/character/fighter/effect/chainawakeningskill/awakebody_striker_0000.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_chainawakeningskill.NPK",
+      "frames": 70,
+      "rgba_readback_exact": true,
+      "payload_sha256": "3aeb67654977ea3a8006a36f90298d01859dfb91f25d1ea0622dbfebda7df0c9",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/doublelightningdragon/awakebody_nenmaster_0000.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_doublelightningdragon.NPK",
+      "frames": 56,
+      "rgba_readback_exact": true,
+      "payload_sha256": "1680e8d899781acd929c91a4e07377651f8647a8f1c60ac8e64332a10ad214c4",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/finaleofthequeen/awakebody_grappler_0000.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_finaleofthequeen.NPK",
+      "frames": 41,
+      "rgba_readback_exact": true,
+      "payload_sha256": "d1c6a6cf790a2ebbf079a906d0f0ba56f6d3eff4a91a7066343d037237d97db2",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/snakechaos/awakebody_streetfighter_0000.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_snakechaos.NPK",
+      "frames": 37,
+      "rgba_readback_exact": true,
+      "payload_sha256": "fe70a8bae1e5379f930e39b352c5c5a28268ea5a9bd8d27a3bae2a3e0e8941cd",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/energyball/nencast.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_energyball.NPK",
+      "frames": 13,
+      "rgba_readback_exact": true,
+      "payload_sha256": "c70fe20b784b00c8521da380a4d8c3280873096e2ba90fb6d6da820c76a30abd",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/energyball/nencast_g.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_energyball.NPK",
+      "frames": 13,
+      "rgba_readback_exact": true,
+      "payload_sha256": "adb819c691be187adac674378e3edcb1466a7dae886f054f4b0cf5a894952fb8",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/energyball/nentan_b.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_energyball.NPK",
+      "frames": 10,
+      "rgba_readback_exact": true,
+      "payload_sha256": "56e5331dc02d3151d17bf5620f25667a9f4b52660f03c0d30803a8bdd2bfe2a2",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/energyball/nentan_s.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_energyball.NPK",
+      "frames": 4,
+      "rgba_readback_exact": true,
+      "payload_sha256": "1039f8dd2997d236e16776604bd924add34a958bda62d380b876d9e50a0d8154",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/nenguard/renenguardglow01.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_nenguard.NPK",
+      "frames": 1,
+      "rgba_readback_exact": true,
+      "payload_sha256": "32cd2bccae6d3011a7c7a04209b7ab54b8f1327de2c505c4bdb2c99c68107459",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/nenguard/renenguardglow02.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_nenguard.NPK",
+      "frames": 6,
+      "rgba_readback_exact": true,
+      "payload_sha256": "23a40858f2937e6125d044438a2f399de3ab92f8c45c001c0444694702441dfc",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/nenflower/casting0d.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_nenflower.NPK",
+      "frames": 21,
+      "rgba_readback_exact": true,
+      "payload_sha256": "a08f4fd7a0a941787dee76945dffc7d1484eed1f1001116501e23051b06969b4",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/nenflower/castingcover2.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_nenflower.NPK",
+      "frames": 5,
+      "rgba_readback_exact": true,
+      "payload_sha256": "db816bd21d1829d2c3adcf2a7dd9cb4e6ff8f197fbc14732d5bf59e35864251d",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/nenflower/lightningloopd.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_nenflower.NPK",
+      "frames": 12,
+      "rgba_readback_exact": true,
+      "payload_sha256": "6a652221295d40c4abe87b936be6ee39aea927f4f8087aa3948aae68ea433bf2",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/nenflower/over-magnetic.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_nenflower.NPK",
+      "frames": 5,
+      "rgba_readback_exact": true,
+      "payload_sha256": "0c5db8055cd07878573467c5ca8d13b9b2a97db3baa25cd425da3af1b4dff09c",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/strongestlowkick/in-circle.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_strongestlowkick.NPK",
+      "frames": 10,
+      "rgba_readback_exact": true,
+      "payload_sha256": "d493f7082911242ca08551eec17c22dfcdc7e139ed0174795f4fdc6400ea3e69",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/strongestlowkick/in-line.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_strongestlowkick.NPK",
+      "frames": 6,
+      "rgba_readback_exact": true,
+      "payload_sha256": "c813dcdd4b39d8e9a0561335ad21c569771f68343f634c5c351e45d781851a12",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/strongestlowkick/wind-1.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_strongestlowkick.NPK",
+      "frames": 13,
+      "rgba_readback_exact": true,
+      "payload_sha256": "63238948572da245c875a29a757cfd2004153252f27c7207321ff9cfb2d2e6e3",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/strongestlowkick/wind-2.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_strongestlowkick.NPK",
+      "frames": 13,
+      "rgba_readback_exact": true,
+      "payload_sha256": "59b8490ce5e8e9c09214757971bd5d9df786703c6b0996268f3e5ac9195539e4",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/strongestlowkick/wind-3.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_strongestlowkick.NPK",
+      "frames": 13,
+      "rgba_readback_exact": true,
+      "payload_sha256": "1b6aacfdd0222096d42e2217769f5e27284ced6e9d850aa0819660ff7d7f47f1",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/suplexcyclone/suplexcyclonefinish03.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_suplexcyclone.NPK",
+      "frames": 16,
+      "rgba_readback_exact": true,
+      "payload_sha256": "6d94d5a4f3123044a5327f9001ec996acb9697f536994e2141a6be60c19ab7cd",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/suplexcyclone/suplexcycloneshock01.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_suplexcyclone.NPK",
+      "frames": 18,
+      "rgba_readback_exact": true,
+      "payload_sha256": "7afa2a9d3419426963e3cea4d3b9c71f9b795c921f2df5e7fd036cefb069795d",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/suplexcyclone/suplexcycloneshock02.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_suplexcyclone.NPK",
+      "frames": 20,
+      "rgba_readback_exact": true,
+      "payload_sha256": "fcaa2a99e83e3230423c61d104ff2bcc2e9b06d29789789ee049168c7781ff3a",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/poisonmist/02_smoke01_d.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_poisonmist.NPK",
+      "frames": 7,
+      "rgba_readback_exact": true,
+      "payload_sha256": "56f405f076855f2700bf3931316b41469c4dd1bd1c96c0f6506e33e5cff5e096",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/poisonmist/02_smoke02_d.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_poisonmist.NPK",
+      "frames": 8,
+      "rgba_readback_exact": true,
+      "payload_sha256": "2bdb1012bef2d004673289bf2def653cd8720967d829024cd857d6325915bd45",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/poisonmist/03_explosion01_d.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_poisonmist.NPK",
+      "frames": 6,
+      "rgba_readback_exact": true,
+      "payload_sha256": "0d700c7daaca233da2dbe394688ad33b92ae01a330b94881c53e3f40a7623d88",
+      "changed_frames": "all_nonempty"
+    },
+    {
+      "path": "sprite/character/fighter/effect/poisonmist/03_explosion02_n.img",
+      "source_npk": "C:\\WeGameApps\\地下城与勇士：创新世纪\\ImagePacks2\\sprite_character_fighter_effect_poisonmist.NPK",
+      "frames": 6,
+      "rgba_readback_exact": true,
+      "payload_sha256": "76755c31d98c582e6f50ffe3afdcdeb387541b773c476b3fb7913d6e94b0ce88",
+      "changed_frames": "all_nonempty"
+    }
+  ],
+  "missing_awakening_poses": [],
+  "installed": false,
+  "ingame_verified": false,
+  "npk_payload_readback_exact": true,
+  "shared_base_sha256": "fa1dd1725e8031e64e4d6e8c8a78bf4525e2dd14912d14706f65e56c64880b9f",
+  "generation": "Built-in image_gen, prompts preserved in extras_sheets.json; no 65535 image API calls",
+  "limitations": [
+    "技能光效按明度映射为Gemini紫色；无at前缀包可能与男格斗共享，实机确认前不安装。"
+  ]
+}

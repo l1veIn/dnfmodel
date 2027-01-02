@@ -1,0 +1,18 @@
+{
+  "generator": "built-in image_gen",
+  "external_image_api_calls": 0,
+  "reference_images": [
+    "design/gemini_fighter/references/gemini_original.jpg",
+    "output/gemini_fighter_v01/parts/raw/gemini_master_0.png"
+  ],
+  "keyart_sheet": {
+    "path": "output/gemini_extras_v01/keyart_sheet_v01.png",
+    "prompt": "Exactly four illustrations of the same adult Gemini catgirl in a 2x2 transparent production sheet: top-left waist-up relaxed open palm with violet star energy; top-right upper-thigh boxing guard; bottom-left confident extended open palm; bottom-right twisting martial stance raised elbow. Exact reference purple cat ears, two side buns, ahoge, star hairclip, heterochromia, navy cropped high collar top, detached wide bell sleeves with white cuffs, asymmetric navy-white short skirt, long split coat tails with stars, thick fluffy violet tail, white boots. Four distinct poses, same face/outfit/proportions, crisp polished anime cel shading. Keep complete hair and sleeve silhouette within quadrants, no text or borders."
+  },
+  "eyelid_edit": {
+    "path": "output/gemini_extras_v01/keyart_sheet_closedeyes_v01.png",
+    "prompt": "Edit this exact four-panel illustration sheet. Change ONLY eyelids: all four adult Gemini portraits gently close both eyes for a natural calm blink. Keep original layout, every hair strand, clothes, hands, colors, alpha, all four poses and scale. No tears, cheek changes, text or new elements. Preserve transparent background."
+  },
+  "awakening_pose_prompts": "design/gemini_fighter/extras_sheets.json",
+  "license_note": "User-provided unofficial fan character. Private personal use only; author and permissions not independently verified."
+}

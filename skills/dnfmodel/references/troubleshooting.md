@@ -17,7 +17,7 @@
 | 工作台看不到装备 | 工程缺 `workbench/character_preview.json`，用 `dnfmodel new` 建的工程会自动生成。 |
 | 帧号对不上 | 工作台帧号从 1 开始，文件序号和 IMG 索引从 0 开始。 |
 | 游戏更新后补丁失效 | 原版资源变了。`dnfmodel catalog <职业>` 重新核对帧数，帧数变了需要重新分段。 |
-| 音效不生效 | 音效补丁的加载规则未经实机验证，见 [audio.md](audio.md)。 |
+| 音效不生效 | 确认包放在 `SoundPacks`（不是 `ImagePacks2`）、放之前退出了游戏，并且同一事件的随机变体都换了。目前只实机确认过女法师普攻，见 [audio.md](audio.md)。 |
 | Bink 编码器缺失 | Buff 动画需要 RAD Video Tools，见 [video.md](video.md)。其他工作不受影响。 |
 | 中文路径乱码 | 所有命令都按 UTF-8 运行。如果你自己写 PowerShell 命令，路径用单引号。 |
 | 升级后工程不见了 | 工程在工作区，不在 Skill 目录。`dnfmodel workspace` 看位置；`dnfmodel projects` 列出。 |

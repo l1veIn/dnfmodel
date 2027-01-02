@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "default_weapon": "rod",
+  "weapons": [
+    {
+      "kind": "rod",
+      "label": "原版短杖",
+      "layers": [
+        "mg_rod0000d",
+        "mg_rod0000c"
+      ]
+    }
+  ],
+  "native_weapon_b_after_layer": null,
+  "note": "黑白衣身沿用原雪人衣的明暗色阶，保留原版红围巾，去除纽扣。帽和袖保持原版层序，短杖可单独切换。"
+}

@@ -180,7 +180,7 @@ def _write_frame(src, path):
     tmp = path.with_name(f".{path.stem}.{os.getpid()}.tmp")
     try:
         shutil.copyfile(src, tmp)
-        os.replace(tmp, path)
+        env.replace_file(tmp, path)
     finally:
         if tmp.exists():
             tmp.unlink()

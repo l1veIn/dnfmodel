@@ -1,0 +1,1104 @@
+{
+  "source": "beenee_86_fantasy_b0fa6c23",
+  "local_directory": "output/ani_workbench_v01/animations",
+  "note": "历史社区 ANI 的局部参考。slots 与 steps 均从 0 起算，区间含首尾。相邻重复槽合并时长。工作台逐槽复核，省略回环、事件与位置变化。未匹配的帧用工作台默认速度。",
+  "default_speed_slots": [
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    109,
+    110,
+    111,
+    112,
+    113,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    150,
+    163,
+    164,
+    188,
+    194,
+    195,
+    216,
+    225,
+    226,
+    236,
+    245
+  ],
+  "spans": [
+    {
+      "slots": [
+        0,
+        8
+      ],
+      "id": "ani_6421e3c76ecbb1ac97eb1135",
+      "path": "character/swordman/atanimation/rest.ani",
+      "steps": [
+        8,
+        16
+      ],
+      "total_steps": 21,
+      "delay_ms": [
+        800,
+        200,
+        300,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ]
+    },
+    {
+      "slots": [
+        9,
+        12
+      ],
+      "id": "ani_05d0d28baaa8e0b321916b5a",
+      "path": "character/swordman/atanimation/stay.ani",
+      "steps": [
+        0,
+        3
+      ],
+      "total_steps": 4,
+      "delay_ms": [
+        800,
+        200,
+        300,
+        200
+      ]
+    },
+    {
+      "slots": [
+        13,
+        22
+      ],
+      "id": "ani_b9513c0bd0029c743a521d60",
+      "path": "character/swordman/atanimation/move.ani",
+      "steps": [
+        0,
+        9
+      ],
+      "total_steps": 10,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ]
+    },
+    {
+      "slots": [
+        31,
+        35
+      ],
+      "id": "ani_333ab9ccf9c0566d3d8a7d18",
+      "path": "character/swordman/atanimation/excalibur1.ani",
+      "steps": [
+        0,
+        5
+      ],
+      "total_steps": 6,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80,
+        160
+      ]
+    },
+    {
+      "slots": [
+        42,
+        47
+      ],
+      "id": "ani_e9501949dd45f6fbad3f3a1c",
+      "path": "character/swordman/atanimation/jumpattack.ani",
+      "steps": [
+        0,
+        5
+      ],
+      "total_steps": 11,
+      "delay_ms": [
+        100,
+        50,
+        50,
+        40,
+        30,
+        30
+      ]
+    },
+    {
+      "slots": [
+        48,
+        52
+      ],
+      "id": "ani_ef15f4a44d5fc6ef651574c0",
+      "path": "character/swordman/atanimation/attack1.ani",
+      "steps": [
+        0,
+        5
+      ],
+      "total_steps": 6,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80,
+        210
+      ]
+    },
+    {
+      "slots": [
+        53,
+        57
+      ],
+      "id": "ani_6e51aa5a0baac8f219d19c9e",
+      "path": "character/swordman/atanimation/attack2.ani",
+      "steps": [
+        0,
+        4
+      ],
+      "total_steps": 5,
+      "delay_ms": [
+        70,
+        70,
+        70,
+        70,
+        185
+      ]
+    },
+    {
+      "slots": [
+        58,
+        63
+      ],
+      "id": "ani_61f1778e5750559233f3c6bf",
+      "path": "character/swordman/atanimation/attack5.ani",
+      "steps": [
+        0,
+        5
+      ],
+      "total_steps": 6,
+      "delay_ms": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        200
+      ]
+    },
+    {
+      "slots": [
+        64,
+        72
+      ],
+      "id": "ani_43653a034c9eb627f9c3d63c",
+      "path": "character/swordman/atanimation/siryun.ani",
+      "steps": [
+        0,
+        8
+      ],
+      "total_steps": 9,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ]
+    },
+    {
+      "slots": [
+        73,
+        77
+      ],
+      "id": "ani_02f670495cc2c817a86de3e0",
+      "path": "character/swordman/atanimation/gorecross.ani",
+      "steps": [
+        5,
+        10
+      ],
+      "total_steps": 11,
+      "delay_ms": [
+        50,
+        50,
+        50,
+        50,
+        150
+      ]
+    },
+    {
+      "slots": [
+        78,
+        80
+      ],
+      "id": "ani_ef5cc236ab425aa22bbdc5b0",
+      "path": "character/swordman/atanimation/liftslash.ani",
+      "steps": [
+        2,
+        7
+      ],
+      "total_steps": 8,
+      "delay_ms": [
+        80,
+        80,
+        320
+      ]
+    },
+    {
+      "slots": [
+        81,
+        83
+      ],
+      "id": "ani_6154580d89ccf1610492c582",
+      "path": "character/swordman/atanimation/changeswordice.ani",
+      "steps": [
+        0,
+        2
+      ],
+      "total_steps": 11,
+      "delay_ms": [
+        80,
+        80,
+        80
+      ]
+    },
+    {
+      "slots": [
+        84,
+        87
+      ],
+      "id": "ani_23c1cc034c928f2548791cfa",
+      "path": "character/swordman/atanimation/weaponcomboheavy2_body.ani",
+      "steps": [
+        1,
+        5
+      ],
+      "total_steps": 6,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        240
+      ]
+    },
+    {
+      "slots": [
+        88,
+        90
+      ],
+      "id": "ani_0d82b750d7557eba69a8b28d",
+      "path": "character/swordman/atanimation/excalibur3.ani",
+      "steps": [
+        2,
+        6
+      ],
+      "total_steps": 7,
+      "delay_ms": [
+        80,
+        80,
+        240
+      ]
+    },
+    {
+      "slots": [
+        91,
+        96
+      ],
+      "id": "ani_1acc0d16dedaff23d86fefeb",
+      "path": "character/swordman/atanimation/blooddancefinish.ani",
+      "steps": [
+        0,
+        11
+      ],
+      "total_steps": 12,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        70,
+        140,
+        360
+      ]
+    },
+    {
+      "slots": [
+        97,
+        102
+      ],
+      "id": "ani_39f8a24351a7665ad92c0c78",
+      "path": "character/swordman/atanimation/pikesword.ani",
+      "steps": [
+        0,
+        5
+      ],
+      "total_steps": 6,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ]
+    },
+    {
+      "slots": [
+        103,
+        108
+      ],
+      "id": "ani_8daf7627e182793122241272",
+      "path": "character/swordman/atanimation/starfall.ani",
+      "steps": [
+        0,
+        9
+      ],
+      "total_steps": 10,
+      "delay_ms": [
+        80,
+        320,
+        80,
+        80,
+        40,
+        80
+      ]
+    },
+    {
+      "slots": [
+        114,
+        117
+      ],
+      "id": "ani_3f4b9a822f3b438d384af4b5",
+      "path": "character/swordman/atanimation/hiddenblade_attak2.ani",
+      "steps": [
+        0,
+        3
+      ],
+      "total_steps": 4,
+      "delay_ms": [
+        70,
+        70,
+        70,
+        270
+      ]
+    },
+    {
+      "slots": [
+        118,
+        120
+      ],
+      "id": "ani_147d9353a969abb430f57f95",
+      "path": "character/swordman/atanimation/guard.ani",
+      "steps": [
+        0,
+        2
+      ],
+      "total_steps": 3,
+      "delay_ms": [
+        80,
+        80,
+        80
+      ]
+    },
+    {
+      "slots": [
+        121,
+        124
+      ],
+      "id": "ani_63bbbc9625a2058d1bfbe108",
+      "path": "character/swordman/atanimation/gigabladecast.ani",
+      "steps": [
+        0,
+        3
+      ],
+      "total_steps": 8,
+      "delay_ms": [
+        80,
+        100,
+        120,
+        120
+      ]
+    },
+    {
+      "slots": [
+        125,
+        131
+      ],
+      "id": "ani_763315ab641f2d5bf01a730c",
+      "path": "character/swordman/atanimation/scaffold.ani",
+      "steps": [
+        1,
+        7
+      ],
+      "total_steps": 8,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ]
+    },
+    {
+      "slots": [
+        132,
+        138
+      ],
+      "id": "ani_b0b2186cb85fd346a510e9b1",
+      "path": "character/swordman/atanimation/buff.ani",
+      "steps": [
+        0,
+        7
+      ],
+      "total_steps": 8,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80,
+        160
+      ]
+    },
+    {
+      "slots": [
+        146,
+        149
+      ],
+      "id": "ani_04085b9e2bb7cc7a50b85491",
+      "path": "character/swordman/atanimation/wildflowerstart_body.ani",
+      "steps": [
+        3,
+        6
+      ],
+      "total_steps": 7,
+      "delay_ms": [
+        50,
+        50,
+        50,
+        400
+      ]
+    },
+    {
+      "slots": [
+        151,
+        158
+      ],
+      "id": "ani_c0cf1d1b52fca07f4bf50245",
+      "path": "character/swordman/atanimation/dash.ani",
+      "steps": [
+        0,
+        7
+      ],
+      "total_steps": 8,
+      "delay_ms": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ]
+    },
+    {
+      "slots": [
+        159,
+        162
+      ],
+      "id": "ani_70dd70676d7d33d4c9825148",
+      "path": "character/swordman/atanimation/innerbladeattack1.ani",
+      "steps": [
+        0,
+        3
+      ],
+      "total_steps": 7,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80
+      ]
+    },
+    {
+      "slots": [
+        165,
+        167
+      ],
+      "id": "ani_b762a6f6043c04725c8005b5",
+      "path": "character/swordman/atanimation/chainslash02_body.ani",
+      "steps": [
+        1,
+        8
+      ],
+      "total_steps": 9,
+      "delay_ms": [
+        60,
+        60,
+        360
+      ]
+    },
+    {
+      "slots": [
+        168,
+        173
+      ],
+      "id": "ani_825847d60fb6d5d712821618",
+      "path": "character/swordman/atanimation/gigabladeslash.ani",
+      "steps": [
+        0,
+        5
+      ],
+      "total_steps": 12,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        80
+      ]
+    },
+    {
+      "slots": [
+        174,
+        176
+      ],
+      "id": "ani_4e51d274acec50729483aed7",
+      "path": "character/swordman/atanimation/flash2.ani",
+      "steps": [
+        6,
+        9
+      ],
+      "total_steps": 10,
+      "delay_ms": [
+        50,
+        50,
+        100
+      ]
+    },
+    {
+      "slots": [
+        177,
+        184
+      ],
+      "id": "ani_cd80d1c286c747cfceeadcb9",
+      "path": "character/swordman/atanimation/groupdance.ani",
+      "steps": [
+        2,
+        12
+      ],
+      "total_steps": 13,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80,
+        80,
+        160,
+        80,
+        240
+      ]
+    },
+    {
+      "slots": [
+        185,
+        187
+      ],
+      "id": "ani_fb37b9e9a93b731565644bcb",
+      "path": "character/swordman/atanimation/frenzy.ani",
+      "steps": [
+        3,
+        5
+      ],
+      "total_steps": 6,
+      "delay_ms": [
+        60,
+        120,
+        120
+      ]
+    },
+    {
+      "slots": [
+        189,
+        193
+      ],
+      "id": "ani_f561409469e67b3305156a89",
+      "path": "character/swordman/atanimation/nearblowpierce.ani",
+      "steps": [
+        1,
+        5
+      ],
+      "total_steps": 6,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80,
+        200
+      ]
+    },
+    {
+      "slots": [
+        196,
+        199
+      ],
+      "id": "ani_a642ad536acde0aa47a7f737",
+      "path": "character/swordman/atanimation/nearblowpiercebackslash.ani",
+      "steps": [
+        1,
+        4
+      ],
+      "total_steps": 5,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80
+      ]
+    },
+    {
+      "slots": [
+        200,
+        204
+      ],
+      "id": "ani_02f670495cc2c817a86de3e0",
+      "path": "character/swordman/atanimation/gorecross.ani",
+      "steps": [
+        0,
+        4
+      ],
+      "total_steps": 11,
+      "delay_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "slots": [
+        205,
+        209
+      ],
+      "id": "ani_e6cf2ec1dd40d62dfa5ee557",
+      "path": "character/swordman/atanimation/dualweapon_blunt02_body.ani",
+      "steps": [
+        1,
+        5
+      ],
+      "total_steps": 6,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        80,
+        185
+      ]
+    },
+    {
+      "slots": [
+        210,
+        215
+      ],
+      "id": "ani_92b49f07810c80f44c341c57",
+      "path": "character/swordman/atanimation/dualweapon_blunt03_body.ani",
+      "steps": [
+        0,
+        6
+      ],
+      "total_steps": 7,
+      "delay_ms": [
+        80,
+        80,
+        80,
+        100,
+        80,
+        280
+      ]
+    },
+    {
+      "slots": [
+        217,
+        221
+      ],
+      "id": "ani_67f6182eaf2b9a89bfa5bc7f",
+      "path": "character/swordman/atanimation/cometblade02atka_body.ani",
+      "steps": [
+        23,
+        38
+      ],
+      "total_steps": 39,
+      "delay_ms": [
+        60,
+        60,
+        60,
+        60,
+        720
+      ]
+    },
+    {
+      "slots": [
+        222,
+        224
+      ],
+      "id": "ani_caa6d53a41cb3d6c8ed8cd11",
+      "path": "character/swordman/atanimation/wildflowerend_body.ani",
+      "steps": [
+        2,
+        8
+      ],
+      "total_steps": 9,
+      "delay_ms": [
+        50,
+        50,
+        250
+      ]
+    },
+    {
+      "slots": [
+        227,
+        231
+      ],
+      "id": "ani_38443ee4ce8503f3aaa1a1a2",
+      "path": "character/swordman/atanimation/bladeattack03_body.ani",
+      "steps": [
+        1,
+        5
+      ],
+      "total_steps": 8,
+      "delay_ms": [
+        50,
+        50,
+        50,
+        50,
+        50
+      ]
+    },
+    {
+      "slots": [
+        232,
+        235
+      ],
+      "id": "ani_35c0c9352d61f39a5aa92e0e",
+      "path": "character/swordman/atanimation/blade2ndeffect_body.ani",
+      "steps": [
+        0,
+        3
+      ],
+      "total_steps": 8,
+      "delay_ms": [
+        300,
+        300,
+        300,
+        300
+      ]
+    },
+    {
+      "slots": [
+        237,
+        240
+      ],
+      "id": "ani_9ecb062fe2de4023f1802d7c",
+      "path": "character/swordman/atanimation/lastordercast_body.ani",
+      "steps": [
+        0,
+        9
+      ],
+      "total_steps": 10,
+      "delay_ms": [
+        60,
+        60,
+        60,
+        420
+      ]
+    },
+    {
+      "slots": [
+        241,
+        244
+      ],
+      "id": "ani_e78adf8d35f8ac71d11808b3",
+      "path": "character/swordman/atanimation/lastorderattack_body.ani",
+      "steps": [
+        0,
+        13
+      ],
+      "total_steps": 14,
+      "delay_ms": [
+        30,
+        30,
+        60,
+        660
+      ]
+    }
+  ],
+  "grip_note": "500 × 500 原版坐标。候选由默认太刀与人物图层相交估算，按同骨架旧工程排除背刀非持握等误点，保留已校对的待机和跑步。",
+  "preserved_hints": [
+    9,
+    10,
+    11,
+    12,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158
+  ],
+  "adjusted": {
+    "73": [
+      300,
+      332
+    ],
+    "131": [
+      218,
+      322
+    ],
+    "138": [
+      218,
+      322
+    ],
+    "173": [
+      214,
+      346
+    ],
+    "190": [
+      264,
+      298
+    ],
+    "226": [
+      231,
+      318
+    ],
+    "69": [
+      299,
+      316
+    ],
+    "82": [
+      218,
+      297
+    ],
+    "83": [
+      217,
+      293
+    ],
+    "86": [
+      290,
+      368
+    ],
+    "65": [
+      225,
+      349
+    ],
+    "101": [
+      373,
+      298
+    ],
+    "128": [
+      223,
+      327
+    ],
+    "139": [
+      215,
+      317
+    ],
+    "181": [
+      225,
+      343
+    ]
+  },
+  "ignored": [
+    143,
+    232,
+    233,
+    234,
+    235
+  ],
+  "contact_adjustment": {
+    "30": [
+      -10,
+      -3
+    ],
+    "34": [
+      -9,
+      -4
+    ],
+    "38": [
+      -4,
+      3
+    ],
+    "39": [
+      -1,
+      0
+    ],
+    "40": [
+      -2,
+      1
+    ],
+    "43": [
+      2,
+      -2
+    ],
+    "46": [
+      0,
+      -6
+    ],
+    "50": [
+      1,
+      -1
+    ],
+    "51": [
+      2,
+      -1
+    ],
+    "53": [
+      0,
+      -2
+    ],
+    "59": [
+      -2,
+      0
+    ],
+    "60": [
+      -5,
+      0
+    ],
+    "66": [
+      1,
+      -1
+    ],
+    "67": [
+      5,
+      0
+    ],
+    "68": [
+      3,
+      0
+    ],
+    "92": [
+      4,
+      -3
+    ],
+    "93": [
+      1,
+      -1
+    ],
+    "106": [
+      4,
+      0
+    ],
+    "110": [
+      0,
+      -2
+    ],
+    "122": [
+      1,
+      1
+    ],
+    "141": [
+      0,
+      1
+    ],
+    "160": [
+      -4,
+      -6
+    ],
+    "161": [
+      -4,
+      -5
+    ],
+    "163": [
+      -3,
+      1
+    ],
+    "164": [
+      1,
+      0
+    ],
+    "178": [
+      -1,
+      -3
+    ],
+    "195": [
+      2,
+      -2
+    ],
+    "206": [
+      2,
+      -2
+    ],
+    "209": [
+      4,
+      -2
+    ],
+    "211": [
+      4,
+      2
+    ],
+    "212": [
+      -14,
+      6
+    ],
+    "217": [
+      2,
+      -2
+    ],
+    "222": [
+      4,
+      -1
+    ],
+    "225": [
+      -25,
+      -9
+    ],
+    "227": [
+      2,
+      3
+    ],
+    "243": [
+      -4,
+      -6
+    ],
+    "244": [
+      -4,
+      -5
+    ]
+  }
+}

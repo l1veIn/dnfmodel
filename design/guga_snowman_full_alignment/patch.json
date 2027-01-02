@@ -1,0 +1,53 @@
+{
+  "title": "小咕嘎 · 炭灰雪人衣精修",
+  "version": 1,
+  "class": "mage",
+  "equipment": "equipment",
+  "frames": 174,
+  "canvas": 500,
+  "materials": "mage_cool_black_snowman",
+  "out": "guga_snowman_full_alignment_v01",
+  "master": "master.png",
+  "npk_stem": "A_Guga_FMage_Snowman_CoolBlackFit_HeadAlignment",
+  "body": "skin/mg_body0000",
+  "composite_order": [
+    "skin/mg_body0000",
+    "coat/mg_coat17705d",
+    "cap/mg_cap20200b",
+    "coat/mg_coat17705a",
+    "cap/mg_cap20200a",
+    "coat/mg_coat17705c"
+  ],
+  "figure_layers": [
+    "skin/mg_body0000",
+    "coat/mg_coat17705d",
+    "coat/mg_coat17705a",
+    "coat/mg_coat17705c"
+  ],
+  "cover_layers": [
+    "coat/mg_coat17705d",
+    "cap/mg_cap20200b",
+    "coat/mg_coat17705a",
+    "cap/mg_cap20200a",
+    "coat/mg_coat17705c"
+  ],
+  "standing_frames": [
+    10,
+    11,
+    12,
+    13
+  ],
+  "graft_hands": false,
+  "weapon": {
+    "kind": "rod",
+    "label": "原版短杖",
+    "layers": [
+      "mg_rod0000d",
+      "mg_rod0000c"
+    ]
+  },
+  "character": {
+    "name": "小咕嘎"
+  },
+  "license_note": "社区二创形象动作审图。形象来源授权待核实。"
+}

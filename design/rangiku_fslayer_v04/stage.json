@@ -1,0 +1,3455 @@
+{
+  "schema": 1,
+  "grip": {
+    "0": [
+      {
+        "sha": "85fcebf0781d4597",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "1": [
+      {
+        "sha": "2a1b3bac82198ee4",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "2": [
+      {
+        "sha": "aa7e4d411cb20d56",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "3": [
+      {
+        "sha": "f28bffc5f6719237",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "4": [
+      {
+        "sha": "aea28cd952da9cba",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "5": [
+      {
+        "sha": "113e9b3728d64d7e",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "6": [
+      {
+        "sha": "e717e47d93854518",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "7": [
+      {
+        "sha": "f043a718a42e49b1",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "8": [
+      {
+        "sha": "7adf16f97b631e49",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "9": [
+      {
+        "sha": "77142ebd99851da9",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "10": [
+      {
+        "sha": "eaa85c150770d65f",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "11": [
+      {
+        "sha": "a33925e7b317754d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "12": [
+      {
+        "sha": "eaa85c150770d65f",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "13": [
+      {
+        "sha": "8238f1b073d8b577",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "14": [
+      {
+        "sha": "db47e13c231b94e0",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "15": [
+      {
+        "sha": "a569ed6b80078c0b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "16": [
+      {
+        "sha": "04b1b9e7b58811c2",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "17": [
+      {
+        "sha": "9f89d937657f636c",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "18": [
+      {
+        "sha": "4adda6f653dca638",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "19": [
+      {
+        "sha": "aff259ccad196001",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "20": [
+      {
+        "sha": "ab962b65aff22540",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "21": [
+      {
+        "sha": "d6788aaa6c0fc877",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "22": [
+      {
+        "sha": "2ef67d12c9aacc94",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "23": [
+      {
+        "sha": "2ae39059237961d0",
+        "weapon": "all",
+        "flagged": false,
+        "manual": true,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "24": [
+      {
+        "sha": "2ecc0f3a69d2e76a",
+        "weapon": "all",
+        "flagged": false,
+        "manual": true,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "25": [
+      {
+        "sha": "ec2875f48f9ed277",
+        "weapon": "all",
+        "flagged": false,
+        "manual": true,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "26": [
+      {
+        "sha": "d8c49d2a42981a13",
+        "weapon": "all",
+        "flagged": false,
+        "manual": true,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "27": [
+      {
+        "sha": "602198dc5efea2ad",
+        "weapon": "all",
+        "flagged": false,
+        "manual": true,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "28": [
+      {
+        "sha": "b4b8719e3cd0dfca",
+        "weapon": "all",
+        "flagged": false,
+        "manual": true,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "29": [
+      {
+        "sha": "d731f7abf755a710",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "30": [
+      {
+        "sha": "104d34d817fc02a5",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "31": [
+      {
+        "sha": "e151180df2aefb46",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "32": [
+      {
+        "sha": "a1da2d3f12263a3f",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "33": [
+      {
+        "sha": "301f8185c6230070",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "34": [
+      {
+        "sha": "e744ff959685d04a",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "35": [
+      {
+        "sha": "0f627a002afce7af",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "36": [
+      {
+        "sha": "479628c991f2ec91",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "37": [
+      {
+        "sha": "da51dab0354790d6",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "38": [
+      {
+        "sha": "08fa3481b8bd4112",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "39": [
+      {
+        "sha": "2807169ba302cb8b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "40": [
+      {
+        "sha": "6972e309e1432881",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "41": [
+      {
+        "sha": "2de48e778775b913",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "42": [
+      {
+        "sha": "6227b5f5fdd8a906",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "43": [
+      {
+        "sha": "7c06b2e389279b91",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "44": [
+      {
+        "sha": "000091e79afee825",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "45": [
+      {
+        "sha": "225723f86af40771",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "46": [
+      {
+        "sha": "afb72d6d5ce70fd0",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "47": [
+      {
+        "sha": "eb2bf9f53f13c9a2",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "48": [
+      {
+        "sha": "bec46335155fe4d8",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "49": [
+      {
+        "sha": "7fd29ef74465477b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "50": [
+      {
+        "sha": "6d3e6251dcf7f0bf",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "51": [
+      {
+        "sha": "e2a726dcf448e815",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "52": [
+      {
+        "sha": "e87a3643c77e02fb",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "53": [
+      {
+        "sha": "2ca2868c7f9fd6b7",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "54": [
+      {
+        "sha": "02e64334c9421bae",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "55": [
+      {
+        "sha": "de61519c94ca746d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "56": [
+      {
+        "sha": "4c334c47ccd6e71d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "57": [
+      {
+        "sha": "8ad3f486e779d861",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "58": [
+      {
+        "sha": "059526809b44c5e2",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "59": [
+      {
+        "sha": "e532fba5e46bcb4e",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "60": [
+      {
+        "sha": "7adcf5b3125e5d1e",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "61": [
+      {
+        "sha": "1ccafcd90b482482",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "62": [
+      {
+        "sha": "a36772e98be95d60",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "63": [
+      {
+        "sha": "0e322105ea36ab77",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "64": [
+      {
+        "sha": "b76225672f587256",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "65": [
+      {
+        "sha": "06170aaa17bff5c8",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "66": [
+      {
+        "sha": "3bc3af204e314b0b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "67": [
+      {
+        "sha": "e2ad5d769fef753d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "68": [
+      {
+        "sha": "fc1c13d13eb78c40",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "69": [
+      {
+        "sha": "a1f925b5a0edddb4",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "70": [
+      {
+        "sha": "18bbb264001e262d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "71": [
+      {
+        "sha": "8127ef6d2ae8cf60",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "72": [
+      {
+        "sha": "5813e5d9edce1d40",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "73": [
+      {
+        "sha": "1961923b51dded00",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "74": [
+      {
+        "sha": "52e54c171843d6b1",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "75": [
+      {
+        "sha": "e6d563082f373b22",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "76": [
+      {
+        "sha": "79adab0c2b3a2681",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "77": [
+      {
+        "sha": "dbe8c8c81c46540e",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "78": [
+      {
+        "sha": "2abae204888a7ad4",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "79": [
+      {
+        "sha": "83fc38a5dd71c03a",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "80": [
+      {
+        "sha": "65229265cf754f37",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "81": [
+      {
+        "sha": "17234e88a7bf587f",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "82": [
+      {
+        "sha": "56035eaff093b4eb",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "83": [
+      {
+        "sha": "d14c69a4302a1748",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "84": [
+      {
+        "sha": "56ffe64c8e596849",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "85": [
+      {
+        "sha": "e5fddd61f44960d5",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "86": [
+      {
+        "sha": "d38f5949244d4aae",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "87": [
+      {
+        "sha": "d709c017e4a7be77",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "88": [
+      {
+        "sha": "2b6555edb5af0edc",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "89": [
+      {
+        "sha": "096dad150fdfecda",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "90": [
+      {
+        "sha": "bf061af0839dc453",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "91": [
+      {
+        "sha": "82df2985d3b38eca",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "92": [
+      {
+        "sha": "59c037207f68dd14",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "93": [
+      {
+        "sha": "a93b3ab32864f5f3",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "94": [
+      {
+        "sha": "413fae30641d4a44",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "95": [
+      {
+        "sha": "ea85a7952c6a4703",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "96": [
+      {
+        "sha": "4ec9a4be239c918b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "97": [
+      {
+        "sha": "a641407d973b29f9",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "98": [
+      {
+        "sha": "47819c0c0bb6716d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "99": [
+      {
+        "sha": "29486ca1772ebf9c",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "100": [
+      {
+        "sha": "45ba4c5597ee364a",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "101": [
+      {
+        "sha": "f9b3284f2a88e0f4",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "102": [
+      {
+        "sha": "d833af414a20016d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "103": [
+      {
+        "sha": "b9ae84fc66d5f2a1",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "104": [
+      {
+        "sha": "d8015566ca2d8816",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "105": [
+      {
+        "sha": "86a3bdac26d42cd6",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "106": [
+      {
+        "sha": "e7877bd40037b04d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "107": [
+      {
+        "sha": "cbaf0d5fa54c2247",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "108": [
+      {
+        "sha": "7bb516642c04245f",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "109": [
+      {
+        "sha": "49700d09de486f45",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "110": [
+      {
+        "sha": "659faee1b986ac25",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "111": [
+      {
+        "sha": "37a5adebecfb4721",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "112": [
+      {
+        "sha": "ff6a7920533a929f",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "113": [
+      {
+        "sha": "8f63b07a53495787",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "114": [
+      {
+        "sha": "a6e4b54103a90be7",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "115": [
+      {
+        "sha": "6344f98361e0e718",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "116": [
+      {
+        "sha": "204395c9998509a1",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "117": [
+      {
+        "sha": "0559850d8b34baa2",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "118": [
+      {
+        "sha": "9dca45dc71149723",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "119": [
+      {
+        "sha": "3fe0f81298bdef84",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "120": [
+      {
+        "sha": "f6e392f2f8e46b68",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "121": [
+      {
+        "sha": "68ab17fbd13519e4",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "122": [
+      {
+        "sha": "ae6f2a6033021504",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "123": [
+      {
+        "sha": "0e1496cd7855fdba",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "124": [
+      {
+        "sha": "1f9559e9c7a6504d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "125": [
+      {
+        "sha": "e932a27d5bfb3833",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "126": [
+      {
+        "sha": "546077730b904987",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "127": [
+      {
+        "sha": "82864ac4fd199b3b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "128": [
+      {
+        "sha": "c7e1d20c20bbc5d3",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "129": [
+      {
+        "sha": "fcf9ff8fa8a0c758",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "130": [
+      {
+        "sha": "555601695bb33fab",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "131": [
+      {
+        "sha": "375c10d3d7746a39",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "132": [
+      {
+        "sha": "0dad1832836f5c3b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "133": [
+      {
+        "sha": "56e7f8e10ea5404e",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "134": [
+      {
+        "sha": "6fc31030faefaa98",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "135": [
+      {
+        "sha": "995219ca64c78e44",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "136": [
+      {
+        "sha": "de10f3bc5d3a5169",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "137": [
+      {
+        "sha": "7cf8dba200a894a7",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "138": [
+      {
+        "sha": "5c35861c65a46107",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "139": [
+      {
+        "sha": "e27d353f75ec9eae",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "140": [
+      {
+        "sha": "c812b3e73ae713a8",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "141": [
+      {
+        "sha": "5f12e202181b74ff",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "142": [
+      {
+        "sha": "c54a54407f84b4fa",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "143": [
+      {
+        "sha": "e67d270277378cb7",
+        "weapon": "all",
+        "flagged": false,
+        "manual": true,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "144": [
+      {
+        "sha": "fe47cb573ea9fab1",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "145": [
+      {
+        "sha": "894b9d0fe2b1787a",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "146": [
+      {
+        "sha": "219ae2f80374d407",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "147": [
+      {
+        "sha": "bcae32d4a8fd8c4d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "148": [
+      {
+        "sha": "5940050158ee3570",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "149": [
+      {
+        "sha": "bcae32d4a8fd8c4d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "150": [
+      {
+        "sha": "5a84672e8598aaa8",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "151": [
+      {
+        "sha": "c45796a191de8c4d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "152": [
+      {
+        "sha": "11387e24e4b0bd38",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "153": [
+      {
+        "sha": "079be7b74ff371a2",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "154": [
+      {
+        "sha": "7f57f5a0795a7007",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "155": [
+      {
+        "sha": "1ec172ba3366265b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "156": [
+      {
+        "sha": "dd02af86919268b2",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "157": [
+      {
+        "sha": "970bbf5a93eea14b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "158": [
+      {
+        "sha": "6a75cf23c9a68f81",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "159": [
+      {
+        "sha": "65aad57f84ffddce",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "160": [
+      {
+        "sha": "54e30a7720988d77",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "161": [
+      {
+        "sha": "acd68ddb281407bd",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "162": [
+      {
+        "sha": "a80996d21fb73598",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "163": [
+      {
+        "sha": "5d1053ac320aa892",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "164": [
+      {
+        "sha": "9dba78cc267415d5",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "165": [
+      {
+        "sha": "1754289269e9be2a",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "166": [
+      {
+        "sha": "5bd1260e9ab06521",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "167": [
+      {
+        "sha": "b9bcdd26539ac970",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "168": [
+      {
+        "sha": "5a69c1c12fd587c7",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "169": [
+      {
+        "sha": "2af9c694f385997d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "170": [
+      {
+        "sha": "eb9f5deddefa3892",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "171": [
+      {
+        "sha": "2af9c694f385997d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "172": [
+      {
+        "sha": "a16bc3315981633b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "173": [
+      {
+        "sha": "2af9c694f385997d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "174": [
+      {
+        "sha": "2892d537cc87305b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "175": [
+      {
+        "sha": "7afca33dda0ab55b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "176": [
+      {
+        "sha": "085c97e2a34c46a6",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "177": [
+      {
+        "sha": "0e08ace355cc2e09",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "178": [
+      {
+        "sha": "faeb9ed867aa044d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "179": [
+      {
+        "sha": "0edb6eab20795c2b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "180": [
+      {
+        "sha": "0a5fed7e57fdf22c",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "181": [
+      {
+        "sha": "95569222db8c3137",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "182": [
+      {
+        "sha": "36b080fd5b3422ec",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "183": [
+      {
+        "sha": "0fc43943b856ac30",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "184": [
+      {
+        "sha": "5518421432b8f21b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "185": [
+      {
+        "sha": "295cf7865b9af367",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "186": [
+      {
+        "sha": "6791b52c9a5b3a5d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "187": [
+      {
+        "sha": "6fad60861ffaca97",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "188": [
+      {
+        "sha": "6791b52c9a5b3a5d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "189": [
+      {
+        "sha": "78c7c666de35ec38",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "190": [
+      {
+        "sha": "8aaf79bbf0a4f268",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "191": [
+      {
+        "sha": "c8a39e533f9fc26b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "192": [
+      {
+        "sha": "177b882f8b182608",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "193": [
+      {
+        "sha": "7b5b45432218385d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "194": [
+      {
+        "sha": "ae907fabe64ce289",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "195": [
+      {
+        "sha": "dbb31ac804ddb8f3",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "196": [
+      {
+        "sha": "97aa03bf1e1e7787",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "197": [
+      {
+        "sha": "d87f3e4088a10683",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "198": [
+      {
+        "sha": "ea287aa10bf3a401",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "199": [
+      {
+        "sha": "8dbeeb653441c4dc",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "200": [
+      {
+        "sha": "47c0bf38d7560a2a",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "201": [
+      {
+        "sha": "c21de2a12e2536e2",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "202": [
+      {
+        "sha": "100981bcc7646025",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "203": [
+      {
+        "sha": "253def44e0ce72f4",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "204": [
+      {
+        "sha": "443c38d9c9502cf6",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "205": [
+      {
+        "sha": "7241cabcf8ef6ef4",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "206": [
+      {
+        "sha": "3f6ae3bf7e1cffed",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "207": [
+      {
+        "sha": "61d940e8785c3ae6",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "208": [
+      {
+        "sha": "6107a57d62af0c45",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "209": [
+      {
+        "sha": "7272ca3f6620f75c",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "210": [
+      {
+        "sha": "894f906f459583a1",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "211": [
+      {
+        "sha": "c0dd38085944d3cc",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "212": [
+      {
+        "sha": "a6d9e0dbf42088f6",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "213": [
+      {
+        "sha": "d0aa666c50e70f16",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "214": [
+      {
+        "sha": "f98d3b4a92527b81",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "215": [
+      {
+        "sha": "6b90b91188f92c68",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "216": [
+      {
+        "sha": "9788a8676f3a268f",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "217": [
+      {
+        "sha": "dbb31ac804ddb8f3",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "218": [
+      {
+        "sha": "97aa03bf1e1e7787",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "219": [
+      {
+        "sha": "d87f3e4088a10683",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "220": [
+      {
+        "sha": "ea287aa10bf3a401",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "221": [
+      {
+        "sha": "8dbeeb653441c4dc",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "222": [
+      {
+        "sha": "875ef6f6b7faec0b",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "223": [
+      {
+        "sha": "8814a207acbc03d9",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "224": [
+      {
+        "sha": "04dc54644387ccdf",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "225": [
+      {
+        "sha": "127cf43b74b50f90",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "226": [
+      {
+        "sha": "254399b8cd33e775",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "227": [
+      {
+        "sha": "2d5c30a72a4173e7",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "228": [
+      {
+        "sha": "1d6e4d0ea122dcff",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "229": [
+      {
+        "sha": "4b2c2f8e7fb30561",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "230": [
+      {
+        "sha": "c0a78ff2ce71147d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "231": [
+      {
+        "sha": "53fcdb7576195885",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "232": [
+      {
+        "sha": "36a7e97b7f25e397",
+        "weapon": "all",
+        "flagged": false,
+        "manual": true,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "233": [
+      {
+        "sha": "73237cbcb233e30f",
+        "weapon": "all",
+        "flagged": false,
+        "manual": true,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "234": [
+      {
+        "sha": "45123eb19acdc45e",
+        "weapon": "all",
+        "flagged": false,
+        "manual": true,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "235": [
+      {
+        "sha": "73237cbcb233e30f",
+        "weapon": "all",
+        "flagged": false,
+        "manual": true,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "236": [
+      {
+        "sha": "d65907060f289e50",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "237": [
+      {
+        "sha": "1cd7dcd0d555a5fd",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "238": [
+      {
+        "sha": "6097c960db645f34",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "239": [
+      {
+        "sha": "17317ca498599241",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "240": [
+      {
+        "sha": "9e683d3032b89c58",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "241": [
+      {
+        "sha": "05584e5588407ef5",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "242": [
+      {
+        "sha": "f089ef09968c87e6",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "243": [
+      {
+        "sha": "f7be25ad6ac16dae",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "244": [
+      {
+        "sha": "7451845abb30bda1",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ],
+    "245": [
+      {
+        "sha": "d6ff62ac6d096c5d",
+        "weapon": "all",
+        "flagged": false,
+        "manual": false,
+        "report_mtime": 1797385440.6569116,
+        "t": "2026-12-18T02:34:38+08:00"
+      }
+    ]
+  },
+  "poses": {
+    "sig": "246:1797341684422388900",
+    "frames": {
+      "0": [
+        115,
+        47
+      ],
+      "1": [
+        115,
+        47
+      ],
+      "2": [
+        115,
+        48
+      ],
+      "3": [
+        115,
+        48
+      ],
+      "4": [
+        115,
+        50
+      ],
+      "5": [
+        115,
+        53
+      ],
+      "6": [
+        115,
+        53
+      ],
+      "7": [
+        115,
+        53
+      ],
+      "8": [
+        115,
+        53
+      ],
+      "9": [
+        114,
+        50
+      ],
+      "10": [
+        114,
+        50
+      ],
+      "11": [
+        114,
+        50
+      ],
+      "12": [
+        114,
+        50
+      ],
+      "13": [
+        113,
+        35
+      ],
+      "14": [
+        111,
+        49
+      ],
+      "15": [
+        114,
+        56
+      ],
+      "16": [
+        114,
+        59
+      ],
+      "17": [
+        114,
+        38
+      ],
+      "18": [
+        114,
+        36
+      ],
+      "19": [
+        112,
+        40
+      ],
+      "20": [
+        113,
+        55
+      ],
+      "21": [
+        114,
+        53
+      ],
+      "22": [
+        114,
+        37
+      ],
+      "23": [
+        95,
+        102
+      ],
+      "24": [
+        95,
+        103
+      ],
+      "25": [
+        93,
+        80
+      ],
+      "26": [
+        92,
+        104
+      ],
+      "27": [
+        92,
+        103
+      ],
+      "28": [
+        92,
+        76
+      ],
+      "29": [
+        98,
+        79
+      ],
+      "30": [
+        83,
+        59
+      ],
+      "31": [
+        68,
+        87
+      ],
+      "32": [
+        64,
+        96
+      ],
+      "33": [
+        70,
+        102
+      ],
+      "34": [
+        76,
+        96
+      ],
+      "35": [
+        81,
+        82
+      ],
+      "36": [
+        98,
+        58
+      ],
+      "37": [
+        95,
+        54
+      ],
+      "38": [
+        87,
+        52
+      ],
+      "39": [
+        132,
+        54
+      ],
+      "40": [
+        135,
+        54
+      ],
+      "41": [
+        103,
+        60
+      ],
+      "42": [
+        89,
+        43
+      ],
+      "43": [
+        93,
+        52
+      ],
+      "44": [
+        113,
+        59
+      ],
+      "45": [
+        76,
+        61
+      ],
+      "46": [
+        77,
+        56
+      ],
+      "47": [
+        81,
+        56
+      ],
+      "48": [
+        98,
+        69
+      ],
+      "49": [
+        101,
+        65
+      ],
+      "50": [
+        107,
+        70
+      ],
+      "51": [
+        106,
+        71
+      ],
+      "52": [
+        105,
+        72
+      ],
+      "53": [
+        103,
+        74
+      ],
+      "54": [
+        103,
+        75
+      ],
+      "55": [
+        105,
+        73
+      ],
+      "56": [
+        105,
+        72
+      ],
+      "57": [
+        105,
+        70
+      ],
+      "58": [
+        102,
+        62
+      ],
+      "59": [
+        125,
+        69
+      ],
+      "60": [
+        120,
+        63
+      ],
+      "61": [
+        80,
+        95
+      ],
+      "62": [
+        69,
+        92
+      ],
+      "63": [
+        65,
+        89
+      ],
+      "64": [
+        98,
+        58
+      ],
+      "65": [
+        88,
+        70
+      ],
+      "66": [
+        73,
+        97
+      ],
+      "67": [
+        71,
+        96
+      ],
+      "68": [
+        73,
+        96
+      ],
+      "69": [
+        71,
+        99
+      ],
+      "70": [
+        77,
+        107
+      ],
+      "71": [
+        72,
+        105
+      ],
+      "72": [
+        70,
+        106
+      ],
+      "73": [
+        96,
+        72
+      ],
+      "74": [
+        97,
+        77
+      ],
+      "75": [
+        108,
+        81
+      ],
+      "76": [
+        108,
+        79
+      ],
+      "77": [
+        108,
+        79
+      ],
+      "78": [
+        110,
+        72
+      ],
+      "79": [
+        110,
+        74
+      ],
+      "80": [
+        109,
+        76
+      ],
+      "81": [
+        114,
+        53
+      ],
+      "82": [
+        119,
+        54
+      ],
+      "83": [
+        121,
+        53
+      ],
+      "84": [
+        110,
+        69
+      ],
+      "85": [
+        82,
+        82
+      ],
+      "86": [
+        81,
+        89
+      ],
+      "87": [
+        81,
+        86
+      ],
+      "88": [
+        71,
+        100
+      ],
+      "89": [
+        62,
+        100
+      ],
+      "90": [
+        62,
+        100
+      ],
+      "91": [
+        112,
+        63
+      ],
+      "92": [
+        124,
+        78
+      ],
+      "93": [
+        127,
+        81
+      ],
+      "94": [
+        111,
+        78
+      ],
+      "95": [
+        110,
+        76
+      ],
+      "96": [
+        111,
+        76
+      ],
+      "97": [
+        98,
+        80
+      ],
+      "98": [
+        85,
+        72
+      ],
+      "99": [
+        91,
+        95
+      ],
+      "100": [
+        94,
+        118
+      ],
+      "101": [
+        94,
+        118
+      ],
+      "102": [
+        96,
+        116
+      ],
+      "103": [
+        111,
+        69
+      ],
+      "104": [
+        117,
+        60
+      ],
+      "105": [
+        107,
+        73
+      ],
+      "106": [
+        95,
+        102
+      ],
+      "107": [
+        93,
+        103
+      ],
+      "108": [
+        93,
+        103
+      ],
+      "109": [
+        113,
+        80
+      ],
+      "110": [
+        97,
+        76
+      ],
+      "111": [
+        118,
+        77
+      ],
+      "112": [
+        85,
+        127
+      ],
+      "113": [
+        127,
+        81
+      ],
+      "114": [
+        107,
+        96
+      ],
+      "115": [
+        91,
+        103
+      ],
+      "116": [
+        81,
+        103
+      ],
+      "117": [
+        77,
+        105
+      ],
+      "118": [
+        108,
+        62
+      ],
+      "119": [
+        107,
+        69
+      ],
+      "120": [
+        107,
+        71
+      ],
+      "121": [
+        131,
+        60
+      ],
+      "122": [
+        121,
+        69
+      ],
+      "123": [
+        115,
+        76
+      ],
+      "124": [
+        114,
+        69
+      ],
+      "125": [
+        114,
+        48
+      ],
+      "126": [
+        115,
+        46
+      ],
+      "127": [
+        115,
+        46
+      ],
+      "128": [
+        114,
+        60
+      ],
+      "129": [
+        115,
+        78
+      ],
+      "130": [
+        115,
+        76
+      ],
+      "131": [
+        115,
+        76
+      ],
+      "132": [
+        114,
+        46
+      ],
+      "133": [
+        115,
+        47
+      ],
+      "134": [
+        117,
+        47
+      ],
+      "135": [
+        120,
+        47
+      ],
+      "136": [
+        117,
+        67
+      ],
+      "137": [
+        117,
+        63
+      ],
+      "138": [
+        116,
+        63
+      ],
+      "139": [
+        96,
+        61
+      ],
+      "140": [
+        102,
+        59
+      ],
+      "141": [
+        61,
+        96
+      ],
+      "142": [
+        59,
+        102
+      ],
+      "143": [
+        36,
+        105
+      ],
+      "144": [
+        57,
+        46
+      ],
+      "145": [
+        106,
+        54
+      ],
+      "146": [
+        91,
+        64
+      ],
+      "147": [
+        91,
+        64
+      ],
+      "148": [
+        91,
+        64
+      ],
+      "149": [
+        91,
+        64
+      ],
+      "150": [
+        85,
+        68
+      ],
+      "151": [
+        85,
+        83
+      ],
+      "152": [
+        73,
+        92
+      ],
+      "153": [
+        89,
+        77
+      ],
+      "154": [
+        91,
+        62
+      ],
+      "155": [
+        86,
+        89
+      ],
+      "156": [
+        72,
+        96
+      ],
+      "157": [
+        87,
+        80
+      ],
+      "158": [
+        87,
+        60
+      ],
+      "159": [
+        98,
+        84
+      ],
+      "160": [
+        100,
+        71
+      ],
+      "161": [
+        99,
+        72
+      ],
+      "162": [
+        98,
+        67
+      ],
+      "163": [
+        109,
+        66
+      ],
+      "164": [
+        118,
+        72
+      ],
+      "165": [
+        96,
+        76
+      ],
+      "166": [
+        92,
+        82
+      ],
+      "167": [
+        83,
+        69
+      ],
+      "168": [
+        72,
+        123
+      ],
+      "169": [
+        74,
+        83
+      ],
+      "170": [
+        95,
+        108
+      ],
+      "171": [
+        74,
+        83
+      ],
+      "172": [
+        72,
+        123
+      ],
+      "173": [
+        74,
+        83
+      ],
+      "174": [
+        82,
+        68
+      ],
+      "175": [
+        84,
+        68
+      ],
+      "176": [
+        87,
+        68
+      ],
+      "177": [
+        69,
+        108
+      ],
+      "178": [
+        72,
+        120
+      ],
+      "179": [
+        88,
+        61
+      ],
+      "180": [
+        78,
+        64
+      ],
+      "181": [
+        80,
+        83
+      ],
+      "182": [
+        79,
+        95
+      ],
+      "183": [
+        67,
+        94
+      ],
+      "184": [
+        64,
+        93
+      ],
+      "185": [
+        107,
+        60
+      ],
+      "186": [
+        108,
+        60
+      ],
+      "187": [
+        109,
+        60
+      ],
+      "188": [
+        108,
+        60
+      ],
+      "189": [
+        112,
+        63
+      ],
+      "190": [
+        106,
+        72
+      ],
+      "191": [
+        99,
+        98
+      ],
+      "192": [
+        98,
+        97
+      ],
+      "193": [
+        95,
+        96
+      ],
+      "194": [
+        109,
+        74
+      ],
+      "195": [
+        131,
+        68
+      ],
+      "196": [
+        122,
+        56
+      ],
+      "197": [
+        117,
+        65
+      ],
+      "198": [
+        105,
+        65
+      ],
+      "199": [
+        98,
+        65
+      ],
+      "200": [
+        98,
+        69
+      ],
+      "201": [
+        101,
+        89
+      ],
+      "202": [
+        113,
+        60
+      ],
+      "203": [
+        113,
+        62
+      ],
+      "204": [
+        111,
+        62
+      ],
+      "205": [
+        104,
+        73
+      ],
+      "206": [
+        90,
+        96
+      ],
+      "207": [
+        82,
+        82
+      ],
+      "208": [
+        81,
+        89
+      ],
+      "209": [
+        81,
+        86
+      ],
+      "210": [
+        108,
+        67
+      ],
+      "211": [
+        115,
+        77
+      ],
+      "212": [
+        104,
+        73
+      ],
+      "213": [
+        81,
+        93
+      ],
+      "214": [
+        69,
+        91
+      ],
+      "215": [
+        60,
+        90
+      ],
+      "216": [
+        99,
+        98
+      ],
+      "217": [
+        131,
+        68
+      ],
+      "218": [
+        122,
+        56
+      ],
+      "219": [
+        117,
+        65
+      ],
+      "220": [
+        105,
+        65
+      ],
+      "221": [
+        98,
+        65
+      ],
+      "222": [
+        68,
+        88
+      ],
+      "223": [
+        89,
+        101
+      ],
+      "224": [
+        88,
+        102
+      ],
+      "225": [
+        94,
+        42
+      ],
+      "226": [
+        81,
+        64
+      ],
+      "227": [
+        86,
+        79
+      ],
+      "228": [
+        99,
+        68
+      ],
+      "229": [
+        106,
+        118
+      ],
+      "230": [
+        105,
+        112
+      ],
+      "231": [
+        102,
+        53
+      ],
+      "232": [
+        114,
+        46
+      ],
+      "233": [
+        114,
+        46
+      ],
+      "234": [
+        114,
+        46
+      ],
+      "235": [
+        114,
+        46
+      ],
+      "236": [
+        113,
+        48
+      ],
+      "237": [
+        113,
+        47
+      ],
+      "238": [
+        114,
+        52
+      ],
+      "239": [
+        114,
+        55
+      ],
+      "240": [
+        114,
+        56
+      ],
+      "241": [
+        82,
+        73
+      ],
+      "242": [
+        62,
+        105
+      ],
+      "243": [
+        97,
+        93
+      ],
+      "244": [
+        98,
+        93
+      ],
+      "245": [
+        142,
+        56
+      ]
+    }
+  },
+  "updated": "2026-12-26T19:56:38+08:00"
+}

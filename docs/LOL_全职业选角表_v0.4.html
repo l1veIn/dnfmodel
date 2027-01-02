@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DNF × 英雄联盟｜全职业选角表 v0.4</title>
+<style>
+:root{color-scheme:light;--ink:#13262a;--sub:#475b5b;--line:#d9e2df;--paper:#f5f6f1;--white:#fff;--green:#176354;--green-bg:#e9f3ec;--rust:#803f29;--gold:#f4cf86}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.64 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif}
+.shell{width:min(1120px,calc(100% - 64px));margin:auto}
+header{background:#122c30;color:#fff;border-bottom:4px solid #bd8d4a;padding:46px 0 35px}
+header h1{margin:7px 0 10px;font-size:clamp(2.35rem,6vw,4.65rem);line-height:1.12;letter-spacing:-.045em}
+header p{margin:0;max-width:48em;color:#dbe9e4}
+.kicker{font-size:.83rem;letter-spacing:.11em;color:var(--gold);font-weight:700}
+.topline{display:flex;flex-wrap:wrap;align-items:center;gap:6px 20px;color:#dbe9e4;font-size:.9rem}
+.topline a{color:var(--gold)}
+.reference-note{font-size:.86rem;margin-top:12px}
+.art-link{color:var(--green);text-underline-offset:3px}
+nav{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:21px}
+nav a{color:#fff;text-underline-offset:4px;font-size:.93rem}
+main{padding:31px 0 45px}
+h2{font-size:1.65rem;line-height:1.22;margin:0 0 10px}
+h3,h4,p{margin:0}
+h3{line-height:1.35}
+section+section{margin-top:34px}
+.description{color:var(--sub);max-width:70em;margin-bottom:14px}
+.description a,.notes a,footer a{color:var(--green);text-underline-offset:3px}
+.pilots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.pilot,.note,.extra{background:var(--white);padding:15px 17px;border:1px solid var(--line);border-radius:10px}
+.pilot:first-child{background:var(--green-bg);border-color:#afc9bc}
+.pilot .rank{font-size:.81rem;font-weight:700;color:var(--green);margin-bottom:4px}
+.pilot h3{font-size:1.12rem;margin-bottom:5px}
+.pilot p{font-size:.93rem;margin-top:6px}
+.cast{border:1px solid var(--line);border-radius:10px;background:var(--white);overflow:hidden}
+.grid{display:grid;grid-template-columns:minmax(144px,.61fr) minmax(0,1.25fr) minmax(0,1.25fr)}
+.cols{background:#1a3739;color:white;font-weight:700}
+.cols>div,.slot>div{padding:14px 17px}
+.slot{border-top:1px solid var(--line)}
+.slot b{font-weight:700}
+.slot .role{background:#f6f8f5}
+.slot .lead{background:#fbfdfb}
+.slot .alt{border-left:1px solid var(--line)}
+.slot .tag{display:inline-block;font-size:.76rem;font-weight:700;color:var(--green);margin-bottom:3px}
+.role h3{font-size:1.05rem}
+.role p{font-size:.84rem;color:var(--sub);margin-top:6px}
+.hero{font-size:1.04rem;line-height:1.32}
+.hero span{display:block;color:var(--sub);font-weight:500;font-size:.9rem;margin-top:3px}
+.candidate p{font-size:.91rem;margin-top:6px}
+.risk b{color:var(--rust)}
+.candidate-label{display:none}
+.shared,.extras,.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.note h3,.extra h3{font-size:1.07rem;margin-bottom:5px}
+.note p+ p,.extra p+ p{margin-top:8px}
+.notes p,.extra p,.shared p{font-size:.94rem}
+.shared .note{border-top:3px solid #519480}
+details{margin-top:14px;border:1px solid var(--line);background:var(--white);border-radius:9px;padding:0 15px}
+summary{color:var(--green);font-weight:700;padding:11px 0;cursor:pointer}
+details p{margin:0 0 11px}
+footer{margin-top:29px;border-top:1px solid var(--line);padding-top:12px;color:var(--sub);font-size:.85rem}
+footer ul{padding-left:1.25rem;margin:5px 0 0}
+@media(max-width:780px){.shell{width:calc(100% - 32px)}.pilots{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.cols{display:none}.slot .role{grid-column:1 / -1}.slot:first-of-type{border-top:0}.role p{margin-top:2px}.candidate-label{display:block;color:var(--green);font-size:.78rem;font-weight:700;margin-bottom:5px}.cols>div,.slot>div{padding:12px}}
+@media(max-width:490px){.shared,.extras,.notes,.grid{grid-template-columns:1fr}.slot .alt{border-left:0;border-top:1px dashed var(--line)}header{padding:33px 0 25px}}
+@media print{body{background:white;font-size:12px}header{padding:12px 0;background:white;color:var(--ink);border-color:var(--line)}header p,header .topline,header .kicker{color:var(--ink)}header h1{font-size:2.3rem}nav{display:none}.shell{width:100%}main{padding:12px 0}.slot,.pilot,.note,.extra{break-inside:avoid}.cols{color:var(--ink);background:white}.grid{grid-template-columns:1fr 2fr 2fr}}
+</style>
+</head>
+<body>
+<header><div class="shell">
+  <div class="topline"><span class="kicker">LOL · 选角表 v0.4</span><span>18 个职业入口 · 16 个外观位</span><a href="LOL_全职业选角表_v0.1.html">历史选角 v0.3</a></div>
+  <h1>DNF × 英雄联盟</h1>
+  <p>16 个默认外观位各有一款首选和一款计划替换。女法师与缔造者的默认选角更新为梅尔。已做的经典替换另列在共享位与追加预览。</p>
+  <nav aria-label="页面目录"><a href="file:///D:/LOL%E8%B5%84%E6%96%99/%E5%85%A8%E8%A7%92%E8%89%B2%E9%A2%84%E8%A7%88_%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB.jpg" target="_blank" rel="noopener">查看全角色原画拼图</a><a href="../materials/LOL/jinx_arcane/v01/index.html">打开首组原版对照</a><a href="#pilots">前三组试做</a><a href="#cast">全职业选角表</a><a href="#shared">共享外观</a><a href="#review">试做与交付</a></nav>
+  <p class="reference-note">各款附可查看的造型参考。梅尔以玩家提供的参考图和已选正背定妆为准。</p>
+</div></header>
+<main class="shell">
+<section id="pilots">
+  <h2>前三组试做</h2>
+  <p class="description">先试金克丝，确认发辫和装备叠在一起仍好看。三组都先做原版走路和一个大动作，用相同的原版装备逐帧对照。</p>
+  <div class="pilots">
+    <article class="pilot"><p class="rank">第一组 · 推荐</p><h3>双城之战 金克丝 · 女枪手／枪炮师</h3><p><b>走路＋单手翻身踢</b>　双蓝长辫和短夹克最容易一眼认出。翻身看发辫、脸、撑地的手和脚底。两段原版都为空手。另用持枪组核左轮和手炮。</p></article>
+    <article class="pilot"><p class="rank">第二组</p><h3>玉剑传说 舞剑仙 · 女鬼剑／流浪武士</h3><p><b>走路＋背身劈回旋</b>　看青白袍摆和长发在反向时是否仍漂亮。原太刀逐帧验手、柄和后摆。飞刃放到演出里再看。</p></article>
+    <article class="pilot"><p class="rank">第三组</p><h3>星之守护者 拉克丝 · 女圣职者／圣骑士</h3><p><b>走路＋连环旋扫</b>　用轮廓相对紧凑的星守造型检验粉白色块和小脸。叠十字架看肩、手和鞋，按原帧的持械状态核对。</p></article>
+  </div>
+</section>
+<section id="cast">
+  <h2>全职业选角表</h2>
+  <p class="description">热度参考公开排位出场与长期受众线索，颜值和原尺寸效果按皮肤的大色块、头脸和剪影判断。职业握持与动作只用于排查重大穿帮。默认栏 16 款各占一个独立本体位，备选与同位默认款互换。表中的演出是该款最值得先做的转职内容，完成范围以交付清单为准。</p>
+  <div class="cast" aria-label="16 个职业外观位及其首选、备选">
+    <div class="grid cols" aria-hidden="true"><div>DNF 职业 / 本体</div><div>首选 · 默认款</div><div>备选 · 同位替换</div></div>
+    <article class="grid slot" id="swordman" data-slot="swordman/equipment">
+      <div class="role"><span class="tag">共享外观</span><h3>男鬼剑<br>黑暗武士</h3><p>179 帧 · 太刀</p><p><a href="#shared">查看共用演出</a></p></div>
+      <div class="candidate lead" data-hero="Yasuo" data-skin="神龙尊者 夜月幻龙 亚索"><span class="candidate-label">首选</span><h4 class="hero">亚索<span>神龙尊者 夜月幻龙 亚索</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/01_%E7%94%B7%E9%AC%BC%E5%89%91-%E9%BB%91%E6%9A%97%E6%AD%A6%E5%A3%AB/%E9%A6%96%E9%80%89_%E4%BA%9A%E7%B4%A2_%E7%A5%9E%E9%BE%99%E5%B0%8A%E8%80%85%20%E5%A4%9C%E6%9C%88%E5%B9%BB%E9%BE%99%20%E4%BA%9A%E7%B4%A2/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="亚索 · 神龙尊者 夜月幻龙 亚索 的官方原画">查看官方原画</a></p><p>高束发、深色衣装和冷光边一缩小就出轮廓。亚索是这套男角色的主打，原版太刀能保住武士剪影。</p><p><b>剑魂演出</b>　起手拔斩、龙形风刃。</p><p class="risk"><b>最大风险</b>　回身时发束会贴上后手和刀柄，冷色亮边过宽也会糊掉脸。</p></div>
+      <div class="candidate alt" data-hero="Yone" data-skin="西部魔影 永恩"><span class="candidate-label">备选</span><h4 class="hero">永恩<span>西部魔影 永恩</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/01_%E7%94%B7%E9%AC%BC%E5%89%91-%E9%BB%91%E6%9A%97%E6%AD%A6%E5%A3%AB/%E5%A4%87%E9%80%89_%E6%B0%B8%E6%81%A9_%E8%A5%BF%E9%83%A8%E9%AD%94%E5%BD%B1%20%E6%B0%B8%E6%81%A9/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="永恩 · 西部魔影 永恩 的官方原画">查看官方原画</a></p><p>高帽长衣和暖色火焰形成西部剪影，和亚索的龙纹武士风格差别够大。</p><p><b>剑影演出</b>　双刃交叉、幻影回收。</p><p class="risk"><b>最大风险</b>　第二把刀容易与原装备重叠，只在对应演出出现。</p></div>
+    </article>
+    <article class="grid slot" id="female-sword" data-slot="swordman/atequipment">
+      <div class="role"><h3>女鬼剑</h3><p>246 帧 · 太刀</p></div>
+      <div class="candidate lead" data-hero="Irelia" data-skin="玉剑传说 舞剑仙"><span class="candidate-label">首选</span><h4 class="hero">艾瑞莉娅<span>玉剑传说 舞剑仙</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/02_%E5%A5%B3%E9%AC%BC%E5%89%91/%E9%A6%96%E9%80%89_%E8%89%BE%E7%91%9E%E8%8E%89%E5%A8%85_%E7%8E%89%E5%89%91%E4%BC%A0%E8%AF%B4%20%E8%88%9E%E5%89%91%E4%BB%99/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="艾瑞莉娅 · 玉剑传说 舞剑仙 的官方原画">查看官方原画</a></p><p>舞剑仙的长发、玉色衣摆和舞步感适合做女角主视觉，缩小靠白青色块和披袖认人。</p><p><b>流浪武士演出</b>　环刃起舞、穿身回斩。</p><p class="risk"><b>最大风险</b>　飞刃叠原刀会显得武器乱飞，常规本体先保住袍摆与握刀手，飞刃留给演出。</p></div>
+      <div class="candidate alt" data-hero="Riven" data-skin="黎明使者 锐雯"><span class="candidate-label">备选</span><h4 class="hero">锐雯<span>黎明使者 锐雯</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/02_%E5%A5%B3%E9%AC%BC%E5%89%91/%E5%A4%87%E9%80%89_%E9%94%90%E9%9B%AF_%E9%BB%8E%E6%98%8E%E4%BD%BF%E8%80%85%20%E9%94%90%E9%9B%AF/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="锐雯 · 黎明使者 锐雯 的官方原画">查看官方原画</a></p><p>白金重甲、短发和亮刃是高对比造型，同一位置换上后轮廓会从舞袖变成硬肩。</p><p><b>驭剑士演出</b>　跳劈、蓄势展锋。</p><p class="risk"><b>最大风险</b>　举刀时剑格容易切进腕和肩甲，亮色碎片会挤掉脸。</p></div>
+    </article>
+    <article class="grid slot" id="male-fighter" data-slot="fighter/atequipment">
+      <div class="role"><h3>男格斗家</h3><p>161 帧 · 臂铠</p></div>
+      <div class="candidate lead" data-hero="Sett" data-skin="神龙尊者 炎龙瑟提"><span class="candidate-label">首选</span><h4 class="hero">瑟提<span>神龙尊者 炎龙瑟提</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/03_%E7%94%B7%E6%A0%BC%E6%96%97%E5%AE%B6/%E9%A6%96%E9%80%89_%E7%91%9F%E6%8F%90_%E7%A5%9E%E9%BE%99%E5%B0%8A%E8%80%85%20%E7%82%8E%E9%BE%99%E7%91%9F%E6%8F%90/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="瑟提 · 神龙尊者 炎龙瑟提 的官方原画">查看官方原画</a></p><p>红金、宽肩和敞襟在原尺寸读得快，重步和大幅起落都有展示效果。</p><p><b>柔道家演出</b>　抱摔压落、炎龙重拳。</p><p class="risk"><b>最大风险</b>　厚护腕和原臂铠相叠会把拳胀得过大，抱摔时远手可能消失。</p></div>
+      <div class="candidate alt" data-hero="LeeSin" data-skin="龙的传人 李青"><span class="candidate-label">备选</span><h4 class="hero">李青<span>龙的传人 李青</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/03_%E7%94%B7%E6%A0%BC%E6%96%97%E5%AE%B6/%E5%A4%87%E9%80%89_%E6%9D%8E%E9%9D%92_%E9%BE%99%E7%9A%84%E4%BC%A0%E4%BA%BA%20%E6%9D%8E%E9%9D%92/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="李青 · 龙的传人 李青 的官方原画">查看官方原画</a></p><p>经典皮肤的简洁武服、腕带和踢姿更适合展示速度。</p><p><b>散打演出</b>　转身后踢、贴身重击。</p><p class="risk"><b>最大风险</b>　黑衣与臂铠容易并成一块，转身先核肩肘和支撑脚。</p></div>
+    </article>
+    <article class="grid slot" id="female-fighter" data-slot="fighter/equipment">
+      <div class="role"><h3>女格斗家</h3><p>136 帧 · 拳套</p></div>
+      <div class="candidate lead" data-hero="Vi" data-skin="双城之战 蔚"><span class="candidate-label">首选</span><h4 class="hero">蔚<span>双城之战 蔚</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/04_%E5%A5%B3%E6%A0%BC%E6%96%97%E5%AE%B6/%E9%A6%96%E9%80%89_%E8%94%9A_%E5%8F%8C%E5%9F%8E%E4%B9%8B%E6%88%98%20%E8%94%9A/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="蔚 · 双城之战 蔚 的官方原画">查看官方原画</a></p><p>双城造型的短发、窄腰和粗护手很鲜明，快打中也容易认出身体方向。</p><p><b>散打演出</b>　冲拳切入、近身重击。</p><p class="risk"><b>最大风险</b>　原拳套叠过护腕时，两拳可能并成一团，翻身要看手别。</p></div>
+      <div class="candidate alt" data-hero="Kaisa" data-skin="K/DA ALL OUT 卡莎"><span class="candidate-label">备选</span><h4 class="hero">卡莎<span>K/DA ALL OUT 卡莎</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/04_%E5%A5%B3%E6%A0%BC%E6%96%97%E5%AE%B6/%E5%A4%87%E9%80%89_%E5%8D%A1%E8%8E%8E_K%EF%BC%8FDA%20ALL%20OUT%20%E5%8D%A1%E8%8E%8E/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="卡莎 · K/DA ALL OUT 卡莎 的官方原画">查看官方原画</a></p><p>K/DA 舞台装的银白面和外扩肩体可在架拳时保留清楚对比。</p><p><b>气功师演出</b>　掌光蓄放、气浪展开。</p><p class="risk"><b>最大风险</b>　肩部装置会遮远臂，外扩量要通过正背定妆和高踢验证。</p></div>
+    </article>
+    <article class="grid slot" id="male-gunner" data-slot="gunner/equipment">
+      <div class="role"><h3>男神枪手</h3><p>215 帧 · 左轮</p></div>
+      <div class="candidate lead" data-hero="Lucian" data-skin="西部魔影 卢锡安"><span class="candidate-label">首选</span><h4 class="hero">卢锡安<span>西部魔影 卢锡安</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/05_%E7%94%B7%E7%A5%9E%E6%9E%AA%E6%89%8B/%E9%A6%96%E9%80%89_%E5%8D%A2%E9%94%A1%E5%AE%89_%E8%A5%BF%E9%83%A8%E9%AD%94%E5%BD%B1%20%E5%8D%A2%E9%94%A1%E5%AE%89/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="卢锡安 · 西部魔影 卢锡安 的官方原画">查看官方原画</a></p><p>宽帽檐、长衣和暖色火光构成鲜明的西部剪影，双枪展开时也能保住招牌站姿。</p><p><b>漫游枪手演出</b>　滑步交叉射击、双枪扫射。</p><p class="risk"><b>最大风险</b>　长衣和火纹会盖住枪口或手腕，尤其要看转身背射的远手。</p></div>
+      <div class="candidate alt" data-hero="Jhin" data-skin="暗星尊 烬"><span class="candidate-label">备选</span><h4 class="hero">烬<span>暗星尊 烬</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/05_%E7%94%B7%E7%A5%9E%E6%9E%AA%E6%89%8B/%E5%A4%87%E9%80%89_%E7%83%AC_%E6%9A%97%E6%98%9F%E5%B0%8A%20%E7%83%AC/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="烬 · 暗星尊 烬 的官方原画">查看官方原画</a></p><p>紫金面具、单侧肩甲和长衣很适合暗色像素场景，站姿和收枪都是识别点。</p><p><b>弹药专家演出</b>　四拍点射、远射收束。</p><p class="risk"><b>最大风险</b>　原版有双枪动作，第二把只从原装备层来。肩甲还可能吃掉背射的远手。</p></div>
+    </article>
+    <article class="grid slot" id="female-gunner" data-slot="gunner/atequipment">
+      <div class="role"><h3>女枪手</h3><p>143 帧 · 左轮</p></div>
+      <div class="candidate lead" data-hero="Jinx" data-skin="双城之战 金克丝"><span class="candidate-label">首选</span><h4 class="hero">金克丝<span>双城之战 金克丝</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/06_%E5%A5%B3%E6%9E%AA%E6%89%8B/%E9%A6%96%E9%80%89_%E9%87%91%E5%85%8B%E4%B8%9D_%E5%8F%8C%E5%9F%8E%E4%B9%8B%E6%88%98%20%E9%87%91%E5%85%8B%E4%B8%9D/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="金克丝 · 双城之战 金克丝 的官方原画">查看官方原画</a></p><p>双蓝长辫和短夹克是整套最容易一眼认出的轮廓，双城剧集也给了很强的角色辨识。</p><p><b>枪炮师演出</b>　抬炮、爆破终结。</p><p class="risk"><b>最大风险</b>　长辫跟着翻身容易串到手臂或炮口。常规帧还要分开看默认左轮与手炮。</p></div>
+      <div class="candidate alt" data-hero="Caitlyn" data-skin="战斗学院 凯特琳"><span class="candidate-label">备选</span><h4 class="hero">凯特琳<span>战斗学院 凯特琳</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/06_%E5%A5%B3%E6%9E%AA%E6%89%8B/%E5%A4%87%E9%80%89_%E5%87%AF%E7%89%B9%E7%90%B3_%E6%88%98%E6%96%97%E5%AD%A6%E9%99%A2%20%E5%87%AF%E7%89%B9%E7%90%B3/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="凯特琳 · 战斗学院 凯特琳 的官方原画">查看官方原画</a></p><p>长发、制服的大色块和修长站姿适合做干净的学院风备选。</p><p><b>枪炮师演出</b>　侧身瞄准、蓄能远射。</p><p class="risk"><b>最大风险</b>　长枪前托与原双左轮抓法不同，帽饰发尾还会压住后臂。</p></div>
+    </article>
+    <article class="grid slot" id="male-mage" data-slot="mage/atequipment">
+      <div class="role"><h3>男法师</h3><p>181 帧 · 法杖背悬</p></div>
+      <div class="candidate lead" data-hero="Ezreal" data-skin="战斗学院 伊泽瑞尔"><span class="candidate-label">首选</span><h4 class="hero">伊泽瑞尔<span>战斗学院 伊泽瑞尔</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/07_%E7%94%B7%E6%B3%95%E5%B8%88/%E9%A6%96%E9%80%89_%E4%BC%8A%E6%B3%BD%E7%91%9E%E5%B0%94_%E6%88%98%E6%96%97%E5%AD%A6%E9%99%A2%20%E4%BC%8A%E6%B3%BD%E7%91%9E%E5%B0%94/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="伊泽瑞尔 · 战斗学院 伊泽瑞尔 的官方原画">查看官方原画</a></p><p>学院装的金发、短衣与亮色护手缩小后仍有区分，少年身量也能适应男法骨架。</p><p><b>元素爆破师演出</b>　前手蓄光、双手爆发。</p><p class="risk"><b>最大风险</b>　亮护手容易和独立背悬法杖读成一件武器，手掌轮廓要留干净。</p></div>
+      <div class="candidate alt" data-hero="Ekko" data-skin="真实伤害 艾克"><span class="candidate-label">备选</span><h4 class="hero">艾克<span>真实伤害 艾克</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/07_%E7%94%B7%E6%B3%95%E5%B8%88/%E5%A4%87%E9%80%89_%E8%89%BE%E5%85%8B_%E7%9C%9F%E5%AE%9E%E4%BC%A4%E5%AE%B3%20%E8%89%BE%E5%85%8B/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="艾克 · 真实伤害 艾克 的官方原画">查看官方原画</a></p><p>白发和街头装有清楚的大色差，残像能给小身量角色做出很强的舞台感。</p><p><b>次元行者演出</b>　时间回拨、残像回身。</p><p class="risk"><b>最大风险</b>　球棒或拖影贴进常规本体会和悬杖重影，两者在独立演出里再展开。</p></div>
+    </article>
+    <article class="grid slot" id="female-mage" data-slot="mage/equipment">
+      <div class="role"><span class="tag">共享外观</span><h3>女法师<br>缔造者</h3><p>174 帧 · 法杖／扫把</p><p><a href="#shared">查看共用演出</a></p></div>
+      <div class="candidate lead" data-hero="Mel" data-skin="梅尔 · 女魔法师 Cosplay"><span class="candidate-label">首选</span><h4 class="hero">梅尔<span>梅尔 · 女魔法师 Cosplay</span></h4><p><a class="art-link" href="../materials/LOL/mel_mage_cosplay/v01/look/原尺寸定妆对照.png">原尺寸正背定妆</a> · <a class="art-link" href="../materials/LOL/mel_mage_cosplay/v01/pilot/index.html">带装备动作对照</a></p><p>深蓝黑衣甲、酒红披帛、盘辫与金色脸纹保住双城梅尔的辨识度。缩到游戏原尺寸，优先保留头脸和金纹。</p><p><b>魔道学者演出</b>　金棱光、改良魔法星弹。缔造者单列时钟阵、二三觉和独立 Buff。</p><p class="risk"><b>最大风险</b>　披帛可能遮住扫把握点和后脚；转身时要同时核盘辫、脸颈和原装备层。</p></div>
+      <div class="candidate alt" data-hero="Zoe" data-skin="星之守护者 佐伊"><span class="candidate-label">备选</span><h4 class="hero">佐伊<span>星之守护者 佐伊</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/08_%E5%A5%B3%E6%B3%95%E5%B8%88-%E7%BC%94%E9%80%A0%E8%80%85/%E5%A4%87%E9%80%89_%E4%BD%90%E4%BC%8A_%E6%98%9F%E4%B9%8B%E5%AE%88%E6%8A%A4%E8%80%85%20%E4%BD%90%E4%BC%8A/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="佐伊 · 星之守护者 佐伊 的官方原画">查看官方原画</a></p><p>大束渐变发、星形配饰和俏皮跳跃有辨识度，小头身也能装进同一骨架。</p><p><b>魔道学者演出</b>　抛星、悬浮回转。</p><p class="risk"><b>最大风险</b>　发量在悬浮和倒地时会盖掉扫把和远腿，缩小后还要保住脸。</p></div>
+    </article>
+    <article class="grid slot" id="male-priest" data-slot="priest/equipment">
+      <div class="role"><h3>男圣职者</h3><p>197 帧 · 十字架／镰刀等</p></div>
+      <div class="candidate lead" data-hero="Garen" data-skin="神王 盖伦"><span class="candidate-label">首选</span><h4 class="hero">盖伦<span>神王 盖伦</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/09_%E7%94%B7%E5%9C%A3%E8%81%8C%E8%80%85/%E9%A6%96%E9%80%89_%E7%9B%96%E4%BC%A6_%E7%A5%9E%E7%8E%8B%20%E7%9B%96%E4%BC%A6/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="盖伦 · 神王 盖伦 的官方原画">查看官方原画</a></p><p>白金巨肩、长披风和大开大合的站姿有强烈主角感，原尺寸可以靠整片甲面识别。</p><p><b>圣骑士演出</b>　举兵护场、白狮裁决。</p><p class="risk"><b>最大风险</b>　原十字架的横梁可能切入肩甲，披风不能补在武器前面遮过去。</p></div>
+      <div class="candidate alt" data-hero="Mordekaiser" data-skin="源计划：超体 莫德凯撒"><span class="candidate-label">备选</span><h4 class="hero">莫德凯撒<span>源计划：超体 莫德凯撒</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/09_%E7%94%B7%E5%9C%A3%E8%81%8C%E8%80%85/%E5%A4%87%E9%80%89_%E8%8E%AB%E5%BE%B7%E5%87%AF%E6%92%92_%E6%BA%90%E8%AE%A1%E5%88%92%EF%BC%9A%E8%B6%85%E4%BD%93%20%E8%8E%AB%E5%BE%B7%E5%87%AF%E6%92%92/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="莫德凯撒 · 源计划：超体 莫德凯撒 的官方原画">查看官方原画</a></p><p>尖甲、发光眼和冷硬机械面与盖伦形成明暗对比，三觉也有独立展示空间。</p><p><b>复仇者演出</b>　重砸、暗域变装。</p><p class="risk"><b>最大风险</b>　胸甲和手柄在深色下容易糊在一起，重砸时还要看两手换位。</p></div>
+    </article>
+    <article class="grid slot" id="female-priest" data-slot="priest/atequipment">
+      <div class="role"><h3>女圣职者</h3><p>304 帧 · 十字架等<br>后段原版有空手</p></div>
+      <div class="candidate lead" data-hero="Lux" data-skin="星之守护者 拉克丝"><span class="candidate-label">首选</span><h4 class="hero">拉克丝<span>星之守护者 拉克丝</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/10_%E5%A5%B3%E5%9C%A3%E8%81%8C%E8%80%85/%E9%A6%96%E9%80%89_%E6%8B%89%E5%85%8B%E4%B8%9D_%E6%98%9F%E4%B9%8B%E5%AE%88%E6%8A%A4%E8%80%85%20%E6%8B%89%E5%85%8B%E4%B8%9D/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="拉克丝 · 星之守护者 拉克丝 的官方原画">查看官方原画</a></p><p>金发、粉白制服和围绕上半身的星形装饰能在缩小后保持亮眼，适合做明色系首选。</p><p><b>圣骑士演出</b>　星光加护、光束切入。</p><p class="risk"><b>最大风险</b>　十字架上提会挡住胸前色块，旋扫进入原版空手段时必须按原层收武器。</p></div>
+      <div class="candidate alt" data-hero="Karma" data-skin="神龙尊者 宁静之龙 卡尔玛"><span class="candidate-label">备选</span><h4 class="hero">卡尔玛<span>神龙尊者 宁静之龙 卡尔玛</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/10_%E5%A5%B3%E5%9C%A3%E8%81%8C%E8%80%85/%E5%A4%87%E9%80%89_%E5%8D%A1%E5%B0%94%E7%8E%9B_%E7%A5%9E%E9%BE%99%E5%B0%8A%E8%80%85%20%E5%AE%81%E9%9D%99%E4%B9%8B%E9%BE%99%20%E5%8D%A1%E5%B0%94%E7%8E%9B/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="卡尔玛 · 神龙尊者 宁静之龙 卡尔玛 的官方原画">查看官方原画</a></p><p>高领、肩后轮廓和长袍的大块浅色有仪式感，与星守的短制服差异明显。</p><p><b>巫女演出</b>　开掌引光、龙纹护场。</p><p class="risk"><b>最大风险</b>　肩后装饰与装备容易重叠，抬手时也会遮后侧手腕。</p></div>
+    </article>
+    <article class="grid slot" id="thief" data-slot="thief/equipment">
+      <div class="role"><h3>暗夜使者</h3><p>176 帧 · 匕首／苦无等</p></div>
+      <div class="candidate lead" data-hero="Akali" data-skin="K/DA ALL OUT 阿卡丽"><span class="candidate-label">首选</span><h4 class="hero">阿卡丽<span>K/DA ALL OUT 阿卡丽</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/11_%E6%9A%97%E5%A4%9C%E4%BD%BF%E8%80%85/%E9%A6%96%E9%80%89_%E9%98%BF%E5%8D%A1%E4%B8%BD_K%EF%BC%8FDA%20ALL%20OUT%20%E9%98%BF%E5%8D%A1%E4%B8%BD/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="阿卡丽 · K/DA ALL OUT 阿卡丽 的官方原画">查看官方原画</a></p><p>面罩、发束和机能舞台服很好读，K/DA 造型让暗夜既有速度也有时装感。</p><p><b>忍者演出</b>　贴地切入、烟幕亮相。</p><p class="risk"><b>最大风险</b>　舞台反光若铺满小人会吞掉短刃和近远手的交界。</p></div>
+      <div class="candidate alt" data-hero="Evelynn" data-skin="魔女 伊芙琳"><span class="candidate-label">备选</span><h4 class="hero">伊芙琳<span>魔女 伊芙琳</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/11_%E6%9A%97%E5%A4%9C%E4%BD%BF%E8%80%85/%E5%A4%87%E9%80%89_%E4%BC%8A%E8%8A%99%E7%90%B3_%E9%AD%94%E5%A5%B3%20%E4%BC%8A%E8%8A%99%E7%90%B3/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="伊芙琳 · 魔女 伊芙琳 的官方原画">查看官方原画</a></p><p>深色剪影、亮色头饰和背刺是鲜明的暗黑路线，静态和背身都能辨认。</p><p><b>影舞者演出</b>　背袭、暗影回收。</p><p class="risk"><b>最大风险</b>　背刺若常驻会被读成额外手臂，翻身前先确认本体与演出层。</p></div>
+    </article>
+    <article class="grid slot" id="knight" data-slot="knight/equipment">
+      <div class="role"><h3>守护者</h3><p>201 帧 · 巨剑／盾</p></div>
+      <div class="candidate lead" data-hero="Gwen" data-skin="女帝 格温"><span class="candidate-label">首选</span><h4 class="hero">格温<span>女帝 格温</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/12_%E5%AE%88%E6%8A%A4%E8%80%85/%E9%A6%96%E9%80%89_%E6%A0%BC%E6%B8%A9_%E5%A5%B3%E5%B8%9D%20%E6%A0%BC%E6%B8%A9/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="格温 · 女帝 格温 的官方原画">查看官方原画</a></p><p>冠饰、层叠礼裙和明显腰线在小画面仍有辨识度，给厚重守护者一款轻盈外观。</p><p><b>混沌魔灵演出</b>　丝线切入、剪影展开。</p><p class="risk"><b>最大风险</b>　宽裙会吃掉盾侧拳和腿。大剪刀留给专属层，原剑盾单独逐帧核。</p></div>
+      <div class="candidate alt" data-hero="Leona" data-skin="日蚀骑士 蕾欧娜"><span class="candidate-label">备选</span><h4 class="hero">蕾欧娜<span>日蚀骑士 蕾欧娜</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/12_%E5%AE%88%E6%8A%A4%E8%80%85/%E5%A4%87%E9%80%89_%E8%95%BE%E6%AC%A7%E5%A8%9C_%E6%97%A5%E8%9A%80%E9%AA%91%E5%A3%AB%20%E8%95%BE%E6%AC%A7%E5%A8%9C/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="蕾欧娜 · 日蚀骑士 蕾欧娜 的官方原画">查看官方原画</a></p><p>日蚀甲面和盾形带来厚实骑士剪影，是偏重甲的鲜明替换。</p><p><b>精灵骑士演出</b>　举盾近身、盾剑连段。</p><p class="risk"><b>最大风险</b>　盾上举时可能同时压过持剑手和前脚。</p></div>
+    </article>
+    <article class="grid slot" id="lancer" data-slot="demoniclancer/equipment">
+      <div class="role"><h3>魔枪士</h3><p>206 帧 · 战戟／长枪等</p></div>
+      <div class="candidate lead" data-hero="XinZhao" data-skin="赵云 子龙"><span class="candidate-label">首选</span><h4 class="hero">赵信<span>赵云 子龙</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/13_%E9%AD%94%E6%9E%AA%E5%A3%AB/%E9%A6%96%E9%80%89_%E8%B5%B5%E4%BF%A1_%E8%B5%B5%E4%BA%91%20%E5%AD%90%E9%BE%99/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="赵信 · 赵云 子龙 的官方原画">查看官方原画</a></p><p>赵云题材在国内有长期辨识度，甲面、束发和长杆能组成清楚的武将身形。</p><p><b>决战者演出</b>　踏刺、提枪连段。</p><p class="risk"><b>最大风险</b>　枪杆跨帧滑握时容易横穿后臂，单个亮色甲片也可能糊掉手。</p></div>
+      <div class="candidate alt" data-hero="Darius" data-skin="神王 德莱厄斯"><span class="candidate-label">备选</span><h4 class="hero">德莱厄斯<span>神王 德莱厄斯</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/13_%E9%AD%94%E6%9E%AA%E5%A3%AB/%E5%A4%87%E9%80%89_%E5%BE%B7%E8%8E%B1%E5%8E%84%E6%96%AF_%E7%A5%9E%E7%8E%8B%20%E5%BE%B7%E8%8E%B1%E5%8E%84%E6%96%AF/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="德莱厄斯 · 神王 德莱厄斯 的官方原画">查看官方原画</a></p><p>黑红狼甲和宽肩是辨识点，视觉重量比赵云明显更重。</p><p><b>征战者演出</b>　回抡重兵、狼影下砸。</p><p class="risk"><b>最大风险</b>　护臂会挤占长柄第二手，斧刃与原战戟不要同时入本体。</p></div>
+    </article>
+    <article class="grid slot" id="gunblader" data-slot="gunblader/equipment">
+      <div class="role"><h3>枪剑士</h3><p>184 帧 · 原剑、枪层</p></div>
+      <div class="candidate lead" data-hero="Jayce" data-skin="双城之战2 幸存者 杰斯"><span class="candidate-label">首选</span><h4 class="hero">杰斯<span>双城之战2 幸存者 杰斯</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/14_%E6%9E%AA%E5%89%91%E5%A3%AB/%E9%A6%96%E9%80%89_%E6%9D%B0%E6%96%AF_%E5%8F%8C%E5%9F%8E%E4%B9%8B%E6%88%982%20%E5%B9%B8%E5%AD%98%E8%80%85%20%E6%9D%B0%E6%96%AF/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="杰斯 · 双城之战2 幸存者 杰斯 的官方原画">查看官方原画</a></p><p>双城的短发胡茬、披肩与制作感十足的机械部件，适合一眼读成成年的工匠战士。</p><p><b>源能专家演出</b>　近身击打转远程能量场。</p><p class="risk"><b>最大风险</b>　宽披肩可能压住背剑手，锤炮变形要在演出里单独交代。</p></div>
+      <div class="candidate alt" data-hero="Zed" data-skin="源计划：阴 劫"><span class="candidate-label">备选</span><h4 class="hero">劫<span>源计划：阴 劫</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/14_%E6%9E%AA%E5%89%91%E5%A3%AB/%E5%A4%87%E9%80%89_%E5%8A%AB_%E6%BA%90%E8%AE%A1%E5%88%92%EF%BC%9A%E9%98%B4%20%E5%8A%AB/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="劫 · 源计划：阴 劫 的官方原画">查看官方原画</a></p><p>高对比面罩和红光边好认，肩峰和短促换向能保住刺客造型。</p><p><b>暗刃演出</b>　背身突入、残影连斩。</p><p class="risk"><b>最大风险</b>　臂刃、原剑与枪的方向相近，三层靠太近会像手上多长一件装备。</p></div>
+    </article>
+    <article class="grid slot" id="archer" data-slot="archer/equipment">
+      <div class="role"><h3>弓箭手</h3><p>252 帧 · 玄机弓五层</p></div>
+      <div class="candidate lead" data-hero="Ashe" data-skin="神龙尊者 苍龙艾希"><span class="candidate-label">首选</span><h4 class="hero">艾希<span>神龙尊者 苍龙艾希</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/15_%E5%BC%93%E7%AE%AD%E6%89%8B/%E9%A6%96%E9%80%89_%E8%89%BE%E5%B8%8C_%E7%A5%9E%E9%BE%99%E5%B0%8A%E8%80%85%20%E8%8B%8D%E9%BE%99%E8%89%BE%E5%B8%8C/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="艾希 · 神龙尊者 苍龙艾希 的官方原画">查看官方原画</a></p><p>苍青衣色、长发和龙弓的外形适合做东方幻想弓手，头部到肩的轮廓也好读。</p><p><b>旅人演出</b>　移动开弓、苍龙远射。</p><p class="risk"><b>最大风险</b>　翻身空射时发尾会切弓身。先用玄机弓核弦和弓臂，再换多层武器。</p></div>
+      <div class="candidate alt" data-hero="Xayah" data-skin="星之守护者 霞"><span class="candidate-label">备选</span><h4 class="hero">霞<span>星之守护者 霞</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/15_%E5%BC%93%E7%AE%AD%E6%89%8B/%E5%A4%87%E9%80%89_%E9%9C%9E_%E6%98%9F%E4%B9%8B%E5%AE%88%E6%8A%A4%E8%80%85%20%E9%9C%9E/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="霞 · 星之守护者 霞 的官方原画">查看官方原画</a></p><p>耳形、短披风和扇形羽色在原尺寸有强识别，展示能与龙弓明显区分。</p><p><b>妖护使演出</b>　羽片跟身、回身飞羽。</p><p class="risk"><b>最大风险</b>　羽片跟身会切断原弓弦。羽片在演出层出场，同时保住本体拉弦手。</p></div>
+    </article>
+    <article class="grid slot" id="imperial" data-slot="imperialknight/equipment">
+      <div class="role"><h3>帝国骑士</h3><p>150 帧 · 枪锚<br>本机转职为破浪者</p></div>
+      <div class="candidate lead" data-hero="Samira" data-skin="斗魂觉醒 莎弥拉"><span class="candidate-label">首选</span><h4 class="hero">莎弥拉<span>斗魂觉醒 莎弥拉</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/16_%E5%B8%9D%E5%9B%BD%E9%AA%91%E5%A3%AB/%E9%A6%96%E9%80%89_%E8%8E%8E%E5%BC%A5%E6%8B%89_%E6%96%97%E9%AD%82%E8%A7%89%E9%86%92%20%E8%8E%8E%E5%BC%A5%E6%8B%89/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="莎弥拉 · 斗魂觉醒 莎弥拉 的官方原画">查看官方原画</a></p><p>单眼、红色上身和强烈高光让大幅动作停下来也有画面，持重兵仍可保留人形比例。</p><p><b>破浪者演出</b>　过肩下劈、落地爆破。</p><p class="risk"><b>最大风险</b>　枪锚最前 e、c 层在 FRONT 上衣之上，过肩不能靠遮罩救。动作里需清楚保住双手与柄。</p></div>
+      <div class="candidate alt" data-hero="Illaoi" data-skin="净雪之月 俄洛伊"><span class="candidate-label">备选</span><h4 class="hero">俄洛伊<span>净雪之月 俄洛伊</span></h4><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/16_%E5%B8%9D%E5%9B%BD%E9%AA%91%E5%A3%AB/%E5%A4%87%E9%80%89_%E4%BF%84%E6%B4%9B%E4%BC%8A_%E5%87%80%E9%9B%AA%E4%B9%8B%E6%9C%88%20%E4%BF%84%E6%B4%9B%E4%BC%8A/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="俄洛伊 · 净雪之月 俄洛伊 的官方原画">查看官方原画</a></p><p>红白面饰和身形厚度适合海兽祭仪风格，重心落点清楚。</p><p><b>破浪者演出</b>　蓄力砸落、触手落击。</p><p class="risk"><b>最大风险</b>　神像是环抱握法，原枪锚是长柄。手心和前臂必须跟原装备逐帧查。</p></div>
+    </article>
+  </div>
+</section>
+<section id="shared">
+  <h2>共享位的默认、替换和演出</h2>
+  <div class="shared">
+    <article class="note"><h3>男鬼剑与黑暗武士</h3><p><b>默认夜月幻龙亚索，原计划替换西部魔影永恩。</b> 经典永恩是另一个同位替换，包含剑魂、剑影和黑暗武士各自的演出与变装小人。经典亚索也占同一外观位。</p><p>同一时间使用一款本体。具体觉醒、技能、变装和 Buff 以每款的离线覆盖记录为准。<a href="../materials/LOL/yone_classic/v01/FRONT_覆盖范围.json">经典永恩覆盖记录</a></p></article>
+    <article class="note"><h3>女法师与缔造者</h3><p><b>默认选角为梅尔，星之守护者 佐伊保留为计划替换。</b> 两个职业共用同一套 174 格本体。梅尔的魔道学者用酒红棱光与改良魔法星弹，缔造者使用独立的紫铜时钟演出。两套变装和 Buff 分别核对。</p><p>同一时间使用一款本体。魔道与缔造的 BK2 各自使用原文件名；元素师、召唤师、战斗法师和小魔女随共享本体换装，各自的演出以交付表所列为准。<a href="../materials/LOL/mel_mage_cosplay/v01/extras/awakenings/index.html">梅尔两套演出</a> · <a href="../materials/LOL/lulu_star_guardian/v01/release/v01/index.html">璐璐历史交付</a></p></article>
+  </div>
+  <details><summary>查看其他转职的本体覆盖范围</summary>
+    <p>同一基础职业的以下分支也随本体一起换装。</p>
+    <p>男鬼剑还有狂战士、鬼泣、阿修罗。女鬼剑还有契魔者、暗殿骑士、刃影。男格斗家还有气功师、街霸。女格斗家还有柔道家、街霸。男神枪手还有枪炮师、机械师、合金战士。女枪手还有漫游枪手、机械师、弹药专家、协战师。</p>
+    <p>男法师还有逐风者、冰结师、血法师。女法师还有元素师、召唤师、战斗法师、小魔女。男圣职者还有蓝拳圣使、驱魔师。女圣职者还有异端审判者、诱魔者、蓝拳使者。暗夜使者还有刺客、死灵术士。</p>
+    <p>守护者还有帕拉丁、龙骑士。魔枪士还有狩猎者、暗枪士。枪剑士还有特工、战线佣兵。弓箭手还有猎人、缪斯、奇美拉。帝国骑士的两款都对应破浪者。</p>
+  </details>
+</section>
+<section id="popular">
+  <h2>额外人气加选</h2>
+  <p class="description">两款各自占原有外观位，可单独试选。</p>
+  <div class="extras">
+    <article class="extra" data-hero="Viktor" data-skin="双城之战2 救世主 维克托"><h3>双城之战2 救世主 维克托</h3><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/_%E9%A2%9D%E5%A4%96%E4%BA%BA%E6%B0%94%E5%8A%A0%E9%80%89/%E7%BB%B4%E5%85%8B%E6%89%98_%E5%8F%8C%E5%9F%8E%E4%B9%8B%E6%88%982%20%E6%95%91%E4%B8%96%E4%B8%BB%20%E7%BB%B4%E5%85%8B%E6%89%98/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="维克托 · 双城之战2 救世主 维克托 的官方原画">查看官方原画</a></p><p><b>男法师／次元行者。</b> 细长身形、额面光点和抬手姿势适合双城风格。最大风险是男法骨架偏小，背部长饰与原悬杖容易叠成一团。</p></article>
+    <article class="extra" data-hero="Seraphine" data-skin="星之守护者 萨勒芬妮"><h3>星之守护者 萨勒芬妮</h3><p><a class="art-link" href="file:///D:/LOL%E8%B5%84%E6%96%99/_%E9%A2%9D%E5%A4%96%E4%BA%BA%E6%B0%94%E5%8A%A0%E9%80%89/%E8%90%A8%E5%8B%92%E8%8A%AC%E5%A6%AE_%E6%98%9F%E4%B9%8B%E5%AE%88%E6%8A%A4%E8%80%85%20%E8%90%A8%E5%8B%92%E8%8A%AC%E5%A6%AE/%E5%AE%98%E6%96%B9%E5%8E%9F%E7%94%BB_%E6%A8%AA%E5%B9%85.jpg" target="_blank" rel="noopener" aria-label="萨勒芬妮 · 星之守护者 萨勒芬妮 的官方原画">查看官方原画</a></p><p><b>弓箭手／缪斯。</b> 大发束和粉彩色块适合做音乐向版本，旋身和拨弦有画面。最大风险是发尾遮住原琴，舞台元素若常驻也会挤掉原版脚底。</p></article>
+  </div>
+</section>
+<section id="review">
+  <h2>试做、扩展与交付</h2>
+  <div class="notes">
+    <article class="note"><h3>先定妆，再试两段</h3><p>首组官方参考和女枪原版动作可在首组页面查看。实际定妆需要可用于补丁的设计素材。收到后先核对背面、鞋底和装备交接视角，再交正背面候选，选定同一版后试两段。</p><p>预览同屏左原版、右补丁，1 倍像素、同一原点和时序，可逐帧、连播、开关原装备。重点看原握点、武器前后层、脚底、脸和服饰连贯性。保留定妆、控制动作、原片、选帧、修订前后和真实墙钟耗时及重试原因，可直接用于下期制作视频。</p></article>
+    <article class="note"><h3>样片获批后再扩展</h3><p>稳定动作由 Leadde 三栏拼录，每条同一角色、同一版定妆、三个动作。首条逐栏通过后按实际额度滚动并发。RTX 5090 同时以单角色、单动作做复杂段和返修。</p><p>按版本和段号避开已录、在途和待审段。回片先按时间顺序重取缺姿势，确需返录时只录坏段。查价会上传素材，先核本期素材授权，付费以当批批准预算为界。</p></article>
+    <article class="note"><h3>沿用 FRONT 成品标准</h3><p>每款出一份 FRONT NPK，合入可兼容的前景、一觉立绘、二觉、三觉特写与变装小人、已做技能图层。共享位换本体时保留同组已完成的转职演出。Buff 按实际转职另发 BK2，附大更新后补回方法。</p><p>交默认安装清单、可选替换、角色与转职对照、安装说明、预览及校验记录。逐条核对默认款资源路径互斥、NPK 回读和文件指纹，标明离线检查与玩家实机结果。每批归档后清理可再生成的过程缓存，保留原片、选帧、修订和成品。</p></article>
+    <article class="note"><h3>本轮核对结果</h3><p>RTX 5090 D v2 24 GB、ComfyUI 0.42.1 和 MiniMax H3 节点通过工具包检查，三份模型大小匹配。客户端可只读访问，16 个外观位的主皮肤包齐备。本期独立工程以 v01 起号，试做首组为双城之战 金克丝。v0.4 更新梅尔的共享默认选角，并补明经典永恩的三个演出分支。当前已归档范围以制作看板为准。<a href="../materials/LOL/index.html">制作看板与交付</a></p><p>上期 19 款 FRONT 全部离线回读通过，安装快照是 16 个默认本体、20 个独立 BK2、157,078 条核验路径。上期三组同位替换互收已做演出，两名外传当时沿用本体。共享资源沿用关系和演出触发仍以游戏内验证为准。</p></article>
+  </div>
+</section>
+<footer>
+  <b>核对依据</b>
+  <ul>
+    <li>本机骨架、默认装备及动作分段来自工具包职业库。两组共享以职业库登记及客户端资料为据。<a href="file:///D:/DNF新工艺工具包/职业库/共用外观.json">职业库共享记录</a></li>
+    <li>上期的数据按封版总览、各款前景合包与终查记录核对。<a href="file:///D:/DNF补丁库/总览.html">上期交付总览</a> · <a href="file:///D:/DNF新工艺工具包/工作区/今晚任务/入库安装_1916/十九人前景合包.json">十九款合包记录</a> · <a href="file:///D:/DNF新工艺工具包/工作区/今晚任务/入库安装_1916/终查.json">终查记录</a></li>
+    <li>热度参考 Riot 的历史区域研究、官方作品曝光与公开排位样本。排位数据按网站版本和取样范围浮动。<a href="https://www.leagueoflegends.com/en-us/news/dev/dev-of-men-and-monsters/">Riot 区域受众研究</a> · <a href="https://www.riotgames.com/en/news/riot-games-announces-new-equity-investment-in-arcane-animation-studio-fortiche-production">双城之战发行记录</a> · <a href="https://www.leagueofgraphs.com/champions/main-stats">公开英雄出场样本</a></li>
+    <li>皮肤名逐项核对简体中文 Data Dragon 16.24.1。颜值、缩小后的可读性和动作风险是选角预判，等定妆与试录实看。<a href="https://www.leagueoflegends.com/en-us/champions/">Riot 英雄资料</a> · <a href="https://developer.riotgames.com/docs/lol#data-dragon">Data Dragon 文档</a></li>
+  </ul>
+</footer>
+</main>
+</body>
+</html>

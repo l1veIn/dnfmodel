@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "default_weapon": "rod",
+  "weapons": [
+    {
+      "kind": "rod",
+      "label": "原版短杖",
+      "layers": [
+        "mg_rod0000d",
+        "mg_rod0000c"
+      ]
+    }
+  ],
+  "native_weapon_b_after_layer": null,
+  "note": "炭灰衣身，围巾、腹白边缘与企鹅脚掌使用精修图层。25 组动作使用对应视线和头套朝向，按原版帧位与围巾接颈。可切换原版短杖。"
+}

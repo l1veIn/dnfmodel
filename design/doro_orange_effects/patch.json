@@ -1,0 +1,8 @@
+{
+  "title": "Doro · 橘子技能特效",
+  "version": 2,
+  "class": "mage",
+  "equipment": "equipment",
+  "out": "doro_orange_effects_v02",
+  "npk_stem": "A_Doro_FMage_OrangeFX"
+}
